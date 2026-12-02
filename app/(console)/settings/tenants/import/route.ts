@@ -21,7 +21,10 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "content-type": "application/octet-stream",
-        "x-opngw-passphrase": request.headers.get("x-opngw-passphrase") ?? "",
+        // From the browser as `x-transfer-passphrase` (the gateway drops `x-opngw-…` from
+        // clients); toward the control plane, which this server reaches directly, either works.
+        "x-opngw-passphrase":
+          request.headers.get("x-transfer-passphrase") ?? "",
       },
       body: request.body,
     }

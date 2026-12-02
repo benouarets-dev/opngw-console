@@ -107,8 +107,9 @@ export function TenantImport({
         method: "POST",
         headers: {
           "content-type": "application/octet-stream",
-          // Percent-encoded: header values cannot carry every character of a passphrase.
-          "x-opngw-passphrase": encodeURIComponent(
+          // Percent-encoded: header values cannot carry every character of a passphrase. Not
+          // `x-opngw-…`: the gateway in front of the console drops client headers of that prefix.
+          "x-transfer-passphrase": encodeURIComponent(
             String(form.get("passphrase") ?? "")
           ),
         },
