@@ -426,6 +426,7 @@ export default async function FirewallPage({
                 action={
                   writable && (
                     <CreateDialog
+                      secondary
                       trigger={t("waf.newException")}
                       title={t("waf.newException")}
                       description={t("waf.exceptionsHint")}

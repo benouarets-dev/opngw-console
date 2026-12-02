@@ -71,19 +71,6 @@ const TONE: Record<
   superseded: "neutral",
 }
 
-const STATUS_VARIANT: Record<
-  DeploymentStatus,
-  "default" | "secondary" | "outline" | "destructive"
-> = {
-  building: "outline",
-  pending: "outline",
-  releasing: "outline",
-  rolling_out: "outline",
-  succeeded: "default",
-  failed: "destructive",
-  superseded: "secondary",
-}
-
 /** Image reference without the registry path, digest shortened. */
 function shortImage(image: string) {
   const [name, digest] = image.split("@sha256:")
@@ -484,29 +471,37 @@ export default async function ApplicationPage({
         >
           <DataTable
             columns={[
-              t("apps.deployedAt"),
-              t("apps.environment"),
+              t("apps.deployment"),
               t("apps.status"),
               t("apps.images"),
+              t("apps.deployedAt"),
               "",
             ]}
             empty={t("apps.noDeployments")}
             rows={history.deployments.map((d) => [
-              dateTime.format(new Date(d.created_at)),
-              d.environment,
-              <div key="s" className="flex flex-col gap-1">
-                <Badge variant={STATUS_VARIANT[shown(d)]} className="w-fit">
-                  {t(`apps.status.${shown(d)}`)}
-                </Badge>
+              <div key="i" className="flex flex-col">
+                <code className="text-xs font-semibold">{d.id.slice(-8)}</code>
+                <span className="text-xs text-muted-foreground">
+                  {d.environment}
+                </span>
+              </div>,
+              <div key="s" className="flex flex-col gap-0.5">
+                <DeploymentStatusDot
+                  status={shown(d)}
+                  label={t(`apps.status.${shown(d)}`)}
+                />
                 {d.message && (
                   <span className="text-xs text-kumo-subtle">{d.message}</span>
                 )}
               </div>,
-              <code key="i" className="text-xs">
+              <code key="m" className="text-xs text-muted-foreground">
                 {Object.entries(d.images)
                   .map(([c, image]) => `${c}: ${shortImage(image)}`)
                   .join(", ")}
               </code>,
+              <span key="t" className="whitespace-nowrap text-muted-foreground">
+                {dateTime.format(new Date(d.created_at))}
+              </span>,
               writable && d.status !== "pending" ? (
                 <ActionForm
                   key="r"
@@ -715,10 +710,10 @@ export default async function ApplicationPage({
         <SettingsSection
           title={t("apps.secrets")}
           description={t("apps.secretsHint")}
-        >
-          {writable && (
-            <div>
+          action={
+            writable && (
               <CreateDialog
+                secondary
                 trigger={t("apps.setSecret")}
                 title={t("apps.setSecret")}
                 description={t("apps.setSecretHint")}
@@ -753,8 +748,9 @@ export default async function ApplicationPage({
                   className="font-mono text-xs"
                 />
               </CreateDialog>
-            </div>
-          )}
+            )
+          }
+        >
           <DataTable
             columns={[
               t("apps.environment"),

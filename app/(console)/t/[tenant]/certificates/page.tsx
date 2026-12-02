@@ -334,6 +334,7 @@ export default async function CertificatesPage({
               pki.acme &&
               writable && (
                 <CreateDialog
+                  secondary
                   trigger={t("dns.new")}
                   title={t("dns.new")}
                   description={t("dns.hint")}
