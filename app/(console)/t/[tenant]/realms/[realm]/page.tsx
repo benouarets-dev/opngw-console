@@ -33,7 +33,7 @@ import { Pager } from "@/components/pager"
 import { MailFields, RoleFields } from "@/components/realm-fields"
 import { SearchBar } from "@/components/search-bar"
 import { SecretValue } from "@/components/secret-value"
-import { SettingsSection } from "@/components/settings-list"
+import { SettingsPanel, SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -1053,44 +1053,48 @@ async function Settings({
       </SettingsSection>
       {writable && (
         <SettingsSection title={t("realms.settings")}>
-          <ActionForm
-            action={updateRealm.bind(null, tenant, realm.id)}
-            submit={t("common.save")}
-            className="grid gap-4"
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              defaultValue={realm.name}
-            />
-            <TextField
-              name="audience"
-              label={t("realms.audience")}
-              hint={t("realms.audienceHint")}
-              required
-              maxLength={256}
-              defaultValue={realm.audience}
-            />
-            <CheckboxField
-              name="passwords"
-              label={t("realms.passwords")}
-              defaultChecked={realm.passwords}
-            />
-            <CheckboxField
-              name="require_mfa"
-              label={t("realms.requireMfa")}
-              hint={t("realms.requireMfaHint")}
-              defaultChecked={realm.require_mfa}
-            />
-            <CheckboxField
-              name="sign_up"
-              label={t("realms.signUp")}
-              hint={t(realm.mail ? "realms.signUpHint" : "realms.signUpNoMail")}
-              defaultChecked={realm.sign_up}
-            />
-          </ActionForm>
+          <SettingsPanel>
+            <ActionForm
+              action={updateRealm.bind(null, tenant, realm.id)}
+              submit={t("common.save")}
+              className="grid gap-4"
+            >
+              <TextField
+                name="name"
+                label={t("common.name")}
+                required
+                maxLength={100}
+                defaultValue={realm.name}
+              />
+              <TextField
+                name="audience"
+                label={t("realms.audience")}
+                hint={t("realms.audienceHint")}
+                required
+                maxLength={256}
+                defaultValue={realm.audience}
+              />
+              <CheckboxField
+                name="passwords"
+                label={t("realms.passwords")}
+                defaultChecked={realm.passwords}
+              />
+              <CheckboxField
+                name="require_mfa"
+                label={t("realms.requireMfa")}
+                hint={t("realms.requireMfaHint")}
+                defaultChecked={realm.require_mfa}
+              />
+              <CheckboxField
+                name="sign_up"
+                label={t("realms.signUp")}
+                hint={t(
+                  realm.mail ? "realms.signUpHint" : "realms.signUpNoMail"
+                )}
+                defaultChecked={realm.sign_up}
+              />
+            </ActionForm>
+          </SettingsPanel>
         </SettingsSection>
       )}
       {writable && (
@@ -1098,12 +1102,14 @@ async function Settings({
           title={t("realms.key")}
           description={t("realms.keyHint")}
         >
-          <ActionForm
-            action={rotateRealmKey.bind(null, tenant, realm.id)}
-            submit={t("realms.keyRotate")}
-            confirm={t("realms.keyConfirm")}
-            variant="outline"
-          />
+          <SettingsPanel>
+            <ActionForm
+              action={rotateRealmKey.bind(null, tenant, realm.id)}
+              submit={t("realms.keyRotate")}
+              confirm={t("realms.keyConfirm")}
+              variant="outline"
+            />
+          </SettingsPanel>
         </SettingsSection>
       )}
       {admin && (
@@ -1111,12 +1117,14 @@ async function Settings({
           title={t("realms.delete")}
           description={t("realms.deleteHint")}
         >
-          <ActionForm
-            action={deleteRealm.bind(null, tenant, realm.id)}
-            submit={t("realms.delete")}
-            confirm={t("realms.deleteHint")}
-            variant="destructive"
-          />
+          <SettingsPanel>
+            <ActionForm
+              action={deleteRealm.bind(null, tenant, realm.id)}
+              submit={t("realms.delete")}
+              confirm={t("realms.deleteHint")}
+              variant="destructive"
+            />
+          </SettingsPanel>
         </SettingsSection>
       )}
     </div>

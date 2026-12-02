@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { Pager } from "@/components/pager"
 import { MailFields, RoleFields } from "@/components/realm-fields"
 import { SearchBar } from "@/components/search-bar"
-import { SettingsSection } from "@/components/settings-list"
+import { SettingsPanel, SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -175,36 +175,40 @@ export default async function OrganizationPage({
         />
       </SettingsSection>
       <SettingsSection title={t("realms.settings")}>
-        <ActionForm
-          action={updateOrganization.bind(null, tenant, realm.id, id)}
-          submit={t("common.save")}
-          className="grid max-w-2xl gap-4"
-        >
-          <TextField
-            name="name"
-            label={t("common.name")}
-            required
-            maxLength={100}
-            defaultValue={organization.name}
-          />
-          <CheckboxField
-            name="disabled"
-            label={t("realms.org.disabled")}
-            hint={t("realms.org.disabledHint")}
-            defaultChecked={organization.disabled_at !== null}
-          />
-        </ActionForm>
+        <SettingsPanel>
+          <ActionForm
+            action={updateOrganization.bind(null, tenant, realm.id, id)}
+            submit={t("common.save")}
+            className="grid max-w-2xl gap-4"
+          >
+            <TextField
+              name="name"
+              label={t("common.name")}
+              required
+              maxLength={100}
+              defaultValue={organization.name}
+            />
+            <CheckboxField
+              name="disabled"
+              label={t("realms.org.disabled")}
+              hint={t("realms.org.disabledHint")}
+              defaultChecked={organization.disabled_at !== null}
+            />
+          </ActionForm>
+        </SettingsPanel>
       </SettingsSection>
       <SettingsSection
         title={t("realms.org.delete")}
         description={t("realms.org.deleteHint")}
       >
-        <ActionForm
-          action={deleteOrganization.bind(null, tenant, realm.id, id)}
-          submit={t("realms.org.delete")}
-          confirm={t("realms.org.deleteHint")}
-          variant="destructive"
-        />
+        <SettingsPanel>
+          <ActionForm
+            action={deleteOrganization.bind(null, tenant, realm.id, id)}
+            submit={t("realms.org.delete")}
+            confirm={t("realms.org.deleteHint")}
+            variant="destructive"
+          />
+        </SettingsPanel>
       </SettingsSection>
     </>
   )

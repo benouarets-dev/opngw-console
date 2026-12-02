@@ -2,7 +2,6 @@ import Link from "next/link"
 
 import { ActionForm } from "@/components/action-form"
 import { CheckboxField, TextAreaField, TextField } from "@/components/field"
-import { Button } from "@/components/ui/button"
 import { getLocale, getT } from "@/lib/i18n/server"
 import type { FormState, IdpView } from "@/lib/types"
 
@@ -34,19 +33,22 @@ export async function IdpForm({
   const samlConfig = idp?.config.protocol === "saml" ? idp.config : null
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
-      <div className="flex gap-2" role="group" aria-label={t("sso.protocol")}>
+    <div className="flex flex-col gap-4 rounded-lg border bg-card p-4 sm:p-6">
+      {/* Segmented like the console's tabs. */}
+      <div
+        className="inline-flex h-9 w-fit items-center rounded-lg bg-kumo-recessed p-[3px] ring ring-kumo-hairline"
+        role="group"
+        aria-label={t("sso.protocol")}
+      >
         {(["oidc", "saml"] as const).map((p) => (
-          <Button
+          <Link
             key={p}
-            size="sm"
-            variant={(p === "saml") === saml ? "default" : "outline"}
-            nativeButton={false}
-            render={<Link href={`?protocol=${p}`} />}
+            href={`?protocol=${p}`}
             aria-current={(p === "saml") === saml ? "true" : undefined}
+            className="inline-flex h-full items-center rounded-md px-2.5 text-sm font-medium text-foreground/60 hover:text-foreground aria-[current=true]:bg-kumo-base aria-[current=true]:text-foreground aria-[current=true]:shadow-sm aria-[current=true]:ring aria-[current=true]:ring-kumo-line"
           >
             {t(`sso.protocol.${p}`)}
-          </Button>
+          </Link>
         ))}
       </div>
       {saml ? (

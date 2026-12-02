@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/action-form"
 import { CheckboxField, TextField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
-import { SettingsSection } from "@/components/settings-list"
+import { SettingsPanel, SettingsSection } from "@/components/settings-list"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
@@ -38,57 +38,61 @@ export default async function DeployPage({
     <>
       <PageHeader title={t("deploy.title")} description={t("deploy.hint")} />
       <SettingsSection title={repository || t("deploy.noRepository")}>
-        {canWrite(entry) ? (
-          <ActionForm
-            action={importRepository.bind(null, tenant)}
-            submit={t("deploy.import")}
-          >
-            <TextField
-              name="repository"
-              label={t("apps.repository")}
-              defaultValue={repository}
-              required
-              type="url"
-              pattern="https://github\\.com/.+/.+"
-            />
-            <TextField
-              name="branch"
-              label={t("apps.branch")}
-              defaultValue={query.branch ?? installed?.default_branch ?? "main"}
-              required
-            />
-            <TextField
-              name="path"
-              label={t("apps.path")}
-              hint={t("apps.pathHint")}
-              defaultValue={query.path ?? ""}
-            />
-            {installed ? (
-              <>
-                <input
-                  type="hidden"
-                  name="installation"
-                  value={String(installed.installation_id)}
-                />
-                <CheckboxField
-                  name="auto_deploy"
-                  label={t("apps.autoDeploy")}
-                  defaultChecked
-                />
-              </>
-            ) : (
+        <SettingsPanel>
+          {canWrite(entry) ? (
+            <ActionForm
+              action={importRepository.bind(null, tenant)}
+              submit={t("deploy.import")}
+            >
               <TextField
-                name="token"
-                label={t("apps.token")}
-                hint={t("apps.tokenHint")}
-                type="password"
-                autoComplete="off"
+                name="repository"
+                label={t("apps.repository")}
+                defaultValue={repository}
+                required
+                type="url"
+                pattern="https://github\\.com/.+/.+"
               />
-            )}
-          </ActionForm>
-        ) : (
-          <p className="text-sm text-kumo-subtle">{t("deploy.readOnly")}</p>
-        )}
+              <TextField
+                name="branch"
+                label={t("apps.branch")}
+                defaultValue={
+                  query.branch ?? installed?.default_branch ?? "main"
+                }
+                required
+              />
+              <TextField
+                name="path"
+                label={t("apps.path")}
+                hint={t("apps.pathHint")}
+                defaultValue={query.path ?? ""}
+              />
+              {installed ? (
+                <>
+                  <input
+                    type="hidden"
+                    name="installation"
+                    value={String(installed.installation_id)}
+                  />
+                  <CheckboxField
+                    name="auto_deploy"
+                    label={t("apps.autoDeploy")}
+                    defaultChecked
+                  />
+                </>
+              ) : (
+                <TextField
+                  name="token"
+                  label={t("apps.token")}
+                  hint={t("apps.tokenHint")}
+                  type="password"
+                  autoComplete="off"
+                />
+              )}
+            </ActionForm>
+          ) : (
+            <p className="text-sm text-kumo-subtle">{t("deploy.readOnly")}</p>
+          )}
+        </SettingsPanel>
       </SettingsSection>
     </>
   )

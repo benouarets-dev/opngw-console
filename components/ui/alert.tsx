@@ -8,6 +8,8 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
+        // Hint box like the Cloudflare dashboard's (blue tint).
+        info: "border-kumo-info/20 bg-kumo-info-tint text-kumo-default *:[svg]:text-kumo-info",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
       },

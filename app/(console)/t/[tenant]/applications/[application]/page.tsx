@@ -7,7 +7,7 @@ import { DataTable } from "@/components/data-table"
 import { SelectField, TextAreaField, TextField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
 import { Pager } from "@/components/pager"
-import { SettingsSection } from "@/components/settings-list"
+import { SettingsPanel, SettingsSection } from "@/components/settings-list"
 import { DeploymentStatusDot } from "@/components/deployment-status"
 import { Badge } from "@/components/ui/badge"
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -224,37 +224,39 @@ export default async function ApplicationPage({
             })}
           >
             {writable ? (
-              <ActionForm
-                action={saveInputs.bind(
-                  null,
-                  tenant,
-                  app.id,
-                  inputs.environment
-                )}
-                submit={t("apps.saveInputs")}
-              >
-                {inputs.missing.map((m) =>
-                  m.kind === "secret" ? (
-                    <TextField
-                      key={`s-${m.name}`}
-                      name={`secret.${m.name}`}
-                      label={m.description ?? m.name}
-                      hint={m.name}
-                      type="password"
-                      autoComplete="off"
-                      required
-                    />
-                  ) : (
-                    <TextField
-                      key={`v-${m.name}`}
-                      name={`variable.${m.name}`}
-                      label={m.description ?? m.name}
-                      hint={m.name}
-                      required
-                    />
-                  )
-                )}
-              </ActionForm>
+              <SettingsPanel>
+                <ActionForm
+                  action={saveInputs.bind(
+                    null,
+                    tenant,
+                    app.id,
+                    inputs.environment
+                  )}
+                  submit={t("apps.saveInputs")}
+                >
+                  {inputs.missing.map((m) =>
+                    m.kind === "secret" ? (
+                      <TextField
+                        key={`s-${m.name}`}
+                        name={`secret.${m.name}`}
+                        label={m.description ?? m.name}
+                        hint={m.name}
+                        type="password"
+                        autoComplete="off"
+                        required
+                      />
+                    ) : (
+                      <TextField
+                        key={`v-${m.name}`}
+                        name={`variable.${m.name}`}
+                        label={m.description ?? m.name}
+                        hint={m.name}
+                        required
+                      />
+                    )
+                  )}
+                </ActionForm>
+              </SettingsPanel>
             ) : (
               <p className="text-sm text-kumo-subtle">
                 {inputs.missing.map((m) => m.name).join(", ")}
@@ -514,37 +516,39 @@ export default async function ApplicationPage({
             })}
           >
             {writable ? (
-              <ActionForm
-                action={saveInputs.bind(
-                  null,
-                  tenant,
-                  app.id,
-                  inputs.environment
-                )}
-                submit={t("apps.saveInputs")}
-              >
-                {inputs.missing.map((m) =>
-                  m.kind === "secret" ? (
-                    <TextField
-                      key={`s-${m.name}`}
-                      name={`secret.${m.name}`}
-                      label={m.description ?? m.name}
-                      hint={m.name}
-                      type="password"
-                      autoComplete="off"
-                      required
-                    />
-                  ) : (
-                    <TextField
-                      key={`v-${m.name}`}
-                      name={`variable.${m.name}`}
-                      label={m.description ?? m.name}
-                      hint={m.name}
-                      required
-                    />
-                  )
-                )}
-              </ActionForm>
+              <SettingsPanel>
+                <ActionForm
+                  action={saveInputs.bind(
+                    null,
+                    tenant,
+                    app.id,
+                    inputs.environment
+                  )}
+                  submit={t("apps.saveInputs")}
+                >
+                  {inputs.missing.map((m) =>
+                    m.kind === "secret" ? (
+                      <TextField
+                        key={`s-${m.name}`}
+                        name={`secret.${m.name}`}
+                        label={m.description ?? m.name}
+                        hint={m.name}
+                        type="password"
+                        autoComplete="off"
+                        required
+                      />
+                    ) : (
+                      <TextField
+                        key={`v-${m.name}`}
+                        name={`variable.${m.name}`}
+                        label={m.description ?? m.name}
+                        hint={m.name}
+                        required
+                      />
+                    )
+                  )}
+                </ActionForm>
+              </SettingsPanel>
             ) : (
               <p className="text-sm text-kumo-subtle">
                 {inputs.missing.map((m) => m.name).join(", ")}
@@ -560,26 +564,28 @@ export default async function ApplicationPage({
             })}
           >
             {writable ? (
-              <ActionForm
-                action={saveInputs.bind(
-                  null,
-                  tenant,
-                  app.id,
-                  inputs.environment
-                )}
-                submit={t("apps.saveInputs")}
-              >
-                {inputs.variables.map((v) => (
-                  <TextField
-                    key={v.name}
-                    name={`variable.${v.name}`}
-                    label={v.name}
-                    hint={v.description ?? undefined}
-                    defaultValue={v.value ?? ""}
-                    placeholder={v.default ?? ""}
-                  />
-                ))}
-              </ActionForm>
+              <SettingsPanel>
+                <ActionForm
+                  action={saveInputs.bind(
+                    null,
+                    tenant,
+                    app.id,
+                    inputs.environment
+                  )}
+                  submit={t("apps.saveInputs")}
+                >
+                  {inputs.variables.map((v) => (
+                    <TextField
+                      key={v.name}
+                      name={`variable.${v.name}`}
+                      label={v.name}
+                      hint={v.description ?? undefined}
+                      defaultValue={v.value ?? ""}
+                      placeholder={v.default ?? ""}
+                    />
+                  ))}
+                </ActionForm>
+              </SettingsPanel>
             ) : (
               <DataTable
                 columns={[t("common.name"), t("apps.value")]}
@@ -792,40 +798,44 @@ export default async function ApplicationPage({
           }
         >
           {writable && (
-            <ActionForm
-              action={setSource.bind(null, tenant, app.id)}
-              submit={t("apps.saveSource")}
-            >
-              <TextField
-                name="repository"
-                label={t("apps.repository")}
-                required
-                type="url"
-                defaultValue={source?.repository ?? ""}
-                placeholder="https://github.com/acme/shop"
-              />
-              <TextField
-                name="branch"
-                label={t("apps.branch")}
-                defaultValue={source?.branch ?? "main"}
-                required
-              />
-              <TextField
-                name="path"
-                label={t("apps.path")}
-                hint={t("apps.pathHint")}
-                defaultValue={source?.path ?? ""}
-              />
-              <TextField
-                name="token"
-                label={t("apps.token")}
-                hint={
-                  source?.has_token ? t("apps.tokenKept") : t("apps.tokenHint")
-                }
-                type="password"
-                autoComplete="off"
-              />
-            </ActionForm>
+            <SettingsPanel>
+              <ActionForm
+                action={setSource.bind(null, tenant, app.id)}
+                submit={t("apps.saveSource")}
+              >
+                <TextField
+                  name="repository"
+                  label={t("apps.repository")}
+                  required
+                  type="url"
+                  defaultValue={source?.repository ?? ""}
+                  placeholder="https://github.com/acme/shop"
+                />
+                <TextField
+                  name="branch"
+                  label={t("apps.branch")}
+                  defaultValue={source?.branch ?? "main"}
+                  required
+                />
+                <TextField
+                  name="path"
+                  label={t("apps.path")}
+                  hint={t("apps.pathHint")}
+                  defaultValue={source?.path ?? ""}
+                />
+                <TextField
+                  name="token"
+                  label={t("apps.token")}
+                  hint={
+                    source?.has_token
+                      ? t("apps.tokenKept")
+                      : t("apps.tokenHint")
+                  }
+                  type="password"
+                  autoComplete="off"
+                />
+              </ActionForm>
+            </SettingsPanel>
           )}
         </SettingsSection>
         <SettingsSection
@@ -833,20 +843,22 @@ export default async function ApplicationPage({
           description={t("apps.importHint")}
         >
           {writable ? (
-            <ActionForm
-              action={updateManifest.bind(null, tenant, app.id)}
-              submit={t("apps.saveManifest")}
-            >
-              <TextAreaField
-                name="manifest"
-                label={t("apps.manifest")}
-                defaultValue={app.manifest}
-                required
-                rows={24}
-                spellCheck={false}
-                className="font-mono text-xs"
-              />
-            </ActionForm>
+            <SettingsPanel>
+              <ActionForm
+                action={updateManifest.bind(null, tenant, app.id)}
+                submit={t("apps.saveManifest")}
+              >
+                <TextAreaField
+                  name="manifest"
+                  label={t("apps.manifest")}
+                  defaultValue={app.manifest}
+                  required
+                  rows={24}
+                  spellCheck={false}
+                  className="font-mono text-xs"
+                />
+              </ActionForm>
+            </SettingsPanel>
           ) : (
             <pre className="overflow-x-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
               {app.manifest}
@@ -858,13 +870,15 @@ export default async function ApplicationPage({
             title={t("apps.dangerZone")}
             description={t("apps.deleteHint")}
           >
-            <ActionForm
-              action={deleteApplication.bind(null, tenant, app.id)}
-              submit={t("apps.delete")}
-              confirm={t("apps.deleteConfirm")}
-              icon={<Trash2Icon />}
-              variant="destructive"
-            />
+            <SettingsPanel>
+              <ActionForm
+                action={deleteApplication.bind(null, tenant, app.id)}
+                submit={t("apps.delete")}
+                confirm={t("apps.deleteConfirm")}
+                icon={<Trash2Icon />}
+                variant="destructive"
+              />
+            </SettingsPanel>
           </SettingsSection>
         )}
       </TabsContent>

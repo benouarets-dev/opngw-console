@@ -29,6 +29,11 @@ export function SettingsSection({
   )
 }
 
+/** Card around a form or free content of a section. */
+export function SettingsPanel({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-lg border bg-card p-4 sm:p-6">{children}</div>
+}
+
 /** Card with divided rows (`SettingsRow`). */
 export function SettingsCard({ children }: { children: React.ReactNode }) {
   return <div className="divide-y rounded-lg border bg-card">{children}</div>

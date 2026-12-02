@@ -2,7 +2,7 @@ import { LockIcon, LockOpenIcon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { PagedTable } from "@/components/paged-table"
-import { SettingsSection } from "@/components/settings-list"
+import { SettingsPanel, SettingsSection } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
 import { bindAll, bindUser, unbindUser } from "@/lib/sso-actions"
 import { getT } from "@/lib/i18n/server"
@@ -27,13 +27,15 @@ export async function SsoMembers({
       title={t("sso.members")}
       description={t("sso.membersHint")}
       action={
-        <ActionForm
-          action={bindAll.bind(null, base)}
-          submit={t("sso.enforceAll")}
-          confirm={t("sso.enforceAllConfirm")}
-          variant="outline"
-          size="sm"
-        />
+        <SettingsPanel>
+          <ActionForm
+            action={bindAll.bind(null, base)}
+            submit={t("sso.enforceAll")}
+            confirm={t("sso.enforceAllConfirm")}
+            variant="outline"
+            size="sm"
+          />
+        </SettingsPanel>
       }
     >
       <PagedTable
