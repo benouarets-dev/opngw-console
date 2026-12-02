@@ -1,7 +1,6 @@
 import {
   FileBadgeIcon,
   KeyRoundIcon,
-  LayoutDashboardIcon,
   PlusIcon,
   RocketIcon,
   ShieldAlertIcon,
@@ -60,11 +59,7 @@ export default async function Overview({
 
   return (
     <>
-      <PageHeader
-        icon={LayoutDashboardIcon}
-        title={entry.tenant.name}
-        description={t("overview.hint")}
-      >
+      <PageHeader title={entry.tenant.name} description={t("overview.hint")}>
         <Button
           variant="outline"
           nativeButton={false}

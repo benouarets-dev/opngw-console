@@ -1,4 +1,4 @@
-import { UserCogIcon, UserMinusIcon, UsersIcon } from "lucide-react"
+import { UserCogIcon, UserMinusIcon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -81,11 +81,7 @@ export default async function TenantMembersPage({
   )
   return (
     <>
-      <PageHeader
-        icon={UsersIcon}
-        title={t("members.title")}
-        description={t("members.hint")}
-      >
+      <PageHeader title={t("members.title")} description={t("members.hint")}>
         {candidates.length > 0 && (
           <CreateDialog
             trigger={t("members.add")}

@@ -1,4 +1,4 @@
-import { Trash2Icon, WaypointsIcon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -40,7 +40,6 @@ export default async function TargetsPage({
   return (
     <>
       <PageHeader
-        icon={WaypointsIcon}
         title={t("targets.addresses")}
         description={t("targets.addressesHint")}
       >

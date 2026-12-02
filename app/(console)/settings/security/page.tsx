@@ -1,4 +1,4 @@
-import { LockIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -41,11 +41,7 @@ export default async function SecuritySettings() {
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
     <>
-      <PageHeader
-        icon={LockIcon}
-        title={t("settings.security")}
-        description={me.user.email}
-      />
+      <PageHeader title={t("settings.security")} description={me.user.email} />
       <div className="flex w-full max-w-4xl flex-col gap-8">
         <SettingsSection title={t("settings.passkeys")}>
           <DataTable

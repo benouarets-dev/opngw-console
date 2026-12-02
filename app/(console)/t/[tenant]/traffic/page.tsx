@@ -1,4 +1,3 @@
-import { ScrollTextIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -72,11 +71,7 @@ export default async function TrafficPage({
   const filtered = FILTERS.some((k) => k !== "before_at" && filter[k]?.trim())
   return (
     <>
-      <PageHeader
-        icon={ScrollTextIcon}
-        title={t("traffic.title")}
-        description={t("traffic.hint")}
-      >
+      <PageHeader title={t("traffic.title")} description={t("traffic.hint")}>
         {/* Erasure on request of the person a key belongs to; the filtered log is the export. */}
         {entry.role === "admin" && filter.credential?.trim() && (
           <ActionForm

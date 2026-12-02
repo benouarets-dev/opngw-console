@@ -1,4 +1,4 @@
-import { BuildingIcon, MapPinIcon } from "lucide-react"
+import { MapPinIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -45,7 +45,6 @@ export default async function TenantSettings({
   return (
     <>
       <PageHeader
-        icon={BuildingIcon}
         title={t("settings.tenants")}
         description={t("settings.tenantsHint")}
       >
@@ -97,11 +96,7 @@ export default async function TenantSettings({
             ]}
             empty="–"
             rows={o.tenants.map((e) => [
-              <Link
-                key="n"
-                href={`/t/${e.tenant.id}`}
-                className="font-medium hover:underline"
-              >
+              <Link key="n" href={`/t/${e.tenant.id}`} className="link-cell">
                 {e.tenant.name}
               </Link>,
               <code key="s">{e.tenant.slug}</code>,

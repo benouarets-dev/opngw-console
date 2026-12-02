@@ -1,4 +1,3 @@
-import { HistoryIcon } from "lucide-react"
 import Link from "next/link"
 
 import { ActionForm } from "@/components/action-form"
@@ -35,11 +34,7 @@ export default async function AuditPage({
   })
   return (
     <>
-      <PageHeader
-        icon={HistoryIcon}
-        title={t("audit.title")}
-        description={t("audit.hint")}
-      >
+      <PageHeader title={t("audit.title")} description={t("audit.hint")}>
         <ActionForm
           action={exportAudit.bind(null, tenant, entry.tenant.slug)}
           submit={t("audit.export")}

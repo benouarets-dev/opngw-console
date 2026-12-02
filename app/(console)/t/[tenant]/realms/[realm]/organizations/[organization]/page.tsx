@@ -1,4 +1,4 @@
-import { Building2Icon, TagsIcon, Trash2Icon } from "lucide-react"
+import { TagsIcon, Trash2Icon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
@@ -81,11 +81,7 @@ export default async function OrganizationPage({
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
     <>
-      <PageHeader
-        icon={Building2Icon}
-        title={organization.name}
-        description={realm.name}
-      >
+      <PageHeader title={organization.name} description={realm.name}>
         <CopyId value={organization.id} label={t("realms.org.copyId")} />
         {organization.disabled_at && (
           <Badge variant="destructive">{t("realms.people.disabled")}</Badge>

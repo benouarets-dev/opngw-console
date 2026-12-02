@@ -12,7 +12,6 @@ import {
   TagsIcon,
   Trash2Icon,
   UsersIcon,
-  UsersRoundIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -149,11 +148,7 @@ export default async function RealmPage({
       : []
   return (
     <UrlTabs defaultValue={tab} serverNavigation className="min-w-0 gap-0">
-      <PageHeader
-        icon={UsersRoundIcon}
-        title={realm.name}
-        description={realm.issuer}
-      >
+      <PageHeader title={realm.name} description={realm.issuer}>
         {realm.domain_verified_at && (
           <Button
             variant="outline"
@@ -808,7 +803,7 @@ async function Organizations({ tenant, realm, query }: Context) {
           <span key="n" className="flex items-center gap-2">
             <Link
               href={`/t/${tenant}/realms/${realm.id}/organizations/${o.id}`}
-              className="font-medium underline-offset-4 hover:underline"
+              className="link-cell"
             >
               {o.name}
             </Link>

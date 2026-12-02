@@ -1,5 +1,3 @@
-import { RocketIcon } from "lucide-react"
-
 import { ActionForm } from "@/components/action-form"
 import { CheckboxField, TextField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
@@ -38,11 +36,7 @@ export default async function DeployPage({
   )
   return (
     <>
-      <PageHeader
-        icon={RocketIcon}
-        title={t("deploy.title")}
-        description={t("deploy.hint")}
-      />
+      <PageHeader title={t("deploy.title")} description={t("deploy.hint")} />
       <SettingsSection title={repository || t("deploy.noRepository")}>
         {canWrite(entry) ? (
           <ActionForm

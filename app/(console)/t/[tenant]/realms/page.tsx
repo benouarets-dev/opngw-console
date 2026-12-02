@@ -1,4 +1,3 @@
-import { UsersRoundIcon } from "lucide-react"
 import Link from "next/link"
 
 import { CreateDialog } from "@/components/create-dialog"
@@ -27,11 +26,7 @@ export default async function RealmsPage({
   ])
   return (
     <>
-      <PageHeader
-        icon={UsersRoundIcon}
-        title={t("realms.title")}
-        description={t("realms.hint")}
-      >
+      <PageHeader title={t("realms.title")} description={t("realms.hint")}>
         {canWrite(entry) && (
           <CreateDialog
             trigger={t("realms.new")}
@@ -69,7 +64,7 @@ export default async function RealmsPage({
           <Link
             key="n"
             href={`/t/${tenant}/realms/${realm.id}`}
-            className="font-medium underline-offset-4 hover:underline"
+            className="link-cell"
           >
             {realm.name}
           </Link>,
@@ -77,11 +72,11 @@ export default async function RealmsPage({
             {realm.domain}
           </code>,
           realm.domain_verified_at ? (
-            <Badge key="s" variant="secondary">
+            <Badge key="s" variant="success">
               {t("domains.verified")}
             </Badge>
           ) : (
-            <Badge key="s" variant="outline">
+            <Badge key="s" variant="warning">
               {t("domains.pending")}
             </Badge>
           ),

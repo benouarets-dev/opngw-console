@@ -1,4 +1,4 @@
-import { RocketIcon, Undo2Icon } from "lucide-react"
+import { Undo2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { PagedTable } from "@/components/paged-table"
@@ -51,7 +51,6 @@ export default async function DeploymentsPage({
   return (
     <>
       <PageHeader
-        icon={RocketIcon}
         title={t("deployments.title")}
         description={t("deployments.hint")}
       >

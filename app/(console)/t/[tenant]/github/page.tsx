@@ -1,4 +1,4 @@
-import { GitBranchIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { DataTable } from "@/components/data-table"
@@ -35,11 +35,7 @@ export default async function GitHubPage({
       : null
   return (
     <>
-      <PageHeader
-        icon={GitBranchIcon}
-        title={t("github.title")}
-        description={t("github.hint")}
-      >
+      <PageHeader title={t("github.title")} description={t("github.hint")}>
         {writable && connection.install_url && (
           <Button render={<a href={connection.install_url} />}>
             {t("github.install")}

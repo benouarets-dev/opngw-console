@@ -1,10 +1,4 @@
-import {
-  BoxesIcon,
-  FileUpIcon,
-  FileXIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react"
+import { FileUpIcon, FileXIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -82,11 +76,7 @@ export default async function ApiPage({
   ))
   return (
     <>
-      <PageHeader
-        icon={BoxesIcon}
-        title={api.name}
-        description={t("versions.hint")}
-      >
+      <PageHeader title={api.name} description={t("versions.hint")}>
         {writable && (
           <CreateDialog
             trigger={t("versions.new")}

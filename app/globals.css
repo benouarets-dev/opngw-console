@@ -111,3 +111,15 @@ script[data-nextjs-dev-overlay="true"] {
   right: 0;
   bottom: 0;
 }
+
+/* Name of a row that opens its page (like the Cloudflare dashboard's tables): the text colour
+   with a quiet underline that darkens on hover. Links to other sites keep the link colour. */
+@utility link-cell {
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklch, currentColor 30%, transparent);
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}

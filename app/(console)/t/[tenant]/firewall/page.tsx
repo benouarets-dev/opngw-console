@@ -1,4 +1,4 @@
-import { PowerIcon, ShieldAlertIcon, Trash2Icon } from "lucide-react"
+import { PowerIcon, Trash2Icon } from "lucide-react"
 import { ActionForm } from "@/components/action-form"
 import { DataTable } from "@/components/data-table"
 import { PagedTable } from "@/components/paged-table"
@@ -85,7 +85,6 @@ export default async function FirewallPage({
     <>
       <UrlTabs key={tab} defaultValue={tab}>
         <PageHeader
-          icon={ShieldAlertIcon}
           title={t("firewall.title")}
           description={t("firewall.hint")}
         >

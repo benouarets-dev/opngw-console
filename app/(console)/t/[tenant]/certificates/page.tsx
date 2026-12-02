@@ -1,4 +1,4 @@
-import { BanIcon, FileBadgeIcon, Trash2Icon } from "lucide-react"
+import { BanIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { DataTable } from "@/components/data-table"
@@ -73,11 +73,7 @@ export default async function CertificatesPage({
   return (
     <>
       <UrlTabs key={tab} defaultValue={tab}>
-        <PageHeader
-          icon={FileBadgeIcon}
-          title={t("certs.title")}
-          description={t("certs.hint")}
-        >
+        <PageHeader title={t("certs.title")} description={t("certs.hint")}>
           <TabOnly value="internal">
             {ready && writable && (
               <CreateDialog

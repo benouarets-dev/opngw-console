@@ -19,9 +19,10 @@ export function DashboardSection({
         {more && (
           <Link
             href={more.href}
-            className="text-sm text-kumo-link hover:underline"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             {more.label}
+            <ArrowRightIcon className="size-3.5" aria-hidden />
           </Link>
         )}
       </div>
@@ -72,13 +73,11 @@ export function ResourceLink({
         <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium text-kumo-link group-hover:underline">
-          {title}
-        </span>
+        <span className="text-sm font-medium">{title}</span>
         <span className="text-sm text-muted-foreground">{description}</span>
       </span>
       <ArrowRightIcon
-        className="size-4 shrink-0 text-muted-foreground"
+        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
         aria-hidden
       />
     </Link>

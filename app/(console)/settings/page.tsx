@@ -1,4 +1,3 @@
-import { SlidersHorizontalIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -30,11 +29,7 @@ export default async function SettingsPage() {
     .join(", ")
   return (
     <>
-      <PageHeader
-        icon={SlidersHorizontalIcon}
-        title={t("settings.title")}
-        description={me.user.email}
-      />
+      <PageHeader title={t("settings.title")} description={me.user.email} />
       <div className="flex w-full max-w-4xl flex-col gap-8">
         <SettingsSection title={t("settings.general")}>
           <SettingsCard>

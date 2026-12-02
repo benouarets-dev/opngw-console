@@ -1,4 +1,3 @@
-import { RocketIcon } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
@@ -29,7 +28,6 @@ export default async function DeployLink({
   return (
     <>
       <PageHeader
-        icon={RocketIcon}
         title={t("deploy.title")}
         description={t("deploy.pickTenant")}
       />

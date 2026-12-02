@@ -34,8 +34,11 @@ export function CreateDialog({
   children,
   sections,
   compact,
+  secondary,
   icon,
 }: {
+  /** Outline button: a page has one primary action, every other one is secondary. */
+  secondary?: boolean
   /** Small outline button without icon (in table rows). */
   compact?: boolean
   /** Icon-only button with `trigger` as tooltip (row actions). */
@@ -63,7 +66,13 @@ export function CreateDialog({
         </IconTip>
       ) : (
         <DialogPrimitive.Trigger
-          render={compact ? <Button variant="outline" size="sm" /> : <Button />}
+          render={
+            compact ? (
+              <Button variant="outline" size="sm" />
+            ) : (
+              <Button variant={secondary ? "outline" : "default"} />
+            )
+          }
         >
           {!compact && <PlusIcon />}
           {trigger}

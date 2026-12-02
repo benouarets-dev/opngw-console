@@ -1,7 +1,4 @@
-import { InboxIcon } from "lucide-react"
-
 import {
-  KumoEmpty,
   KumoTable,
   KumoTableBody,
   KumoTableCell,
@@ -9,8 +6,9 @@ import {
   KumoTableHeader,
   KumoTableRow,
 } from "@/components/kumo"
+import { EmptyState } from "@/components/empty-state"
 
-/** Server-rendered table with an empty state (Kumo Table and Empty). */
+/** Server-rendered table (Kumo Table) with the console's empty state. */
 export function DataTable({
   columns,
   rows,
@@ -21,14 +19,7 @@ export function DataTable({
   empty: string
 }) {
   if (rows.length === 0) {
-    return (
-      <KumoEmpty
-        size="sm"
-        icon={<InboxIcon className="size-8 text-muted-foreground" />}
-        title={empty}
-        className="rounded-lg border border-dashed"
-      />
-    )
+    return <EmptyState title={empty} />
   }
   return (
     <div className="overflow-x-auto rounded-lg border bg-card">

@@ -1,4 +1,4 @@
-import { HardDriveIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { CreateDialog } from "@/components/create-dialog"
@@ -42,11 +42,7 @@ export default async function StoragePage({
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
     <>
-      <PageHeader
-        icon={HardDriveIcon}
-        title={t("storage.title")}
-        description={t("storage.hint")}
-      >
+      <PageHeader title={t("storage.title")} description={t("storage.hint")}>
         {writable && (
           <CreateDialog
             trigger={t("storage.newBucket")}

@@ -1,4 +1,4 @@
-import { KeySquareIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { CreateDialog } from "@/components/create-dialog"
@@ -48,7 +48,6 @@ export default async function StorageKeysPage({
   return (
     <>
       <PageHeader
-        icon={KeySquareIcon}
         title={t("storage.keysTitle")}
         description={t("storage.keysHint")}
       >

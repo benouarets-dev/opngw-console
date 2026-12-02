@@ -1,4 +1,3 @@
-import { SirenIcon } from "lucide-react"
 import Link from "next/link"
 
 import { DataTable } from "@/components/data-table"
@@ -46,11 +45,7 @@ export default async function SecurityEventsPage({
   if (last) older.set("before_at", String(Date.parse(last.at)))
   return (
     <>
-      <PageHeader
-        icon={SirenIcon}
-        title={t("events.title")}
-        description={t("events.hint")}
-      />
+      <PageHeader title={t("events.title")} description={t("events.hint")} />
       {/* A plain GET form: the filter lives in the URL and can be shared; a new URL resets it. */}
       <form
         key={query.toString()}

@@ -1,4 +1,4 @@
-import { LayersIcon, RotateCcwIcon, Trash2Icon } from "lucide-react"
+import { RotateCcwIcon, Trash2Icon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
@@ -164,11 +164,7 @@ export default async function ApplicationPage({
   ]
   return (
     <UrlTabs key={tab} defaultValue={tab}>
-      <PageHeader
-        icon={LayersIcon}
-        title={app.name}
-        description={app.environments.join(", ")}
-      >
+      <PageHeader title={app.name} description={app.environments.join(", ")}>
         {writable && (
           <CreateDialog
             trigger={t("apps.deploy")}

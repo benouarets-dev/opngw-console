@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { RouteIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { AccessFields } from "@/components/api-fields"
@@ -89,11 +89,7 @@ export default async function RoutesPage({
   const poolName = new Map(pools.map((p) => [p.id, p.name]))
   return (
     <>
-      <PageHeader
-        icon={RouteIcon}
-        title={t("routes.title")}
-        description={t("routes.hint")}
-      >
+      <PageHeader title={t("routes.title")} description={t("routes.hint")}>
         {writable && apis.length > 0 && pools.length > 0 && (
           <CreateDialog
             trigger={t("routes.new")}
@@ -509,7 +505,7 @@ export default async function RoutesPage({
               <Link
                 key="a"
                 href={`/t/${tenant}/applications/${m.application_id}`}
-                className="text-kumo-link underline-offset-4 hover:underline"
+                className="link-cell"
               >
                 {m.application} · {m.environment}
               </Link>,

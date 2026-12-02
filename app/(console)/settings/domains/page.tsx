@@ -1,9 +1,4 @@
-import {
-  BadgeCheckIcon,
-  GlobeIcon,
-  Trash2Icon,
-  UserPlusIcon,
-} from "lucide-react"
+import { BadgeCheckIcon, Trash2Icon, UserPlusIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -46,11 +41,7 @@ export default async function DomainsSettings() {
   )
   return (
     <>
-      <PageHeader
-        icon={GlobeIcon}
-        title={t("domains.title")}
-        description={t("domains.hint")}
-      >
+      <PageHeader title={t("domains.title")} description={t("domains.hint")}>
         {managed.length > 0 && (
           <CreateDialog
             trigger={t("domains.add")}
@@ -90,12 +81,12 @@ export default async function DomainsSettings() {
                   {d.domain}
                 </code>,
                 d.verified_at ? (
-                  <Badge key="s" variant="secondary">
+                  <Badge key="s" variant="success">
                     {t("domains.verified")}
                   </Badge>
                 ) : (
                   <div key="s" className="flex max-w-md flex-col gap-1.5">
-                    <Badge variant="outline">{t("domains.pending")}</Badge>
+                    <Badge variant="warning">{t("domains.pending")}</Badge>
                     <span className="text-xs text-muted-foreground">
                       {t("domains.record")}
                     </span>

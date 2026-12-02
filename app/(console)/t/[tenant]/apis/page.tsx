@@ -1,4 +1,4 @@
-import { BoxesIcon, FileUpIcon, FileXIcon, Trash2Icon } from "lucide-react"
+import { FileUpIcon, FileXIcon, Trash2Icon } from "lucide-react"
 import Link from "next/link"
 
 import { ActionForm } from "@/components/action-form"
@@ -54,13 +54,10 @@ export default async function ApisPage({
   const writable = canWrite(entry)
   return (
     <>
-      <PageHeader
-        icon={BoxesIcon}
-        title={t("apis.title")}
-        description={t("apis.hint")}
-      >
+      <PageHeader title={t("apis.title")} description={t("apis.hint")}>
         {writable && pools.length > 0 && (
           <CreateDialog
+            secondary
             trigger={t("import.title")}
             title={t("import.title")}
             description={t("import.hint")}
@@ -180,7 +177,7 @@ export default async function ApisPage({
             <Link
               key="n"
               href={`/t/${tenant}/apis/${a.id}`}
-              className="font-medium text-kumo-link hover:underline"
+              className="link-cell"
             >
               {a.name}
             </Link>,

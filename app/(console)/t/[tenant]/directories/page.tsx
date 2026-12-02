@@ -1,4 +1,4 @@
-import { ShieldCheckIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { PagedTable } from "@/components/paged-table"
@@ -31,7 +31,6 @@ export default async function DirectoriesPage({
   return (
     <>
       <PageHeader
-        icon={ShieldCheckIcon}
         title={t("directories.title")}
         description={t("directories.hint")}
       >

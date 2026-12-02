@@ -1,4 +1,4 @@
-import { BanIcon, KeyRoundIcon } from "lucide-react"
+import { BanIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -45,11 +45,7 @@ export default async function TokenSettings() {
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
     <>
-      <PageHeader
-        icon={KeyRoundIcon}
-        title={t("tokens.title")}
-        description={me.user.email}
-      >
+      <PageHeader title={t("tokens.title")} description={me.user.email}>
         {tenants.length > 0 && (
           <CreateDialog
             trigger={t("tokens.new")}

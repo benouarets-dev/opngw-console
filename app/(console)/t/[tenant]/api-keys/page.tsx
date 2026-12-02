@@ -1,4 +1,4 @@
-import { BanIcon, EraserIcon, KeyRoundIcon, RefreshCwIcon } from "lucide-react"
+import { BanIcon, EraserIcon, RefreshCwIcon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { FormTagInput } from "@/components/form-controls"
@@ -38,11 +38,7 @@ export default async function ApiKeysPage({
   })
   return (
     <>
-      <PageHeader
-        icon={KeyRoundIcon}
-        title={t("apiKeys.title")}
-        description={t("apiKeys.hint")}
-      >
+      <PageHeader title={t("apiKeys.title")} description={t("apiKeys.hint")}>
         {writable && (
           <CreateDialog
             trigger={t("apiKeys.new")}

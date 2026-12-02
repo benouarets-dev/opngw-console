@@ -9,6 +9,8 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/field"
+import { EmptyState } from "@/components/empty-state"
+import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/page-header"
 import { Pager } from "@/components/pager"
 import { SearchBar } from "@/components/search-bar"
@@ -74,11 +76,7 @@ export default async function ApplicationsPage({
       : []
   return (
     <>
-      <PageHeader
-        icon={LayersIcon}
-        title={t("apps.title")}
-        description={t("apps.hint")}
-      >
+      <PageHeader title={t("apps.title")} description={t("apps.hint")}>
         {canWrite(entry) && (
           <>
             {repositories.length > 0 && (
@@ -113,6 +111,7 @@ export default async function ApplicationsPage({
               </CreateDialog>
             )}
             <CreateDialog
+              secondary={repositories.length > 0}
               trigger={t("apps.fromGitHub")}
               title={t("apps.fromGitHub")}
               description={t("apps.fromGitHubHint")}
@@ -148,6 +147,7 @@ export default async function ApplicationsPage({
               />
             </CreateDialog>
             <CreateDialog
+              secondary
               trigger={t("apps.import")}
               title={t("apps.import")}
               description={t("apps.importHint")}
@@ -165,6 +165,7 @@ export default async function ApplicationsPage({
               />
             </CreateDialog>
             <CreateDialog
+              secondary
               trigger={t("apps.new")}
               title={t("apps.new")}
               description={t("apps.newHint")}
@@ -212,19 +213,22 @@ export default async function ApplicationsPage({
         reload={t("search.reload")}
       />
       {list.applications.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <LayersIcon className="mx-auto size-8 text-kumo-subtle" />
-          <p className="mt-3 font-medium">{t("apps.emptyTitle")}</p>
-          <p className="mt-1 text-sm text-kumo-subtle">{t("apps.emptyHint")}</p>
+        <EmptyState
+          icon={LayersIcon}
+          title={t("apps.emptyTitle")}
+          description={t("apps.emptyHint")}
+        >
           {github.installations.length === 0 && github.install_url && (
-            <Link
-              href={`/t/${tenant}/github`}
-              className="mt-4 inline-block text-sm text-kumo-link underline-offset-4 hover:underline"
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href={`/t/${tenant}/github`} />}
             >
               {t("apps.connectGitHub")}
-            </Link>
+            </Button>
           )}
-        </div>
+        </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.applications.map((app) => {

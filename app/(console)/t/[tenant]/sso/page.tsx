@@ -1,4 +1,3 @@
-import { ShieldCheckIcon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { CreateDialog } from "@/components/create-dialog"
@@ -56,7 +55,6 @@ export default async function TenantSsoPage({
   return (
     <>
       <PageHeader
-        icon={ShieldCheckIcon}
         title={t("sso.tenantTitle")}
         description={t("sso.tenantHint")}
       >
@@ -89,6 +87,7 @@ export default async function TenantSsoPage({
         )}
         {scim?.base_url && (
           <CreateDialog
+            secondary
             trigger={t("scim.new")}
             title={t("scim.new")}
             description={t("scim.newHint")}

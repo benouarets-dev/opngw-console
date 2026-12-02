@@ -1,4 +1,4 @@
-import { DatabaseIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 import Link from "next/link"
 
 import { ActionForm } from "@/components/action-form"
@@ -45,7 +45,6 @@ export default async function DatabasesPage({
   return (
     <>
       <PageHeader
-        icon={DatabaseIcon}
         title={t("databases.title")}
         description={t("databases.hint")}
       >
@@ -93,7 +92,7 @@ export default async function DatabasesPage({
           <Link
             key="n"
             href={`/t/${tenant}/databases/${d.id}`}
-            className="font-medium hover:underline"
+            className="link-cell"
           >
             {d.name}
           </Link>,

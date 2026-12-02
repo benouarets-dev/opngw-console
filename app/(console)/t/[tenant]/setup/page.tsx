@@ -1,4 +1,4 @@
-import { CheckIcon, RocketIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -174,7 +174,6 @@ export default async function SetupGuide({
   return (
     <>
       <PageHeader
-        icon={RocketIcon}
         title={t("setup.title")}
         description={t("setup.hint")
           .replace("{done}", String(state.completed))

@@ -1,4 +1,4 @@
-import { PowerIcon, SendIcon, Trash2Icon } from "lucide-react"
+import { PowerIcon, Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -47,11 +47,7 @@ export default async function LogExportsPage({
   })
   return (
     <>
-      <PageHeader
-        icon={SendIcon}
-        title={t("exports.title")}
-        description={t("exports.hint")}
-      >
+      <PageHeader title={t("exports.title")} description={t("exports.hint")}>
         <CreateDialog
           trigger={t("exports.new")}
           title={t("exports.new")}
@@ -132,7 +128,7 @@ export default async function LogExportsPage({
             ) : e.last_error ? (
               <Badge variant="destructive">{t("exports.failing")}</Badge>
             ) : (
-              <Badge variant="secondary">{t("exports.active")}</Badge>
+              <Badge variant="success">{t("exports.active")}</Badge>
             )}
             {e.last_error && (
               <span

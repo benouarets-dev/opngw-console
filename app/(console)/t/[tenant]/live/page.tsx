@@ -1,4 +1,3 @@
-import { ActivityIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { LiveDashboard } from "@/components/live-dashboard"
@@ -24,11 +23,7 @@ export default async function LivePage({
   ])
   return (
     <>
-      <PageHeader
-        icon={ActivityIcon}
-        title={t("live.title")}
-        description={t("live.hint")}
-      />
+      <PageHeader title={t("live.title")} description={t("live.hint")} />
       <LiveDashboard tenant={tenant} initial={initial} />
     </>
   )

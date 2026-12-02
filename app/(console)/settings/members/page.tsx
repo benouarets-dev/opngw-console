@@ -1,4 +1,4 @@
-import { ShieldIcon, UserCogIcon, UserMinusIcon, UsersIcon } from "lucide-react"
+import { ShieldIcon, UserCogIcon, UserMinusIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -63,7 +63,6 @@ export default async function MembersSettings({
   return (
     <>
       <PageHeader
-        icon={UsersIcon}
         title={t("settings.members")}
         description={t("settings.membersHint")}
       >

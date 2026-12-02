@@ -1,4 +1,4 @@
-import { BanIcon, ClockIcon } from "lucide-react"
+import { BanIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -33,11 +33,7 @@ export default async function SessionSettings() {
   })
   return (
     <>
-      <PageHeader
-        icon={ClockIcon}
-        title={t("sessions.title")}
-        description={me.user.email}
-      />
+      <PageHeader title={t("sessions.title")} description={me.user.email} />
       <div className="flex w-full max-w-4xl flex-col gap-8">
         <SettingsSection
           title={t("sessions.title")}

@@ -1,4 +1,4 @@
-import { ServerIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/action-form"
 import { FormTagInput } from "@/components/form-controls"
@@ -34,11 +34,7 @@ export default async function TargetPoolsPage({
   const writable = canWrite(entry)
   return (
     <>
-      <PageHeader
-        icon={ServerIcon}
-        title={t("targets.title")}
-        description={t("targets.hint")}
-      >
+      <PageHeader title={t("targets.title")} description={t("targets.hint")}>
         {writable && (
           <CreateDialog
             trigger={t("targets.new")}

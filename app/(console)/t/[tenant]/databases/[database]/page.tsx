@@ -1,4 +1,4 @@
-import { BanIcon, DatabaseIcon } from "lucide-react"
+import { BanIcon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
@@ -43,11 +43,7 @@ export default async function DatabasePage({
   })
   return (
     <>
-      <PageHeader
-        icon={DatabaseIcon}
-        title={database.name}
-        description={t("databases.queryHint")}
-      >
+      <PageHeader title={database.name} description={t("databases.queryHint")}>
         {writable && (
           <CreateDialog
             trigger={t("databases.newToken")}

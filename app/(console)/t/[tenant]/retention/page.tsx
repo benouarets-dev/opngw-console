@@ -1,4 +1,3 @@
-import { ArchiveXIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/action-form"
@@ -52,7 +51,6 @@ export default async function RetentionPage({
   return (
     <>
       <PageHeader
-        icon={ArchiveXIcon}
         title={t("retention.title")}
         description={t("retention.hint")}
       />
