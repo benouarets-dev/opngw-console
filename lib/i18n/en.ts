@@ -1213,9 +1213,7 @@ export const en = {
   "nav.hosting": "Hosting",
   "nav.applications": "Applications",
   "nav.registry": "Registry",
-  "nav.docs": "Docs",
   "nav.details": "Details",
-  "nav.toggleSidebar": "Toggle sidebar",
   "apps.deployments": "Deployments",
   "apps.deploymentsHint":
     "Each deployment runs the release step, starts the new version next to the old one and switches the gateway once it is ready. A failed deployment keeps the previous version.",

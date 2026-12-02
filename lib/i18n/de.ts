@@ -1231,9 +1231,7 @@ export const de: Messages = {
   "nav.hosting": "Hosting",
   "nav.applications": "Anwendungen",
   "nav.registry": "Registry",
-  "nav.docs": "Doku",
   "nav.details": "Details",
-  "nav.toggleSidebar": "Seitenleiste ein-/ausblenden",
   "apps.deployments": "Deployments",
   "apps.deploymentsHint":
     "Jedes Deployment führt den Release-Schritt aus, startet die neue Version neben der alten und schaltet das Gateway um, sobald sie bereit ist. Ein fehlgeschlagenes Deployment behält die vorherige Version.",
