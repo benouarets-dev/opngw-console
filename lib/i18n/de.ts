@@ -928,6 +928,21 @@ export const de: Messages = {
   "sessions.temporary": "vorübergehend",
   "sessions.current": "dieses Gerät",
   "sessions.revoke": "Abmelden",
+  "sessions.apps": "Mobile App",
+  "sessions.appsHint":
+    "Geräte, die in der opngw-App angemeldet sind. Abmelden beendet den Zugriff der App und ihre Benachrichtigungen.",
+  "sessions.device": "Gerät",
+  "sessions.notifications": "Benachrichtigungen",
+  "appAuth.title": "Bei der opngw-App anmelden",
+  "appAuth.question":
+    "Der opngw-App auf {name} Zugriff auf dein Konto {email} erlauben?",
+  "appAuth.allow": "Erlauben",
+  "appAuth.deny": "Ablehnen",
+  "appAuth.hint":
+    "Die App handelt mit deinen Rechten in all deinen Organisationen und Tenants. Du kannst sie unter Einstellungen → Sitzungen abmelden.",
+  "appAuth.invalidTitle": "Ungültige Anfrage",
+  "appAuth.invalid":
+    "Diese Anmeldeanfrage kam nicht aus der opngw-App. Starte die Anmeldung in der App erneut.",
   "sso.redirectUri": "Redirect-URI zum Eintragen beim Identity Provider",
   "sso.connect": "Identity Provider verbinden",
   "sso.issuer": "Issuer (OpenID Connect)",
@@ -1325,6 +1340,7 @@ export const de: Messages = {
   "device.lookup": "Weiter",
   "nav.details": "Details",
   "apps.deployments": "Deployments",
+  "apps.deployment": "Deployment",
   "apps.deploymentsHint":
     "Jedes Deployment führt den Release-Schritt aus, startet die neue Version neben der alten und schaltet das Gateway um, sobald sie bereit ist. Ein fehlgeschlagenes Deployment behält die vorherige Version.",
   "apps.deploy": "Deployen",

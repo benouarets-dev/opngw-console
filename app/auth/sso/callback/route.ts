@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { controlSignIn, takeSsoBinding } from "@/lib/control"
+import { takeNext } from "@/lib/next"
 
 /**
  * Return from the identity provider: the console server completes the sign-in with
@@ -24,9 +25,15 @@ export async function GET(request: Request) {
       ok = false
     }
   }
+  const next = await takeNext()
   if (!ok) redirect("/login?error=sso")
+  // `next` is a path of this console (safeNext); escaped for the attribute.
+  const target = (next ?? "/")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
   return new Response(
-    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>opngw</title><a href="/">Continue</a>',
+    `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><title>opngw</title><a href="${target}">Continue</a>`,
     {
       headers: {
         "content-type": "text/html; charset=utf-8",

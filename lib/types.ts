@@ -919,6 +919,17 @@ export interface RegistryDevice {
 }
 
 /** A docker CLI login (refresh token) of the signed-in user. */
+/** A sign-in of the mobile app (ADR-0078). */
+export interface AppLogin {
+  id: string
+  label: string
+  created_at: string
+  last_used_at: string | null
+  expires_at: string
+  push: boolean
+  current: boolean
+}
+
 export interface RegistryLogin {
   id: string
   label: string

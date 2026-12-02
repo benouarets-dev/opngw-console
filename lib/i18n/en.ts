@@ -913,6 +913,21 @@ export const en = {
   "sessions.temporary": "temporary",
   "sessions.current": "this device",
   "sessions.revoke": "Sign out",
+  "sessions.apps": "Mobile app",
+  "sessions.appsHint":
+    "Devices signed in to the opngw app. Signing out ends the app's access and its notifications.",
+  "sessions.device": "Device",
+  "sessions.notifications": "Notifications",
+  "appAuth.title": "Sign in to the opngw app",
+  "appAuth.question":
+    "Allow the opngw app on {name} to access your account {email}?",
+  "appAuth.allow": "Allow",
+  "appAuth.deny": "Deny",
+  "appAuth.hint":
+    "The app acts with your rights in all your organizations and tenants. You can sign it out under Settings → Sessions.",
+  "appAuth.invalidTitle": "Invalid request",
+  "appAuth.invalid":
+    "This sign-in request did not come from the opngw app. Start the sign-in again in the app.",
   "sso.redirectUri": "Redirect URI to register at the identity provider",
   "sso.connect": "Connect identity provider",
   "sso.issuer": "Issuer (OpenID Connect)",
@@ -1306,6 +1321,7 @@ export const en = {
   "device.lookup": "Continue",
   "nav.details": "Details",
   "apps.deployments": "Deployments",
+  "apps.deployment": "Deployment",
   "apps.deploymentsHint":
     "Each deployment runs the release step, starts the new version next to the old one and switches the gateway once it is ready. A failed deployment keeps the previous version.",
   "apps.deploy": "Deploy",

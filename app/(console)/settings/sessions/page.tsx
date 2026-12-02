@@ -9,8 +9,10 @@ import { PageHeader } from "@/components/page-header"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
+import type { AppLogin } from "@/lib/types"
 
 import { revokeSession } from "../actions"
+import { revokeAppLogin } from "./actions"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -26,7 +28,10 @@ interface SessionInfo {
 export default async function SessionSettings() {
   const me = await getMe()
   const [t, locale] = await Promise.all([getT(), getLocale()])
-  const sessions = await load<SessionInfo[]>("/account/sessions")
+  const [sessions, apps] = await Promise.all([
+    load<SessionInfo[]>("/account/sessions"),
+    load<AppLogin[]>("/me/app-logins"),
+  ])
   const dateTime = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -71,6 +76,35 @@ export default async function SessionSettings() {
             ])}
           />
         </SettingsSection>
+        {apps.length > 0 && (
+          <SettingsSection
+            title={t("sessions.apps")}
+            description={t("sessions.appsHint")}
+          >
+            <DataTable
+              columns={[
+                t("sessions.device"),
+                t("sessions.lastSeen"),
+                t("sessions.expires"),
+                t("sessions.notifications"),
+                "",
+              ]}
+              empty="–"
+              rows={apps.map((a) => [
+                a.label,
+                dateTime.format(new Date(a.last_used_at ?? a.created_at)),
+                dateTime.format(new Date(a.expires_at)),
+                a.push ? "✓" : "–",
+                <ActionForm
+                  key="r"
+                  action={revokeAppLogin.bind(null, a.id)}
+                  submit={t("sessions.revoke")}
+                  icon={<BanIcon />}
+                />,
+              ])}
+            />
+          </SettingsSection>
+        )}
       </div>
     </>
   )

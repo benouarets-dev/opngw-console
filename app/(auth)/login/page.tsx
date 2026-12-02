@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { getT } from "@/lib/i18n/server"
+import { safeNext } from "@/lib/next"
 
 import { loginFinish, loginStart, recoveryLogin } from "../actions"
 
@@ -20,9 +21,11 @@ export const metadata: Metadata = { title: "Sign in" }
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; next?: string }>
 }) {
-  const [t, { error }] = await Promise.all([getT(), searchParams])
+  const [t, query] = await Promise.all([getT(), searchParams])
+  const { error } = query
+  const next = safeNext(query.next)
   return (
     <div className="[&_form>button[type=submit]]:h-10 [&_form>button[type=submit]]:justify-start [&_form>button[type=submit]]:gap-3">
       <Card className="gap-0 rounded-none bg-transparent py-0 ring-0 [--card-spacing:--spacing(7)] sm:[--card-spacing:--spacing(9)]">
@@ -63,7 +66,7 @@ export default async function LoginPage({
           <PasskeyForm
             mode="get"
             start={loginStart}
-            finish={loginFinish}
+            finish={loginFinish.bind(null, next)}
             submit={
               <>
                 <KeyRoundIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -71,6 +74,7 @@ export default async function LoginPage({
               </>
             }
           >
+            {next && <input type="hidden" name="next" value={next} />}
             <TextField
               name="email"
               type="email"
