@@ -20,7 +20,12 @@ import {
   SummaryRow,
 } from "@/components/panel"
 import { Pager } from "@/components/pager"
-import { SettingsPanel, SettingsSection } from "@/components/settings-list"
+import {
+  DangerZone,
+  SettingsPanel,
+  SettingsSection,
+  SettingsWithToc,
+} from "@/components/settings-list"
 import { DeploymentStatusDot } from "@/components/deployment-status"
 import { Badge } from "@/components/ui/badge"
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -789,98 +794,62 @@ export default async function ApplicationPage({
           />
         </SettingsSection>
       </TabsContent>
-      <TabsContent value="settings" className="flex flex-col gap-8 pt-4">
-        {inputs.sign_in.map((s) => (
-          <SettingsSection
-            key={s.resource}
-            title={t("apps.signInSection", { name: s.resource })}
-            description={t("apps.signInHint")}
-          >
-            <p className="text-sm text-kumo-subtle">
-              {s.directory && s.client
-                ? t("apps.signInBound", {
-                    directory: s.directory.name,
-                    client: s.client.name,
-                  })
-                : s.directory
-                  ? t("apps.signInNoClient", { directory: s.directory.name })
-                  : s.domain
-                    ? t("apps.signInCreates", {
-                        directory: s.wanted,
-                        domain: s.domain,
-                      })
-                    : t("apps.signInPending", { directory: s.wanted })}
-            </p>
-            {writable && directories.length > 0 && (
-              <CreateDialog
-                compact
-                trigger={t("apps.signInChoose")}
-                title={t("apps.signInChoose")}
-                description={t("apps.signInConfirm")}
-                action={chooseSignIn.bind(null, tenant, app.id, s.resource)}
-                submit={t("common.save")}
-              >
-                <SelectField
-                  name="environment"
-                  label={t("apps.environment")}
-                  defaultValue={inputs.environment}
-                >
-                  {app.environments.map((env) => (
-                    <option key={env} value={env}>
-                      {env}
-                    </option>
-                  ))}
-                </SelectField>
-                <SelectField
-                  name="choice"
-                  label={t("apps.signInChoice")}
-                  defaultValue={
-                    s.directory
-                      ? s.client
-                        ? `${s.directory.id}/${s.client.id}`
-                        : s.directory.id
-                      : undefined
-                  }
-                >
-                  {directories.flatMap(({ realm, clients }) => [
-                    <option key={realm.id} value={realm.id}>
-                      {t("apps.signInNew", { directory: realm.name })}
-                    </option>,
-                    ...clients.map((c) => (
-                      <option key={c.id} value={`${realm.id}/${c.id}`}>
-                        {t("apps.signInExisting", {
-                          directory: realm.name,
-                          client: c.name,
-                        })}
-                      </option>
-                    )),
-                  ])}
-                </SelectField>
-              </CreateDialog>
-            )}
-          </SettingsSection>
-        ))}
-        {app.components
-          .filter((c) => c.postgres)
-          .map((c) => (
+      <TabsContent value="settings" className="pt-4">
+        <SettingsWithToc
+          label={t("apps.tab.settings")}
+          toc={[
+            ...inputs.sign_in.map((s) => ({
+              id: `sign-in-${s.resource}`,
+              label: t("apps.signInSection", { name: s.resource }),
+            })),
+            ...app.components
+              .filter((c) => c.postgres)
+              .map((c) => ({
+                id: `postgres-${c.name}`,
+                label: t("apps.postgresSection", { name: c.name }),
+              })),
+            { id: "repository", label: t("apps.repositorySection") },
+            { id: "manifest", label: t("apps.manifest") },
+            ...(writable
+              ? [{ id: "danger", label: t("apps.dangerZone"), danger: true }]
+              : []),
+          ]}
+        >
+          {inputs.sign_in.map((s) => (
             <SettingsSection
-              key={c.name}
-              title={t("apps.postgresSection", { name: c.name })}
-              description={t("apps.postgresHint")}
+              id={`sign-in-${s.resource}`}
+              key={s.resource}
+              title={t("apps.signInSection", { name: s.resource })}
+              description={t("apps.signInHint")}
             >
-              {canDeploy(entry) && app.environments.length > 0 && (
+              <p className="text-sm text-kumo-subtle">
+                {s.directory && s.client
+                  ? t("apps.signInBound", {
+                      directory: s.directory.name,
+                      client: s.client.name,
+                    })
+                  : s.directory
+                    ? t("apps.signInNoClient", { directory: s.directory.name })
+                    : s.domain
+                      ? t("apps.signInCreates", {
+                          directory: s.wanted,
+                          domain: s.domain,
+                        })
+                      : t("apps.signInPending", { directory: s.wanted })}
+              </p>
+              {writable && directories.length > 0 && (
                 <CreateDialog
                   compact
-                  trigger={t("apps.postgresRestore")}
-                  title={t("apps.postgresRestore")}
-                  description={t("apps.postgresRestoreConfirm")}
-                  action={restorePostgres.bind(null, tenant, app.id, c.name)}
-                  submit={t("apps.postgresRestore")}
+                  trigger={t("apps.signInChoose")}
+                  title={t("apps.signInChoose")}
+                  description={t("apps.signInConfirm")}
+                  action={chooseSignIn.bind(null, tenant, app.id, s.resource)}
+                  submit={t("common.save")}
                 >
                   <SelectField
                     name="environment"
                     label={t("apps.environment")}
-                    defaultValue={app.environments[0]}
+                    defaultValue={inputs.environment}
                   >
                     {app.environments.map((env) => (
                       <option key={env} value={env}>
@@ -888,108 +857,174 @@ export default async function ApplicationPage({
                       </option>
                     ))}
                   </SelectField>
-                  <TextField
-                    name="at"
-                    type="datetime-local"
-                    label={t("databases.restoreAt")}
-                    required
-                  />
+                  <SelectField
+                    name="choice"
+                    label={t("apps.signInChoice")}
+                    defaultValue={
+                      s.directory
+                        ? s.client
+                          ? `${s.directory.id}/${s.client.id}`
+                          : s.directory.id
+                        : undefined
+                    }
+                  >
+                    {directories.flatMap(({ realm, clients }) => [
+                      <option key={realm.id} value={realm.id}>
+                        {t("apps.signInNew", { directory: realm.name })}
+                      </option>,
+                      ...clients.map((c) => (
+                        <option key={c.id} value={`${realm.id}/${c.id}`}>
+                          {t("apps.signInExisting", {
+                            directory: realm.name,
+                            client: c.name,
+                          })}
+                        </option>
+                      )),
+                    ])}
+                  </SelectField>
                 </CreateDialog>
               )}
             </SettingsSection>
           ))}
-        <SettingsSection
-          title={t("apps.repositorySection")}
-          description={
-            source
-              ? t("apps.sourceHint", { repository: source.repository })
-              : t("apps.noSource")
-          }
-        >
-          {writable && (
-            <SettingsPanel>
-              <ActionForm
-                action={setSource.bind(null, tenant, app.id)}
-                submit={t("apps.saveSource")}
+          {app.components
+            .filter((c) => c.postgres)
+            .map((c) => (
+              <SettingsSection
+                id={`postgres-${c.name}`}
+                key={c.name}
+                title={t("apps.postgresSection", { name: c.name })}
+                description={t("apps.postgresHint")}
               >
-                <TextField
-                  name="repository"
-                  label={t("apps.repository")}
-                  required
-                  type="url"
-                  defaultValue={source?.repository ?? ""}
-                  placeholder="https://github.com/acme/shop"
-                />
-                <TextField
-                  name="branch"
-                  label={t("apps.branch")}
-                  defaultValue={source?.branch ?? "main"}
-                  required
-                />
-                <TextField
-                  name="path"
-                  label={t("apps.path")}
-                  hint={t("apps.pathHint")}
-                  defaultValue={source?.path ?? ""}
-                />
-                <TextField
-                  name="token"
-                  label={t("apps.token")}
-                  hint={
-                    source?.has_token
-                      ? t("apps.tokenKept")
-                      : t("apps.tokenHint")
-                  }
-                  type="password"
-                  autoComplete="off"
-                />
-              </ActionForm>
-            </SettingsPanel>
-          )}
-        </SettingsSection>
-        <SettingsSection
-          title={t("apps.manifest")}
-          description={t("apps.importHint")}
-        >
-          {writable ? (
-            <SettingsPanel>
-              <ActionForm
-                action={updateManifest.bind(null, tenant, app.id)}
-                submit={t("apps.saveManifest")}
-              >
-                <TextAreaField
-                  name="manifest"
-                  label={t("apps.manifest")}
-                  defaultValue={app.manifest}
-                  required
-                  rows={24}
-                  spellCheck={false}
-                  className="font-mono text-xs"
-                />
-              </ActionForm>
-            </SettingsPanel>
-          ) : (
-            <pre className="overflow-x-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
-              {app.manifest}
-            </pre>
-          )}
-        </SettingsSection>
-        {writable && (
+                {canDeploy(entry) && app.environments.length > 0 && (
+                  <CreateDialog
+                    compact
+                    trigger={t("apps.postgresRestore")}
+                    title={t("apps.postgresRestore")}
+                    description={t("apps.postgresRestoreConfirm")}
+                    action={restorePostgres.bind(null, tenant, app.id, c.name)}
+                    submit={t("apps.postgresRestore")}
+                  >
+                    <SelectField
+                      name="environment"
+                      label={t("apps.environment")}
+                      defaultValue={app.environments[0]}
+                    >
+                      {app.environments.map((env) => (
+                        <option key={env} value={env}>
+                          {env}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <TextField
+                      name="at"
+                      type="datetime-local"
+                      label={t("databases.restoreAt")}
+                      required
+                    />
+                  </CreateDialog>
+                )}
+              </SettingsSection>
+            ))}
           <SettingsSection
-            title={t("apps.dangerZone")}
-            description={t("apps.deleteHint")}
+            id="repository"
+            title={t("apps.repositorySection")}
+            description={
+              source
+                ? t("apps.sourceHint", { repository: source.repository })
+                : t("apps.noSource")
+            }
           >
-            <SettingsPanel>
-              <ActionForm
-                action={deleteApplication.bind(null, tenant, app.id)}
-                submit={t("apps.delete")}
-                confirm={t("apps.deleteConfirm")}
-                icon={<Trash2Icon />}
-                variant="destructive"
-              />
-            </SettingsPanel>
+            {writable && (
+              <SettingsPanel>
+                <ActionForm
+                  action={setSource.bind(null, tenant, app.id)}
+                  submit={t("apps.saveSource")}
+                >
+                  <TextField
+                    name="repository"
+                    label={t("apps.repository")}
+                    required
+                    type="url"
+                    defaultValue={source?.repository ?? ""}
+                    placeholder="https://github.com/acme/shop"
+                  />
+                  <TextField
+                    name="branch"
+                    label={t("apps.branch")}
+                    defaultValue={source?.branch ?? "main"}
+                    required
+                  />
+                  <TextField
+                    name="path"
+                    label={t("apps.path")}
+                    hint={t("apps.pathHint")}
+                    defaultValue={source?.path ?? ""}
+                  />
+                  <TextField
+                    name="token"
+                    label={t("apps.token")}
+                    hint={
+                      source?.has_token
+                        ? t("apps.tokenKept")
+                        : t("apps.tokenHint")
+                    }
+                    type="password"
+                    autoComplete="off"
+                  />
+                </ActionForm>
+              </SettingsPanel>
+            )}
           </SettingsSection>
-        )}
+          <SettingsSection
+            id="manifest"
+            title={t("apps.manifest")}
+            description={t("apps.importHint")}
+          >
+            {writable ? (
+              <SettingsPanel>
+                <ActionForm
+                  action={updateManifest.bind(null, tenant, app.id)}
+                  submit={t("apps.saveManifest")}
+                >
+                  <TextAreaField
+                    name="manifest"
+                    label={t("apps.manifest")}
+                    defaultValue={app.manifest}
+                    required
+                    rows={24}
+                    spellCheck={false}
+                    className="font-mono text-xs"
+                  />
+                </ActionForm>
+              </SettingsPanel>
+            ) : (
+              <pre className="overflow-x-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
+                {app.manifest}
+              </pre>
+            )}
+          </SettingsSection>
+          {writable && (
+            <SettingsSection id="danger" title={t("apps.dangerZone")}>
+              <DangerZone
+                rows={[
+                  {
+                    title: t("apps.delete"),
+                    description: t("apps.deleteHint"),
+                    action: (
+                      <ActionForm
+                        action={deleteApplication.bind(null, tenant, app.id)}
+                        submit={t("apps.delete")}
+                        confirm={t("apps.deleteConfirm")}
+                        icon={<Trash2Icon />}
+                        variant="destructive"
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </SettingsSection>
+          )}
+        </SettingsWithToc>
       </TabsContent>
     </UrlTabs>
   )
