@@ -1,11 +1,11 @@
-import { PUBLIC_ORIGIN, controlFetch } from "@/lib/control"
+import { controlFetch, fromConsole } from "@/lib/control"
 
 /**
  * Import of a tenant archive: the request body (the file) streams on to the management API, which
  * answers with the imported tenant or the reason it was refused.
  */
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== PUBLIC_ORIGIN) {
+  if (!fromConsole(request)) {
     return Response.json({ message: "forbidden" }, { status: 403 })
   }
   const url = new URL(request.url)

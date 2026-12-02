@@ -97,6 +97,17 @@ export async function controlSocket(path: string): Promise<WebSocket> {
  * A raw request to the management API as the signed-in user, for bodies and answers that are
  * streamed (tenant archives); the caller reads the status.
  */
+/**
+ * Whether a request to a route handler comes from the console's own pages. Browsers send
+ * `Sec-Fetch-Site`; `Origin` is `null` on form posts under the console's `no-referrer` policy, so
+ * it only counts when present.
+ */
+export function fromConsole(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site")
+  if (site !== null) return site === "same-origin"
+  return request.headers.get("origin") === PUBLIC_ORIGIN
+}
+
 export async function controlFetch(
   path: string,
   init: {

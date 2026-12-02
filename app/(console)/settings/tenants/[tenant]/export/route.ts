@@ -1,4 +1,4 @@
-import { PUBLIC_ORIGIN, controlFetch } from "@/lib/control"
+import { PUBLIC_ORIGIN, controlFetch, fromConsole } from "@/lib/control"
 
 /**
  * Download of a tenant export: the dialog's form posts the passphrase here and the archive streams
@@ -10,7 +10,7 @@ export async function POST(
   { params }: { params: Promise<{ tenant: string }> }
 ) {
   // Form posts of the console only (its session cookie is SameSite=Strict as well).
-  if (request.headers.get("origin") !== PUBLIC_ORIGIN) {
+  if (!fromConsole(request)) {
     return new Response(null, { status: 403 })
   }
   const { tenant } = await params
