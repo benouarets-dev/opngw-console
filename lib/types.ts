@@ -1,0 +1,879 @@
+// Types of the opngw management API (see /api/openapi.json?api-version=1 of opngw-control).
+
+export type OrgRole = "owner" | "admin" | "compliance" | "member"
+export type TenantRole = "admin" | "editor" | "operator" | "viewer" | "auditor"
+
+export interface User {
+  id: string
+  email: string
+  display_name: string
+  super_admin: boolean
+  platform_admin: boolean
+  sso_idp_id: string | null
+  created_at: string
+}
+
+export interface Organization {
+  id: string
+  name: string
+  slug: string
+  created_at: string
+}
+
+export interface Tenant {
+  id: string
+  organization_id: string
+  name: string
+  slug: string
+  /** Data region (ADR-0042); null = not pinned. */
+  region: string | null
+  created_at: string
+}
+
+export interface MeTenant {
+  tenant: Tenant
+  role: TenantRole | null
+}
+
+export interface Me {
+  user: User
+  organizations: {
+    organization: Organization
+    role: OrgRole | null
+    tenants: MeTenant[]
+  }[]
+}
+
+export interface HealthCheck {
+  path?: string
+  expected_status?: number
+  interval_ms?: number
+  timeout_ms?: number
+  unhealthy_threshold?: number
+  healthy_threshold?: number
+  probation_ms?: number
+}
+
+export interface Pool {
+  id: string
+  tenant_id: string
+  name: string
+  targets: string[]
+  health_check: HealthCheck | null
+  tls: boolean
+  circuit_breaker?: CircuitBreaker | null
+  slow_start_ms?: number | null
+  protocol?: "http1" | "http2"
+  updated_at: string
+}
+
+export interface CircuitBreaker {
+  consecutive_failures: number
+  open_ms: number
+}
+
+export interface HeaderRewrite {
+  set?: Record<string, string>
+  remove?: string[]
+}
+
+export interface RouteRewrite {
+  prefix?: string | null
+  request_headers?: HeaderRewrite
+  response_headers?: HeaderRewrite
+}
+
+export interface RouteCors {
+  origins: string[]
+  methods?: string[]
+  headers?: string[]
+  expose_headers?: string[]
+  credentials?: boolean
+  max_age_seconds?: number
+}
+
+export interface Retries {
+  attempts: number
+  per_try_timeout_ms?: number | null
+  on: number[]
+}
+
+export interface ApiSchema {
+  mode: "off" | "monitor" | "block"
+  document: { info?: { title?: string; version?: string }; paths?: object }
+}
+
+export interface Api {
+  id: string
+  tenant_id: string
+  name: string
+  schema?: ApiSchema
+  versions: ApiVersion[]
+  created_at: string
+}
+
+export type VersionStatus =
+  "draft" | "beta" | "stable" | "deprecated" | "retired"
+
+export interface ApiVersion {
+  name: string
+  status: VersionStatus
+  deprecated_at: string | null
+  sunset_at: string | null
+  link: string | null
+  schema?: ApiSchema
+}
+
+/** Requests per version and caller (`GET …/apis/{id}/usage`). */
+export interface ApiUsage {
+  days: number
+  since: string
+  versions: {
+    version: string
+    requests: number
+    last_at: string | null
+    daily: { day: string; requests: number }[]
+    callers: {
+      kind: "api_key" | "oauth_client" | "anonymous"
+      id: string | null
+      name: string | null
+      requests: number
+      last_at: string
+    }[]
+  }[]
+}
+
+export interface RouteAccess {
+  public?: boolean
+  api_key?: { scopes: string[] }
+  oauth?: {
+    directory: string
+    scopes: string[]
+    permissions?: string[]
+    organization?: boolean
+  }
+}
+
+export interface Route {
+  id: string
+  tenant_id: string
+  api_id: string
+  host: string | null
+  prefix: string
+  pool_id: string
+  strip_prefix: boolean
+  access: RouteAccess
+  rate_limits: RateLimit[]
+  quotas?: {
+    key: RateLimit["key"]
+    requests: number
+    period: "day" | "month"
+  }[]
+  max_body_bytes?: number | null
+  version?: string | null
+  timeout_ms?: number | null
+  retries?: Retries | null
+  rewrite?: RouteRewrite | null
+  cors?: RouteCors | null
+  websockets?: boolean
+  updated_at: string
+}
+
+export type RateKey = "ip" | "credential" | "route"
+
+export interface RateLimit {
+  key: RateKey
+  requests: number
+  window_seconds: number
+}
+
+export interface ApiKey {
+  id: string
+  tenant_id: string
+  name: string
+  scopes: string[]
+  created_at: string
+  created_by: string
+  expires_at: string | null
+}
+
+export interface Directory {
+  id: string
+  tenant_id: string
+  name: string
+  issuer: string
+  jwks_uri: string
+  audiences: string[]
+  algorithms: string[]
+  introspection: {
+    endpoint: string
+    client_id: string
+    secret_id: string
+  } | null
+  updated_at: string
+}
+
+export interface Deployment {
+  revision: number
+  config_version: number
+  created_at: string
+  created_by: string
+  routes: number
+}
+
+export interface Node {
+  id: string
+  name: string
+  role: "gateway" | "edge" | "runner" | "storage" | "database"
+  created_at: string
+  last_seen_at: string | null
+  software_version: string | null
+  reported_version: number | null
+  report_ok: boolean | null
+  report_error: string | null
+}
+
+export interface Rollout {
+  published_version: number
+  revision: number | null
+  required_version: number | null
+  nodes: Node[]
+}
+
+export interface AuditRecord {
+  seq: number
+  id: string
+  at: string
+  actor_user_id: string | null
+  action: string
+  subject: string
+  before: unknown
+  after: unknown
+  hash: string
+}
+
+export interface Member<R> {
+  user: User
+  role: R
+}
+
+export interface Ceremony {
+  ceremony_id: string
+  options: unknown
+}
+
+/** Result of a Server Action used with `useActionState`. */
+/** Scope of a management API token (ADR-0034). */
+export type TokenScope =
+  | "config:read"
+  | "config:write"
+  | "config:deploy"
+  | "audit:read"
+  | "people:read"
+  | "people:manage"
+
+/** A management API token of the signed-in user (the secret is only shown once). */
+export interface ManagementToken {
+  id: string
+  name: string
+  tenant_id: string
+  scopes: TokenScope[]
+  created_at: string
+  expires_at: string
+  last_used_at: string | null
+  expired: boolean
+}
+
+export interface FormState {
+  ok?: boolean
+  error?: string
+  /** One-time secret to show after success (node token, invitation link). */
+  secret?: string
+  /** One-time file to save after success (exported key). */
+  download?: { name: string; type: string; base64: string }
+}
+
+export interface CertificateInfo {
+  serial: string
+  profile: "server" | "client" | "node"
+  common_name: string
+  names: string[]
+  not_after: string
+  created_at: string
+  revoked_at: string | null
+}
+
+export interface PublicCertificate {
+  id: string
+  hosts: string[]
+  status: "pending" | "valid" | "failed"
+  not_after: string | null
+  last_error: string | null
+  created_at: string
+  challenge: "http-01" | "tls-alpn-01" | "dns-01"
+  dns_provider_id: string | null
+}
+
+export interface DnsProvider {
+  id: string
+  name: string
+  kind: "cloudflare" | "webhook"
+  url: string | null
+  propagation_seconds: number
+  created_at: string
+}
+
+export interface PkiInfo {
+  configured: boolean
+  acme: boolean
+  authorities: {
+    id: string
+    parent_id: string | null
+    subject: string
+    not_after: string
+    key_online: boolean
+    offline_crl_next_update: string | null
+    pem: string
+  }[]
+}
+
+export interface AcmeServerInfo {
+  directory: string | null
+  eab_keys: { id: string; name: string; created_at: string }[]
+}
+
+export interface Changes {
+  added: number
+  changed: number
+  removed: number
+}
+
+export interface PendingChanges {
+  deployed_revision: number | null
+  apis: Changes
+  pools: Changes
+  routes: Changes
+  rules: Changes
+  lists: Changes
+  waf: Changes
+  discardable: boolean
+}
+
+export type RuleAction =
+  | { type: "block"; status: number }
+  | { type: "log" }
+  | { type: "skip" }
+  | { type: "challenge" }
+  | { type: "set_header"; name: string; value: string }
+  | {
+      type: "rate_limit"
+      requests: number
+      window_seconds: number
+      keys?: string[]
+    }
+
+export interface FirewallRule {
+  id: string
+  tenant_id: string
+  position: number
+  description: string
+  expression: string
+  action: RuleAction
+  enabled: boolean
+  updated_at: string
+}
+
+export interface SecurityEvent {
+  id: number
+  tenant_id: string
+  at: string
+  request_id: string
+  route: string
+  rule: string
+  action: string
+  location: string
+  method: string
+}
+
+/** A domain of an organization (ADR-0043). */
+export interface OrgDomain {
+  organization_id: string
+  domain: string
+  record_name: string
+  record_value: string
+  tenant_id: string | null
+  tenant_role: TenantRole | null
+  created_at: string
+  verified_at: string | null
+}
+
+/** Real-time metrics of a tenant (ADR-0041). */
+export interface LiveSnapshot {
+  at: number
+  window: number
+  rps: number
+  error_rate: number
+  client_error_rate: number
+  p50_ms: number | null
+  p95_ms: number | null
+  series: { at: number; requests: number; errors: number }[]
+  routes: LiveGroup[]
+  nodes: LiveGroup[]
+}
+
+export interface LiveGroup {
+  key: string
+  rps: number
+  error_rate: number
+  p95_ms: number | null
+}
+
+/** A log export destination of a tenant (ADR-0040). */
+export interface LogExport {
+  id: string
+  tenant_id: string
+  name: string
+  kind: "webhook" | "syslog" | "otlp"
+  endpoint: string
+  streams: ("traffic" | "security_events" | "audit")[]
+  enabled: boolean
+  created_at: string
+  last_success_at: string | null
+  last_error: string | null
+}
+
+/** Retention periods of a tenant in days (ADR-0038). */
+export interface Retention {
+  traffic_days: number
+  security_event_days: number
+  usage_days: number
+}
+
+/** One routed request in the traffic log (no path, query, headers or bodies). */
+export interface TrafficEntry {
+  id: number
+  at: string
+  request_id: string
+  route: string
+  version: string
+  method: string
+  status: number
+  duration_us: number
+  auth: "" | "api_key" | "oauth"
+  credential: string
+  client: string
+  upstream: string
+}
+
+export interface WafException {
+  rule: string
+  path_prefix?: string | null
+  location?: string | null
+}
+
+export interface SpamSettings {
+  enabled: boolean
+  honeypots: string[]
+  duplicates: number
+  bursts: number
+}
+
+export interface WafSettings {
+  tenant_id: string
+  mode: "off" | "monitor" | "block"
+  disabled: string[]
+  exceptions: WafException[]
+  spam?: SpamSettings
+  updated_at: string
+}
+
+export interface RuleList {
+  id: string
+  tenant_id: string
+  name: string
+  items: string[]
+  updated_at: string
+}
+
+export interface IdentityProvider {
+  id: string
+  tenant_id: string | null
+  name: string
+  config:
+    | {
+        protocol: "oidc"
+        issuer: string
+        client_id: string
+        scopes: string[]
+        groups_claim: string
+      }
+    | {
+        protocol: "saml"
+        entity_id: string
+        sso_url: string
+        certificates: string[]
+        email_attribute: string
+        name_attribute: string
+        groups_attribute: string
+      }
+  has_secret: boolean
+  enforce_new: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** A group of the identity provider and the tenant role its members get (ADR-0045). */
+export interface GroupRole {
+  group: string
+  role: TenantRole
+}
+
+/** Look of the sign-in pages of a user directory (ADR-0048). */
+export interface Branding {
+  title?: string
+  primary?: string
+  primary_dark?: string
+  background?: string
+  background_dark?: string
+  radius?: number
+  layout?: "center" | "left" | "right"
+  theme?: "system" | "light" | "dark"
+  texts?: Record<string, { heading?: string; text?: string }>
+  links?: {
+    imprint?: string
+    privacy?: string
+    terms?: string
+    support?: string
+  }
+}
+
+/** A user directory: people of the tenant's applications and their sign-in pages. */
+export interface Realm {
+  id: string
+  tenant_id: string
+  name: string
+  domain: string
+  issuer: string
+  record_name: string
+  record_value: string
+  domain_verified_at: string | null
+  audience: string
+  sign_up: boolean
+  passwords: boolean
+  require_mfa: boolean
+  branding: Branding
+  created_at: string
+  updated_at: string
+  /** Kinds of its pictures (only when loaded alone). */
+  assets?: string[]
+  /** Whether mails can be sent (only when loaded alone). */
+  mail?: boolean
+}
+
+export type RealmClientKind = "web" | "spa" | "native" | "service"
+
+/** An application that signs people in with a user directory. */
+export interface RealmClient {
+  id: string
+  realm_id: string
+  name: string
+  kind: RealmClientKind
+  has_secret: boolean
+  redirect_uris: string[]
+  logout_uris: string[]
+  scopes: string[]
+  home_url: string | null
+  organizations: "none" | "optional" | "required"
+  branding: Branding
+  created_at: string
+  updated_at: string
+  /** Kinds of its pictures (only when loaded alone). */
+  assets?: string[]
+}
+
+/** A person in a user directory. */
+export interface RealmUser {
+  id: string
+  email: string
+  email_verified: boolean
+  display_name: string
+  has_password: boolean
+  passkeys: number
+  /** Whether a password also needs a code of an authenticator app. */
+  totp: boolean
+  locked_until: string | null
+  disabled_at: string | null
+  last_sign_in_at: string | null
+  created_at: string
+}
+
+/** A name for permissions of people in a user directory. */
+export interface RealmRole {
+  id: string
+  name: string
+  description: string
+  kind: "directory" | "organization"
+  permissions: string[]
+  manage_members: boolean
+}
+
+/** A customer of the tenant with its people. */
+export interface RealmOrganization {
+  id: string
+  name: string
+  members: number
+  disabled_at: string | null
+  created_at: string
+}
+
+export interface RealmMember {
+  user_id: string
+  email: string
+  display_name: string
+  roles: string[]
+  since: string
+}
+
+export interface RealmInvitation {
+  email: string
+  client_id: string | null
+  organization_id: string | null
+  roles: string[]
+  created_at: string
+  expires_at: string
+}
+
+/** SCIM provisioning of a tenant's identity provider (ADR-0046). */
+export interface ScimView {
+  base_url: string | null
+  tokens: {
+    id: string
+    name: string
+    created_at: string
+    expires_at: string
+    last_used_at: string | null
+  }[]
+  users: number
+  groups: { name: string; members: number }[]
+}
+
+export interface IdpView {
+  idp: IdentityProvider | null
+  redirect_uri: string
+  saml: { entity_id: string; acs_url: string; metadata: string }
+  certificates: { subject: string; fingerprint: string; not_after: string }[]
+}
+export interface RealmAttribute {
+  key: string
+  label: string
+  kind: "text" | "integer" | "boolean"
+}
+
+export type RealmAttributeValues = Record<string, string | number | boolean>
+
+export interface RealmProvider {
+  id: string
+  name: string
+  issuer: string
+  client_id: string
+  sign_up: boolean
+}
+
+export interface RealmProviderLink {
+  provider: string
+  subject: string
+}
+
+/** A component of a hosted application (M18). */
+export interface ApplicationComponent {
+  name: string
+  kind: "api" | "application" | "workflow" | "worker"
+  preset: string | null
+  port: number | null
+  /** Public routes as `host/prefix`. */
+  routes: string[]
+  /** A PostgreSQL instance from `resources` (backed up, restorable). */
+  postgres: boolean
+}
+
+/** A hosted application with its `opngw.yaml` (M18, ADR-0052). */
+/** A secret of an application environment; values are write-only. */
+export interface ApplicationSecret {
+  environment: string
+  name: string
+  created_at: string
+  updated_at: string
+}
+
+export type DeploymentStatus =
+  | "building"
+  | "pending"
+  | "releasing"
+  | "rolling_out"
+  | "succeeded"
+  | "failed"
+  | "superseded"
+
+/** One container of a deployment on its runner. */
+export interface DeploymentContainer {
+  component: string
+  replica: number
+  state: string
+  /** Runs this deployment's version. */
+  current: boolean
+  exit_code: number | null
+  message: string | null
+  updated_at: string
+}
+
+/** What an environment needs before it can be deployed. */
+export interface ApplicationInputs {
+  environment: string
+  secrets: {
+    name: string
+    source: "generated" | "computed" | "input"
+    description: string | null
+    set: boolean
+  }[]
+  variables: {
+    name: string
+    description: string | null
+    default: string | null
+    value: string | null
+  }[]
+  missing: {
+    kind: "secret" | "variable"
+    name: string
+    description: string | null
+  }[]
+}
+
+/** A rollout of an application environment. */
+export interface ApplicationDeployment {
+  id: string
+  environment: string
+  status: DeploymentStatus
+  message: string | null
+  images: Record<string, string>
+  node_id: string
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  /** Only on single reads. */
+  containers?: DeploymentContainer[]
+  /** Only on single reads. */
+  builds?: {
+    component: string
+    status: "queued" | "running" | "succeeded" | "failed"
+    digest: string | null
+    error: string | null
+    log: string | null
+    updated_at: string
+  }[]
+}
+
+/** The tenant's GitHub connection (ADR-0059). */
+export interface GitHubConnection {
+  /** Absent while the platform has not created the GitHub App. */
+  install_url: string | null
+  slug: string | null
+  installations: {
+    installation_id: number
+    account: string
+    created_at: string
+  }[]
+}
+
+/** A repository a connected installation can read. */
+export interface GitHubRepository {
+  installation_id: number
+  full_name: string
+  html_url: string
+  default_branch: string
+  private: boolean
+}
+
+/** The repository an application is built from (the token is never returned). */
+export interface ApplicationSource {
+  repository: string
+  branch: string
+  path: string
+  has_token: boolean
+  installation_id: number | null
+  auto_deploy: boolean
+  updated_at: string
+}
+
+export interface Application {
+  id: string
+  name: string
+  components: ApplicationComponent[]
+  environments: string[]
+  /** Only on single reads. */
+  manifest?: string
+  /** The newest deployment, if any. */
+  latest_deployment: {
+    id: string
+    environment: string
+    status: DeploymentStatus
+    created_at: string
+  } | null
+  created_at: string
+  updated_at: string
+}
+
+/** A route the gateway serves for a hosted application. */
+export interface ManagedRoute {
+  application_id: string
+  application: string
+  environment: string
+  host: string | null
+  prefix: string
+  access: ("public" | "api_key" | "oauth" | "mtls" | "zero_trust")[]
+  targets: number
+}
+
+/** A bucket of the object storage (ADR-0061). */
+export interface StorageBucket {
+  id: string
+  name: string
+  created_at: string
+}
+
+/** An S3 access key without its secret. */
+export interface StorageKey {
+  id: string
+  name: string
+  write: boolean
+  /** Every bucket of the tenant, including later ones. */
+  all_buckets: boolean
+  buckets: string[]
+  created_at: string
+}
+
+/** A created access key with its secret (shown once). */
+export interface StorageKeyCreated extends StorageKey {
+  secret: string
+}
+
+/** A SQLite database (ADR-0065). */
+export interface HostedDatabase {
+  id: string
+  name: string
+  max_bytes: number
+  created_at: string
+  /** Time of the last requested point-in-time restore. */
+  restored_to: string | null
+}
+
+/** A token of a database without its secret. */
+export interface DatabaseToken {
+  id: string
+  name: string
+  created_at: string
+}
+
+/** A created token with its secret (shown once). */
+export interface DatabaseTokenCreated extends DatabaseToken {
+  token_secret: string
+}

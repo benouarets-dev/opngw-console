@@ -1,0 +1,113 @@
+/* Kumo (Cloudflare's design system, MIT) provides the tokens and component styles; it must come
+   before tailwindcss. Tailwind v4 does not scan node_modules, hence the @source. */
+@source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+@import "@cloudflare/kumo/styles/tailwind";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* --font-sans comes from Kumo (system font stack). */
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* shadcn/ui variables mapped to Kumo tokens. Kumo's tokens switch with color-scheme
+       (light-dark()), set by data-mode on <html>, so one mapping serves both modes. */
+  --background: var(--color-kumo-canvas);
+  --foreground: var(--text-color-kumo-default);
+  --card: var(--color-kumo-base);
+  --card-foreground: var(--text-color-kumo-default);
+  --popover: var(--color-kumo-base);
+  --popover-foreground: var(--text-color-kumo-default);
+  --primary: var(--color-kumo-brand);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: var(--color-kumo-fill);
+  --secondary-foreground: var(--text-color-kumo-default);
+  --muted: var(--color-kumo-recessed);
+  --muted-foreground: var(--text-color-kumo-subtle);
+  --accent: var(--color-kumo-tint);
+  --accent-foreground: var(--text-color-kumo-strong);
+  --destructive: var(--color-kumo-danger);
+  --border: var(--color-kumo-hairline);
+  --input: var(--color-kumo-line);
+  --ring: var(--color-kumo-focus);
+  --chart-1: var(--color-kumo-brand);
+  --chart-2: var(--color-kumo-success);
+  --chart-3: var(--color-kumo-warning);
+  --chart-4: var(--color-kumo-info);
+  --chart-5: var(--color-kumo-danger);
+  --radius: 0.5rem;
+  --sidebar: var(--color-kumo-base);
+  --sidebar-foreground: var(--text-color-kumo-default);
+  --sidebar-primary: var(--color-kumo-brand);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: var(--color-kumo-tint);
+  --sidebar-accent-foreground: var(--text-color-kumo-strong);
+  --sidebar-border: var(--color-kumo-hairline);
+  --sidebar-ring: var(--color-kumo-focus);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Kumo's floating components portal to the end of <body>; isolate the app root. */
+  body > * {
+    isolation: isolate;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Next dev appends its toolbar as a block-level script after the page. Keep it out of document flow. */
+script[data-nextjs-dev-overlay="true"] {
+  position: fixed !important;
+  right: 0;
+  bottom: 0;
+}

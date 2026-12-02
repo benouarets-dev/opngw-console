@@ -1,0 +1,100 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+
+import { control, errorMessage } from "@/lib/control"
+import type { DatabaseTokenCreated, FormState } from "@/lib/types"
+
+// Server Actions for SQLite databases and their tokens (ADR-0065). A token is only in the response
+// to its creation and is shown once.
+
+async function run(
+  tenant: string,
+  call: () => Promise<unknown>
+): Promise<FormState> {
+  try {
+    await call()
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/databases`, "layout")
+  return { ok: true }
+}
+
+export async function createDatabase(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const megabytes = Number(formData.get("max_megabytes") ?? "")
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/databases`, {
+      method: "POST",
+      body: {
+        name: String(formData.get("name") ?? "").trim(),
+        max_bytes: megabytes > 0 ? megabytes * 1024 * 1024 : null,
+      },
+    })
+  )
+}
+
+export async function deleteDatabase(
+  tenant: string,
+  id: string,
+  _state: FormState
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/databases/${id}`, { method: "DELETE" })
+  )
+}
+
+export async function createToken(
+  tenant: string,
+  database: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  let created: DatabaseTokenCreated
+  try {
+    created = await control<DatabaseTokenCreated>(
+      `/tenants/${tenant}/databases/${database}/tokens`,
+      {
+        method: "POST",
+        body: { name: String(formData.get("name") ?? "").trim() },
+      }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/databases`, "layout")
+  return { ok: true, secret: created.token_secret }
+}
+
+export async function deleteToken(
+  tenant: string,
+  database: string,
+  token: string,
+  _state: FormState
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/databases/${database}/tokens/${token}`, {
+      method: "DELETE",
+    })
+  )
+}
+
+export async function restoreDatabase(
+  tenant: string,
+  database: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  // `datetime-local` without a zone; the form asks for UTC.
+  const at = `${String(formData.get("at") ?? "")}:00Z`
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/databases/${database}/restore`, {
+      method: "POST",
+      body: { at },
+    })
+  )
+}

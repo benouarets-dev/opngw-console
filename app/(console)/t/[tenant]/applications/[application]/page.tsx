@@ -1,0 +1,788 @@
+import { LayersIcon, RotateCcwIcon, Trash2Icon } from "lucide-react"
+import { notFound } from "next/navigation"
+
+import { ActionForm } from "@/components/action-form"
+import { CreateDialog } from "@/components/create-dialog"
+import { DataTable } from "@/components/data-table"
+import { SelectField, TextAreaField, TextField } from "@/components/field"
+import { PageHeader } from "@/components/page-header"
+import { Pager } from "@/components/pager"
+import { SettingsSection } from "@/components/settings-list"
+import { DeploymentStatusDot } from "@/components/deployment-status"
+import { Badge } from "@/components/ui/badge"
+import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { UrlTabs } from "@/components/url-tabs"
+import { ApiError, control } from "@/lib/control"
+import { getLocale, getT } from "@/lib/i18n/server"
+import { PAGE_SIZE, pageOf } from "@/lib/paging"
+import { canDeploy, canWrite, getTenant } from "@/lib/session"
+import type {
+  Application,
+  ApplicationDeployment,
+  ApplicationInputs,
+  ApplicationSecret,
+  ApplicationSource,
+  DeploymentStatus,
+} from "@/lib/types"
+
+import {
+  deleteApplication,
+  deleteSecret,
+  deploy,
+  redeploy,
+  restorePostgres,
+  saveInputs,
+  setSecret,
+  setSource,
+  updateManifest,
+} from "../actions"
+
+const STATUS_VARIANT: Record<
+  DeploymentStatus,
+  "default" | "secondary" | "outline" | "destructive"
+> = {
+  building: "outline",
+  pending: "outline",
+  releasing: "outline",
+  rolling_out: "outline",
+  succeeded: "default",
+  failed: "destructive",
+  superseded: "secondary",
+}
+
+/** Image reference without the registry path, digest shortened. */
+function shortImage(image: string) {
+  const [name, digest] = image.split("@sha256:")
+  const base = name.split("/").pop() ?? name
+  return digest ? `${base}@${digest.slice(0, 12)}` : base
+}
+
+/** One hosted application: deployments, secrets, components and its editable manifest. */
+export default async function ApplicationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tenant: string; application: string }>
+  searchParams: Promise<{
+    page?: string
+    logs?: string
+    tail?: string
+    tab?: string
+  }>
+}) {
+  const [{ tenant, application: id }, query] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  const { entry } = await getTenant(tenant)
+  const page = pageOf(query.page)
+  const [t, locale] = await Promise.all([getT(), getLocale()])
+  let app: Application
+  try {
+    app = await control<Application>(`/tenants/${tenant}/applications/${id}`)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound()
+    throw error
+  }
+  const base = `/tenants/${tenant}/applications/${id}`
+  const search = new URLSearchParams({
+    offset: String((page - 1) * PAGE_SIZE),
+    limit: String(PAGE_SIZE),
+  })
+  const [history, secrets, inputs] = await Promise.all([
+    control<{ deployments: ApplicationDeployment[]; total: number }>(
+      `${base}/deployments?${search}`
+    ),
+    control<ApplicationSecret[]>(`${base}/secrets`),
+    control<ApplicationInputs>(`${base}/inputs`),
+  ])
+  const source = await control<ApplicationSource>(`${base}/source`).catch(
+    (error: unknown) => {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  )
+  // Logs are read from the runner only when asked for (it may be slow or offline).
+  const logComponent = app.components.find((c) => c.name === query.logs)?.name
+  const logs = logComponent
+    ? await control<{
+        lines: { replica: number; stream: string; time: string; text: string }[]
+      }>(
+        `${base}/logs?${new URLSearchParams({
+          component: logComponent,
+          tail: String(Math.min(Number(query.tail) || 200, 1000)),
+        })}`
+      ).catch((error: unknown) => ({
+        lines: [],
+        error: error instanceof Error ? error.message : String(error),
+      }))
+    : null
+  const latest = history.deployments[0]
+    ? await control<ApplicationDeployment>(
+        `${base}/deployments/${history.deployments[0].id}`
+      )
+    : null
+  const dateTime = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })
+  const writable = canWrite(entry)
+  const tabs = ["overview", "deployments", "logs", "environment", "settings"]
+  const tab = tabs.includes(query.tab ?? "")
+    ? (query.tab as string)
+    : query.logs
+      ? "logs"
+      : "overview"
+  // Public addresses from the routes (wildcard hosts are not linkable).
+  const domains = [
+    ...new Set(
+      app.components.flatMap((c) =>
+        c.routes
+          .filter((r) => !r.startsWith("*."))
+          .map((r) => r.replace(/\/$/, ""))
+      )
+    ),
+  ]
+  return (
+    <UrlTabs key={tab} defaultValue={tab}>
+      <PageHeader
+        icon={LayersIcon}
+        title={app.name}
+        description={app.environments.join(", ")}
+      >
+        {writable && (
+          <CreateDialog
+            trigger={t("apps.deploy")}
+            title={t("apps.deploy")}
+            description={t("apps.deployHint")}
+            action={deploy.bind(null, tenant, app.id)}
+            submit={t("apps.deploy")}
+          >
+            <SelectField
+              name="environment"
+              label={t("apps.environment")}
+              defaultValue={app.environments[0]}
+            >
+              {app.environments.map((env) => (
+                <option key={env} value={env}>
+                  {env}
+                </option>
+              ))}
+            </SelectField>
+            {app.components
+              .filter((component) => component.kind !== "workflow")
+              .map((component) => (
+                <TextField
+                  key={component.name}
+                  name={`image.${component.name}`}
+                  label={t("apps.imageOf", { component: component.name })}
+                  placeholder="ghcr.io/acme/app@sha256:…"
+                  spellCheck={false}
+                  className="font-mono text-xs"
+                />
+              ))}
+          </CreateDialog>
+        )}
+      </PageHeader>
+      <TabsList className="mt-4">
+        <TabsTrigger value="overview">{t("apps.tab.overview")}</TabsTrigger>
+        <TabsTrigger value="deployments">
+          {t("apps.tab.deployments")}
+        </TabsTrigger>
+        <TabsTrigger value="logs">{t("apps.tab.logs")}</TabsTrigger>
+        <TabsTrigger value="environment">
+          {t("apps.tab.environment")}
+          {inputs.missing.length > 0 && (
+            <Badge variant="destructive" className="ml-1">
+              {inputs.missing.length}
+            </Badge>
+          )}
+        </TabsTrigger>
+        <TabsTrigger value="settings">{t("apps.tab.settings")}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="overview" className="flex flex-col gap-8 pt-4">
+        {inputs.missing.length > 0 && (
+          <SettingsSection
+            title={t("apps.missing")}
+            description={t("apps.missingHint", {
+              environment: inputs.environment,
+            })}
+          >
+            {writable ? (
+              <ActionForm
+                action={saveInputs.bind(
+                  null,
+                  tenant,
+                  app.id,
+                  inputs.environment
+                )}
+                submit={t("apps.saveInputs")}
+              >
+                {inputs.missing.map((m) =>
+                  m.kind === "secret" ? (
+                    <TextField
+                      key={`s-${m.name}`}
+                      name={`secret.${m.name}`}
+                      label={m.description ?? m.name}
+                      hint={m.name}
+                      type="password"
+                      autoComplete="off"
+                      required
+                    />
+                  ) : (
+                    <TextField
+                      key={`v-${m.name}`}
+                      name={`variable.${m.name}`}
+                      label={m.description ?? m.name}
+                      hint={m.name}
+                      required
+                    />
+                  )
+                )}
+              </ActionForm>
+            ) : (
+              <p className="text-sm text-kumo-subtle">
+                {inputs.missing.map((m) => m.name).join(", ")}
+              </p>
+            )}
+          </SettingsSection>
+        )}
+        <SettingsSection title={t("apps.status")}>
+          <div className="grid gap-4 rounded-xl border p-4 sm:grid-cols-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-kumo-subtle">
+                {t("apps.latestDeployment")}
+              </span>
+              <DeploymentStatusDot
+                status={latest?.status ?? null}
+                label={
+                  latest
+                    ? t(`apps.status.${latest.status}`)
+                    : t("apps.notDeployed")
+                }
+              />
+              {latest && (
+                <span className="text-xs text-kumo-subtle">
+                  {latest.environment} ·{" "}
+                  {dateTime.format(new Date(latest.created_at))}
+                </span>
+              )}
+              {latest?.message && (
+                <span className="text-xs text-destructive">
+                  {latest.message}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <span className="text-xs text-kumo-subtle">
+                {t("apps.domains")}
+              </span>
+              {domains.length === 0 ? (
+                <span className="text-sm">{t("apps.noDomains")}</span>
+              ) : (
+                domains.map((domain) => (
+                  <a
+                    key={domain}
+                    href={`https://${domain}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="truncate text-sm text-kumo-link underline-offset-4 hover:underline"
+                  >
+                    {domain}
+                  </a>
+                ))
+              )}
+            </div>
+          </div>
+        </SettingsSection>
+        {latest?.containers && latest.containers.length > 0 && (
+          <SettingsSection
+            title={t("apps.containers")}
+            description={t("apps.containersHint")}
+          >
+            <DataTable
+              columns={[
+                t("apps.component"),
+                t("apps.replica"),
+                t("apps.state"),
+                t("apps.version"),
+                t("apps.detail"),
+              ]}
+              empty="–"
+              rows={latest.containers.map((c) => [
+                <code key="n" className="text-xs">
+                  {c.component}
+                </code>,
+                c.replica,
+                c.state,
+                c.current ? t("apps.versionNew") : t("apps.versionOld"),
+                c.exit_code !== null
+                  ? t("apps.exitCode", { code: String(c.exit_code) })
+                  : (c.message ?? "–"),
+              ])}
+            />
+          </SettingsSection>
+        )}
+        <SettingsSection title={t("apps.components")}>
+          <DataTable
+            columns={[
+              t("common.name"),
+              t("apps.kind"),
+              t("apps.preset"),
+              t("apps.port"),
+              t("apps.routes"),
+            ]}
+            empty={t("apps.empty")}
+            rows={app.components.map((component) => [
+              <code key="n" className="text-xs">
+                {component.name}
+              </code>,
+              t(`apps.kind.${component.kind}`),
+              component.preset ?? "–",
+              component.port ?? "–",
+              component.routes.join(", ") || "–",
+            ])}
+          />
+        </SettingsSection>
+      </TabsContent>
+      <TabsContent value="deployments" className="flex flex-col gap-8 pt-4">
+        <SettingsSection
+          title={t("apps.deployments")}
+          description={t("apps.deploymentsHint")}
+        >
+          <DataTable
+            columns={[
+              t("apps.deployedAt"),
+              t("apps.environment"),
+              t("apps.status"),
+              t("apps.images"),
+              "",
+            ]}
+            empty={t("apps.noDeployments")}
+            rows={history.deployments.map((d) => [
+              dateTime.format(new Date(d.created_at)),
+              d.environment,
+              <div key="s" className="flex flex-col gap-1">
+                <Badge variant={STATUS_VARIANT[d.status]} className="w-fit">
+                  {t(`apps.status.${d.status}`)}
+                </Badge>
+                {d.message && (
+                  <span className="text-xs text-kumo-subtle">{d.message}</span>
+                )}
+              </div>,
+              <code key="i" className="text-xs">
+                {Object.entries(d.images)
+                  .map(([c, image]) => `${c}: ${shortImage(image)}`)
+                  .join(", ")}
+              </code>,
+              writable && d.status !== "pending" ? (
+                <ActionForm
+                  key="r"
+                  action={redeploy.bind(null, tenant, app.id, d.id)}
+                  submit={t("apps.redeploy")}
+                  confirm={t("apps.redeployConfirm")}
+                  icon={<RotateCcwIcon />}
+                  size="sm"
+                  variant="outline"
+                />
+              ) : null,
+            ])}
+          />
+          <Pager page={page} total={history.total} />
+          <Pager
+            page={page}
+            total={history.total}
+            params={{ tab: "deployments" }}
+          />
+        </SettingsSection>
+        {latest?.builds && latest.builds.length > 0 && (
+          <SettingsSection
+            title={t("apps.builds")}
+            description={t("apps.buildsHint")}
+          >
+            <div className="flex flex-col gap-3">
+              {latest.builds.map((b) => (
+                <details key={b.component} className="rounded-lg border p-3">
+                  <summary className="flex cursor-pointer items-center gap-2 text-sm">
+                    <code className="text-xs">{b.component}</code>
+                    <Badge
+                      variant={
+                        b.status === "failed"
+                          ? "destructive"
+                          : b.status === "succeeded"
+                            ? "default"
+                            : "outline"
+                      }
+                    >
+                      {t(`apps.build.${b.status}`)}
+                    </Badge>
+                    {b.error && (
+                      <span className="text-xs text-kumo-subtle">
+                        {b.error}
+                      </span>
+                    )}
+                  </summary>
+                  <pre className="mt-2 max-h-96 overflow-auto rounded bg-kumo-recessed p-2 text-xs">
+                    {b.log || "–"}
+                  </pre>
+                </details>
+              ))}
+            </div>
+          </SettingsSection>
+        )}
+      </TabsContent>
+      <TabsContent value="logs" className="flex flex-col gap-8 pt-4">
+        {history.total === 0 ? (
+          <p className="text-sm text-kumo-subtle">{t("apps.noDeployments")}</p>
+        ) : (
+          <SettingsSection
+            title={t("apps.logs")}
+            description={t("apps.logsHint")}
+          >
+            <form method="get" className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="tab" value="logs" />
+              <SelectField
+                name="logs"
+                label={t("apps.component")}
+                defaultValue={logComponent ?? app.components[0]?.name}
+              >
+                {app.components
+                  .filter((c) => c.kind !== "workflow")
+                  .map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+              </SelectField>
+              <SelectField
+                name="tail"
+                label={t("apps.logLines")}
+                defaultValue={query.tail ?? "200"}
+              >
+                {["100", "200", "500", "1000"].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </SelectField>
+              <button
+                type="submit"
+                className="h-9 rounded-md border px-3 text-sm hover:bg-kumo-recessed"
+              >
+                {t("apps.showLogs")}
+              </button>
+            </form>
+            {logs && "error" in logs && (
+              <p className="text-sm text-destructive">{String(logs.error)}</p>
+            )}
+            {logs && !("error" in logs) && (
+              <pre className="max-h-[32rem] overflow-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
+                {logs.lines.length === 0
+                  ? t("apps.noLogs")
+                  : logs.lines
+                      .map(
+                        (l) =>
+                          `${l.time.slice(0, 19).replace("T", " ")} #${l.replica}${l.stream === "stderr" ? " !" : "  "} ${l.text}`
+                      )
+                      .join("\n")}
+              </pre>
+            )}
+          </SettingsSection>
+        )}
+      </TabsContent>
+      <TabsContent value="environment" className="flex flex-col gap-8 pt-4">
+        {inputs.missing.length > 0 && (
+          <SettingsSection
+            title={t("apps.missing")}
+            description={t("apps.missingHint", {
+              environment: inputs.environment,
+            })}
+          >
+            {writable ? (
+              <ActionForm
+                action={saveInputs.bind(
+                  null,
+                  tenant,
+                  app.id,
+                  inputs.environment
+                )}
+                submit={t("apps.saveInputs")}
+              >
+                {inputs.missing.map((m) =>
+                  m.kind === "secret" ? (
+                    <TextField
+                      key={`s-${m.name}`}
+                      name={`secret.${m.name}`}
+                      label={m.description ?? m.name}
+                      hint={m.name}
+                      type="password"
+                      autoComplete="off"
+                      required
+                    />
+                  ) : (
+                    <TextField
+                      key={`v-${m.name}`}
+                      name={`variable.${m.name}`}
+                      label={m.description ?? m.name}
+                      hint={m.name}
+                      required
+                    />
+                  )
+                )}
+              </ActionForm>
+            ) : (
+              <p className="text-sm text-kumo-subtle">
+                {inputs.missing.map((m) => m.name).join(", ")}
+              </p>
+            )}
+          </SettingsSection>
+        )}
+        {inputs.variables.length > 0 && (
+          <SettingsSection
+            title={t("apps.variables")}
+            description={t("apps.variablesHint", {
+              environment: inputs.environment,
+            })}
+          >
+            {writable ? (
+              <ActionForm
+                action={saveInputs.bind(
+                  null,
+                  tenant,
+                  app.id,
+                  inputs.environment
+                )}
+                submit={t("apps.saveInputs")}
+              >
+                {inputs.variables.map((v) => (
+                  <TextField
+                    key={v.name}
+                    name={`variable.${v.name}`}
+                    label={v.name}
+                    hint={v.description ?? undefined}
+                    defaultValue={v.value ?? ""}
+                    placeholder={v.default ?? ""}
+                  />
+                ))}
+              </ActionForm>
+            ) : (
+              <DataTable
+                columns={[t("common.name"), t("apps.value")]}
+                empty="–"
+                rows={inputs.variables.map((v) => [
+                  v.name,
+                  v.value ?? v.default ?? "–",
+                ])}
+              />
+            )}
+          </SettingsSection>
+        )}
+        <SettingsSection
+          title={t("apps.secrets")}
+          description={t("apps.secretsHint")}
+        >
+          {writable && (
+            <div>
+              <CreateDialog
+                trigger={t("apps.setSecret")}
+                title={t("apps.setSecret")}
+                description={t("apps.setSecretHint")}
+                action={setSecret.bind(null, tenant, app.id)}
+                submit={t("apps.setSecret")}
+              >
+                <SelectField
+                  name="environment"
+                  label={t("apps.environment")}
+                  defaultValue={app.environments[0]}
+                >
+                  {app.environments.map((env) => (
+                    <option key={env} value={env}>
+                      {env}
+                    </option>
+                  ))}
+                </SelectField>
+                <TextField
+                  name="name"
+                  label={t("common.name")}
+                  required
+                  pattern="[A-Za-z0-9_\-]{1,128}"
+                  placeholder="database-url"
+                />
+                <TextAreaField
+                  name="value"
+                  label={t("apps.secretValue")}
+                  required
+                  rows={3}
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="font-mono text-xs"
+                />
+              </CreateDialog>
+            </div>
+          )}
+          <DataTable
+            columns={[
+              t("apps.environment"),
+              t("common.name"),
+              t("apps.source"),
+              t("apps.changedAt"),
+              "",
+            ]}
+            empty={t("apps.noSecrets")}
+            rows={secrets.map((s) => [
+              s.environment,
+              <code key="n" className="text-xs">
+                {s.name}
+              </code>,
+              t(
+                `apps.source.${inputs.secrets.find((i) => i.name === s.name)?.source ?? "input"}`
+              ),
+              dateTime.format(new Date(s.updated_at)),
+              writable ? (
+                <ActionForm
+                  key="d"
+                  action={deleteSecret.bind(
+                    null,
+                    tenant,
+                    app.id,
+                    s.environment,
+                    s.name
+                  )}
+                  submit={t("apps.deleteSecret")}
+                  confirm={t("apps.deleteSecretConfirm")}
+                  icon={<Trash2Icon />}
+                  size="sm"
+                  variant="outline"
+                />
+              ) : null,
+            ])}
+          />
+        </SettingsSection>
+      </TabsContent>
+      <TabsContent value="settings" className="flex flex-col gap-8 pt-4">
+        {app.components
+          .filter((c) => c.postgres)
+          .map((c) => (
+            <SettingsSection
+              key={c.name}
+              title={t("apps.postgresSection", { name: c.name })}
+              description={t("apps.postgresHint")}
+            >
+              {canDeploy(entry) && app.environments.length > 0 && (
+                <CreateDialog
+                  compact
+                  trigger={t("apps.postgresRestore")}
+                  title={t("apps.postgresRestore")}
+                  description={t("apps.postgresRestoreConfirm")}
+                  action={restorePostgres.bind(null, tenant, app.id, c.name)}
+                  submit={t("apps.postgresRestore")}
+                >
+                  <SelectField
+                    name="environment"
+                    label={t("apps.environment")}
+                    defaultValue={app.environments[0]}
+                  >
+                    {app.environments.map((env) => (
+                      <option key={env} value={env}>
+                        {env}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <TextField
+                    name="at"
+                    type="datetime-local"
+                    label={t("databases.restoreAt")}
+                    required
+                  />
+                </CreateDialog>
+              )}
+            </SettingsSection>
+          ))}
+        <SettingsSection
+          title={t("apps.repositorySection")}
+          description={
+            source
+              ? t("apps.sourceHint", { repository: source.repository })
+              : t("apps.noSource")
+          }
+        >
+          {writable && (
+            <ActionForm
+              action={setSource.bind(null, tenant, app.id)}
+              submit={t("apps.saveSource")}
+            >
+              <TextField
+                name="repository"
+                label={t("apps.repository")}
+                required
+                type="url"
+                defaultValue={source?.repository ?? ""}
+                placeholder="https://github.com/acme/shop"
+              />
+              <TextField
+                name="branch"
+                label={t("apps.branch")}
+                defaultValue={source?.branch ?? "main"}
+                required
+              />
+              <TextField
+                name="path"
+                label={t("apps.path")}
+                hint={t("apps.pathHint")}
+                defaultValue={source?.path ?? ""}
+              />
+              <TextField
+                name="token"
+                label={t("apps.token")}
+                hint={
+                  source?.has_token ? t("apps.tokenKept") : t("apps.tokenHint")
+                }
+                type="password"
+                autoComplete="off"
+              />
+            </ActionForm>
+          )}
+        </SettingsSection>
+        <SettingsSection
+          title={t("apps.manifest")}
+          description={t("apps.importHint")}
+        >
+          {writable ? (
+            <ActionForm
+              action={updateManifest.bind(null, tenant, app.id)}
+              submit={t("apps.saveManifest")}
+            >
+              <TextAreaField
+                name="manifest"
+                label={t("apps.manifest")}
+                defaultValue={app.manifest}
+                required
+                rows={24}
+                spellCheck={false}
+                className="font-mono text-xs"
+              />
+            </ActionForm>
+          ) : (
+            <pre className="overflow-x-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
+              {app.manifest}
+            </pre>
+          )}
+        </SettingsSection>
+        {writable && (
+          <SettingsSection
+            title={t("apps.dangerZone")}
+            description={t("apps.deleteHint")}
+          >
+            <ActionForm
+              action={deleteApplication.bind(null, tenant, app.id)}
+              submit={t("apps.delete")}
+              confirm={t("apps.deleteConfirm")}
+              icon={<Trash2Icon />}
+              variant="destructive"
+            />
+          </SettingsSection>
+        )}
+      </TabsContent>
+    </UrlTabs>
+  )
+}

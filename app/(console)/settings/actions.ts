@@ -1,0 +1,311 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
+
+import { clearSession, control, errorMessage } from "@/lib/control"
+import type { Ceremony, FormState } from "@/lib/types"
+
+const text = (formData: FormData, name: string) =>
+  String(formData.get(name) ?? "").trim()
+
+async function run(call: () => Promise<unknown>): Promise<FormState> {
+  try {
+    await call()
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
+export async function passkeyStart(formData: FormData) {
+  try {
+    const ceremony = await control<Ceremony>("/me/passkeys/start", {
+      method: "POST",
+      body: { name: text(formData, "name") },
+    })
+    return { ok: true as const, ceremony }
+  } catch (error) {
+    return { ok: false as const, error: errorMessage(error) }
+  }
+}
+
+export async function passkeyFinish(ceremonyId: string, credential: unknown) {
+  return run(() =>
+    control("/me/passkeys/finish", {
+      method: "POST",
+      body: { ceremony_id: ceremonyId, credential },
+    })
+  )
+}
+
+export async function removePasskey(id: string, _state: FormState) {
+  return run(() => control(`/me/passkeys/${id}`, { method: "DELETE" }))
+}
+
+export async function createTenant(_state: FormState, formData: FormData) {
+  const org = text(formData, "organization")
+  return run(() =>
+    control(`/organizations/${org}/tenants`, {
+      method: "POST",
+      body: { name: text(formData, "name"), slug: text(formData, "slug") },
+    })
+  )
+}
+
+export async function invite(
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const org = text(formData, "organization")
+  const tenant = text(formData, "tenant_id")
+  try {
+    const created = await control<{ url: string }>(
+      `/organizations/${org}/invitations`,
+      {
+        method: "POST",
+        body: {
+          email: text(formData, "email"),
+          org_role: text(formData, "org_role"),
+          tenant_id: tenant || null,
+          tenant_role: tenant ? text(formData, "tenant_role") : null,
+        },
+      }
+    )
+    revalidatePath("/settings")
+    return { ok: true, secret: created.url }
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+}
+
+export async function removeMember(
+  org: string,
+  user: string,
+  _state: FormState
+) {
+  return run(() =>
+    control(`/organizations/${org}/members/${user}`, { method: "DELETE" })
+  )
+}
+
+export async function generateRecoveryCodes(
+  _state: FormState
+): Promise<FormState> {
+  try {
+    const { codes } = await control<{ codes: string[] }>("/me/recovery-codes", {
+      method: "POST",
+    })
+    revalidatePath("/settings")
+    return { ok: true, secret: codes.join("\n") }
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+}
+
+export async function revokeSession(id: string, _state: FormState) {
+  return run(() => control(`/account/sessions/${id}`, { method: "DELETE" }))
+}
+
+export async function createToken(_state: FormState, formData: FormData) {
+  try {
+    const created = await control<{ secret: string }>("/me/tokens", {
+      method: "POST",
+      body: {
+        name: text(formData, "name"),
+        tenant_id: text(formData, "tenant_id"),
+        scopes: formData.getAll("scopes").map(String),
+        expires_in_days: Number(text(formData, "expires_in_days")),
+      },
+    })
+    revalidatePath("/settings/tokens")
+    return { ok: true, secret: created.secret }
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+}
+
+export async function revokeToken(id: string, _state: FormState) {
+  return run(() => control(`/me/tokens/${id}`, { method: "DELETE" }))
+}
+
+export async function setOrgRole(
+  org: string,
+  user: string,
+  _state: FormState,
+  formData: FormData
+) {
+  return run(() =>
+    control(`/organizations/${org}/members/${user}`, {
+      method: "PUT",
+      body: { role: text(formData, "role") },
+    })
+  )
+}
+
+/**
+ * Sets a member's role in each of `tenants` from the form (`tenant:<id>`, empty = no access);
+ * only tenants whose role changes are called.
+ */
+export async function setTenantAccess(
+  user: string,
+  tenants: { id: string; role: string | null }[],
+  _state: FormState,
+  formData: FormData
+) {
+  return run(async () => {
+    for (const tenant of tenants) {
+      const role = text(formData, `tenant:${tenant.id}`)
+      if (role === (tenant.role ?? "")) continue
+      await control(
+        `/tenants/${tenant.id}/members/${user}`,
+        role ? { method: "PUT", body: { role } } : { method: "DELETE" }
+      )
+    }
+  })
+}
+
+export async function addTenantMember(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+) {
+  return run(() =>
+    control(`/tenants/${tenant}/members/${text(formData, "user")}`, {
+      method: "PUT",
+      body: { role: text(formData, "role") },
+    })
+  )
+}
+
+export async function setTenantRole(
+  tenant: string,
+  user: string,
+  _state: FormState,
+  formData: FormData
+) {
+  return run(() =>
+    control(`/tenants/${tenant}/members/${user}`, {
+      method: "PUT",
+      body: { role: text(formData, "role") },
+    })
+  )
+}
+
+export async function removeTenantMember(
+  tenant: string,
+  user: string,
+  _state: FormState
+) {
+  return run(() =>
+    control(`/tenants/${tenant}/members/${user}`, { method: "DELETE" })
+  )
+}
+
+/** Everything stored about the signed-in account as a JSON download (GDPR Art. 15). */
+export async function exportMyData(_state: FormState): Promise<FormState> {
+  try {
+    const data = await control<unknown>("/me/export")
+    return {
+      ok: true,
+      download: {
+        name: "opngw-account.json",
+        type: "application/json",
+        base64: Buffer.from(JSON.stringify(data, null, 2)).toString("base64"),
+      },
+    }
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+}
+
+/** Erases the signed-in account (GDPR Art. 17) after the e-mail address was repeated. */
+export async function eraseAccount(
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  try {
+    await control("/me", {
+      method: "DELETE",
+      body: { email: text(formData, "email") },
+    })
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  await clearSession()
+  redirect("/login")
+}
+
+/** Pins a tenant to a data region (once; ADR-0042). */
+export async function setTenantRegion(
+  org: string,
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+) {
+  return run(() =>
+    control(`/organizations/${org}/tenants/${tenant}/region`, {
+      method: "PUT",
+      body: { region: text(formData, "region") },
+    })
+  )
+}
+
+/** Adds a domain to an organization; it counts once its TXT record is found. */
+export async function addDomain(_state: FormState, formData: FormData) {
+  return run(() =>
+    control(`/organizations/${text(formData, "organization")}/domains`, {
+      method: "POST",
+      body: { domain: text(formData, "domain") },
+    })
+  )
+}
+
+/** Looks for the domain's TXT record. */
+export async function verifyDomain(
+  org: string,
+  domain: string,
+  _state: FormState
+) {
+  return run(() =>
+    control(
+      `/organizations/${org}/domains/${encodeURIComponent(domain)}/verify`,
+      { method: "POST" }
+    )
+  )
+}
+
+/** Sets the home tenant of a verified domain (just-in-time members). */
+export async function setDomainHome(
+  org: string,
+  domain: string,
+  _state: FormState,
+  formData: FormData
+) {
+  const tenant = text(formData, "tenant_id")
+  return run(() =>
+    control(
+      `/organizations/${org}/domains/${encodeURIComponent(domain)}/home`,
+      {
+        method: "PUT",
+        body: tenant
+          ? { tenant_id: tenant, role: text(formData, "role") }
+          : { tenant_id: null },
+      }
+    )
+  )
+}
+
+/** Removes a domain. */
+export async function removeDomain(
+  org: string,
+  domain: string,
+  _state: FormState
+) {
+  return run(() =>
+    control(`/organizations/${org}/domains/${encodeURIComponent(domain)}`, {
+      method: "DELETE",
+    })
+  )
+}
