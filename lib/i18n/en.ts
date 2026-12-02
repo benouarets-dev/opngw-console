@@ -77,7 +77,12 @@ export const en = {
   "auth.securedBy": "Secured by",
   "auth.continue": "Continue with passkey",
   "auth.noPasskeySupport": "This browser does not support passkeys.",
-  "auth.ceremonyCancelled": "The passkey prompt was cancelled.",
+  "auth.ceremonyCancelled":
+    "The passkey prompt was cancelled, or this device has no passkey for this site.",
+  "auth.ceremonyRetry": "Use passkey now",
+  "auth.ceremonyWrongOrigin":
+    "Passkeys do not work on this address: open the console on the domain of the installation.",
+  "auth.passkeyExists": "This device already has a passkey for this account.",
   "setup.displayName": "Your name",
   "invite.title": "Join {organization}",
   "invite.hint": "You were invited as {email}.",

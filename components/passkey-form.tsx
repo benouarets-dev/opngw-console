@@ -29,12 +29,38 @@ export function PasskeyForm({
 }) {
   const { t } = useI18n()
   const [error, setError] = React.useState<string>()
+  // A started ceremony whose browser prompt failed: tried again straight from a click.
+  const [retry, setRetry] = React.useState<Ceremony>()
   const [pending, startTransition] = React.useTransition()
+
+  /** Browser prompt and finish; the prompt must open while the click still counts (Safari). */
+  async function prompt(ceremony: Ceremony) {
+    let credential: unknown
+    try {
+      credential =
+        mode === "create"
+          ? await createPasskey(ceremony.options)
+          : await getPasskey(ceremony.options)
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : ""
+      if (name === "SecurityError") setError(t("auth.ceremonyWrongOrigin"))
+      else if (name === "InvalidStateError") setError(t("auth.passkeyExists"))
+      else {
+        setError(t("auth.ceremonyCancelled"))
+        setRetry(ceremony)
+      }
+      return
+    }
+    setRetry(undefined)
+    const result = await finish(ceremony.ceremony_id, credential)
+    if (result?.error) setError(result.error)
+  }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     setError(undefined)
+    setRetry(undefined)
     startTransition(async () => {
       const started = await start(formData)
       if (!started.ok) {
@@ -50,19 +76,15 @@ export function PasskeyForm({
         setError(t("auth.noPasskeySupport"))
         return
       }
-      let credential: unknown
-      try {
-        credential =
-          mode === "create"
-            ? await createPasskey(started.ceremony.options)
-            : await getPasskey(started.ceremony.options)
-      } catch {
-        setError(t("auth.ceremonyCancelled"))
-        return
-      }
-      const result = await finish(started.ceremony.ceremony_id, credential)
-      if (result?.error) setError(result.error)
+      await prompt(started.ceremony)
     })
+  }
+
+  function onRetry() {
+    if (!retry) return
+    setError(undefined)
+    // No server round trip first: the prompt opens within this click.
+    startTransition(() => prompt(retry))
   }
 
   return (
@@ -75,6 +97,16 @@ export function PasskeyForm({
         <Alert variant="destructive" role="alert">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
+      )}
+      {retry && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onRetry}
+          disabled={pending}
+        >
+          {t("auth.ceremonyRetry")}
+        </Button>
       )}
     </form>
   )

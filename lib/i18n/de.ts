@@ -80,7 +80,13 @@ export const de: Messages = {
   "auth.securedBy": "Abgesichert durch",
   "auth.continue": "Mit Passkey fortfahren",
   "auth.noPasskeySupport": "Dieser Browser unterstützt keine Passkeys.",
-  "auth.ceremonyCancelled": "Die Passkey-Abfrage wurde abgebrochen.",
+  "auth.ceremonyCancelled":
+    "Die Passkey-Abfrage wurde abgebrochen, oder dieses Gerät hat keinen Passkey für diese Seite.",
+  "auth.ceremonyRetry": "Passkey jetzt verwenden",
+  "auth.ceremonyWrongOrigin":
+    "Auf dieser Adresse funktionieren Passkeys nicht: Öffne die Konsole unter der Domain der Installation.",
+  "auth.passkeyExists":
+    "Dieses Gerät hat schon einen Passkey für dieses Konto.",
   "setup.displayName": "Dein Name",
   "invite.title": "{organization} beitreten",
   "invite.hint": "Du wurdest als {email} eingeladen.",
