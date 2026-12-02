@@ -130,6 +130,11 @@ export async function revokeToken(id: string, _state: FormState) {
   return run(() => control(`/me/tokens/${id}`, { method: "DELETE" }))
 }
 
+/** Revokes a docker CLI login of the organization registry (ADR-0077). */
+export async function revokeRegistryLogin(id: string, _state: FormState) {
+  return run(() => control(`/me/registry-logins/${id}`, { method: "DELETE" }))
+}
+
 export async function setOrgRole(
   org: string,
   user: string,

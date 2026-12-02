@@ -905,6 +905,10 @@ export const de: Messages = {
     "Personen und Organisationen der Benutzerverzeichnisse lesen",
   "tokens.scope.people:manage":
     "Personen und Organisationen der Benutzerverzeichnisse verwalten",
+  "tokens.scope.registry:pull":
+    "Images aus der Registry der Organisation ziehen (docker pull).",
+  "tokens.scope.registry:push":
+    "Images der Registry der Organisation pushen und ziehen (docker push, CI).",
   "tokens.validFor": "Gültig für",
   "tokens.days": "{days} Tage",
   "tokens.expires": "Läuft ab",
@@ -1258,6 +1262,67 @@ export const de: Messages = {
   "nav.hosting": "Hosting",
   "nav.applications": "Anwendungen",
   "nav.registry": "Registry",
+  "registry.title": "Registry",
+  "registry.hint":
+    "Private Container-Images deiner Organisation. Alle Mitglieder können pullen; Inhaber, Admins, Bearbeiter und Operatoren können pushen. Deployments nutzen sie wie jedes andere Image.",
+  "registry.notConfigured": "Auf dieser Installation gibt es keine Registry",
+  "registry.notConfiguredHint":
+    "Ein Administrator aktiviert sie mit install.sh (Registry-Domain) oder dem Abschnitt [registry] der Control Plane.",
+  "registry.unavailable": "Die Registry antwortet gerade nicht.",
+  "registry.search": "Repositories suchen",
+  "registry.repositories": "Repositories",
+  "registry.empty": "Noch keine Images",
+  "registry.emptyHint":
+    "Melde dich mit der docker CLI an und pushe dein erstes Image; es erscheint dann hier.",
+  "registry.repository": "Repository",
+  "registry.image": "Image",
+  "registry.tags": "Tags",
+  "registry.tag": "Tag",
+  "registry.digest": "Digest",
+  "registry.size": "Größe",
+  "registry.created": "Erstellt",
+  "registry.platforms": "Plattformen",
+  "registry.noTags": "Keine Tags.",
+  "registry.deleteManifest": "Löschen",
+  "registry.deleteConfirm":
+    "Dieses Manifest und alle Tags darauf löschen? Laufende Deployments behalten ihr Image, bis sie ersetzt werden.",
+  "registry.connection": "Verbindung",
+  "registry.host": "Host",
+  "registry.namespace": "Namespace",
+  "registry.access": "Dein Zugriff",
+  "registry.accessPush": "Pull und Push",
+  "registry.accessPull": "Pull",
+  "registry.signIn": "Anmelden",
+  "registry.signInBrowser":
+    "Mit dem Browser (empfohlen): opngw legt für docker eine widerrufbare Anmeldung ab, kein Passwort auf der Platte.",
+  "registry.signInToken":
+    "In CI: ein Management-Token mit dem Scope registry:push als Passwort.",
+  "registry.push": "Image pushen",
+  "registry.back": "Alle Repositories",
+  "registry.logins": "Registry-Anmeldungen",
+  "registry.loginsHint":
+    "Anmeldungen der docker CLI (opngw registry login oder docker login). Jede endet nach 90 Tagen ohne Nutzung.",
+  "registry.noLogins": "Keine Registry-Anmeldungen.",
+  "registry.lastUsed": "Zuletzt genutzt",
+  "registry.expires": "Läuft ab",
+  "registry.revoke": "Widerrufen",
+  "registry.revokeConfirm":
+    "Diese Anmeldung widerrufen? docker muss sich dann neu anmelden.",
+  "device.title": "Registry-Anmeldung freigeben",
+  "device.hint":
+    "Ein Kommandozeilenwerkzeug möchte in deinem Namen Images pushen und pullen. Gib es nur frei, wenn du es gestartet hast und der Code übereinstimmt.",
+  "device.code": "Code",
+  "device.client": "Client",
+  "device.requested": "Angefragt",
+  "device.expires": "Läuft ab",
+  "device.approve": "Freigeben",
+  "device.deny": "Ablehnen",
+  "device.approved": "Freigegeben. Du kannst zum Terminal zurückkehren.",
+  "device.denied": "Abgelehnt. Das Werkzeug erhält keinen Zugriff.",
+  "device.unknown":
+    "Dieser Code ist unbekannt oder abgelaufen. Starte die Anmeldung neu.",
+  "device.enter": "Gib den Code aus dem Terminal ein",
+  "device.lookup": "Weiter",
   "nav.details": "Details",
   "apps.deployments": "Deployments",
   "apps.deploymentsHint":

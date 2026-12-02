@@ -890,6 +890,10 @@ export const en = {
     "Read people and organizations of user directories",
   "tokens.scope.people:manage":
     "Manage people and organizations of user directories",
+  "tokens.scope.registry:pull":
+    "Pull images from the organization registry (docker pull).",
+  "tokens.scope.registry:push":
+    "Push and pull images of the organization registry (docker push, CI).",
   "tokens.validFor": "Valid for",
   "tokens.days": "{days} days",
   "tokens.expires": "Expires",
@@ -1240,6 +1244,66 @@ export const en = {
   "nav.hosting": "Hosting",
   "nav.applications": "Applications",
   "nav.registry": "Registry",
+  "registry.title": "Registry",
+  "registry.hint":
+    "Private container images of your organization. Everyone in it can pull; owners, admins, editors and operators can push. Deployments use them like any other image.",
+  "registry.notConfigured": "No registry on this installation",
+  "registry.notConfiguredHint":
+    "An administrator enables it with install.sh (registry domain) or the [registry] section of the control plane.",
+  "registry.unavailable": "The registry does not answer right now.",
+  "registry.search": "Search repositories",
+  "registry.repositories": "Repositories",
+  "registry.empty": "No images yet",
+  "registry.emptyHint":
+    "Sign in with the docker CLI and push your first image; it shows up here.",
+  "registry.repository": "Repository",
+  "registry.image": "Image",
+  "registry.tags": "Tags",
+  "registry.tag": "Tag",
+  "registry.digest": "Digest",
+  "registry.size": "Size",
+  "registry.created": "Created",
+  "registry.platforms": "Platforms",
+  "registry.noTags": "No tags.",
+  "registry.deleteManifest": "Delete",
+  "registry.deleteConfirm":
+    "Delete this manifest and every tag that points to it? Running deployments keep their image until they are replaced.",
+  "registry.connection": "Connection",
+  "registry.host": "Host",
+  "registry.namespace": "Namespace",
+  "registry.access": "Your access",
+  "registry.accessPush": "Pull and push",
+  "registry.accessPull": "Pull",
+  "registry.signIn": "Sign in",
+  "registry.signInBrowser":
+    "With the browser (recommended): opngw stores a revocable login for docker, no password on disk.",
+  "registry.signInToken":
+    "In CI: a management token with the registry:push scope as password.",
+  "registry.push": "Push an image",
+  "registry.back": "All repositories",
+  "registry.logins": "Registry logins",
+  "registry.loginsHint":
+    "Logins of the docker CLI (opngw registry login or docker login). Each one ends after 90 days without use.",
+  "registry.noLogins": "No registry logins.",
+  "registry.lastUsed": "Last used",
+  "registry.expires": "Expires",
+  "registry.revoke": "Revoke",
+  "registry.revokeConfirm": "Revoke this login? docker has to sign in again.",
+  "device.title": "Approve a registry login",
+  "device.hint":
+    "A command line tool asks to push and pull images in your name. Approve only if you started it and the code matches.",
+  "device.code": "Code",
+  "device.client": "Client",
+  "device.requested": "Requested",
+  "device.expires": "Expires",
+  "device.approve": "Approve",
+  "device.deny": "Deny",
+  "device.approved": "Approved. You can return to the terminal.",
+  "device.denied": "Denied. The command line tool gets no access.",
+  "device.unknown":
+    "This code is unknown or has expired. Start the login again.",
+  "device.enter": "Enter the code shown in the terminal",
+  "device.lookup": "Continue",
   "nav.details": "Details",
   "apps.deployments": "Deployments",
   "apps.deploymentsHint":

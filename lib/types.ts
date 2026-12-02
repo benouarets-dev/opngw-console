@@ -271,6 +271,8 @@ export type TokenScope =
   | "audit:read"
   | "people:read"
   | "people:manage"
+  | "registry:pull"
+  | "registry:push"
 
 /** A management API token of the signed-in user (the secret is only shown once). */
 export interface ManagementToken {
@@ -886,4 +888,42 @@ export interface DatabaseToken {
 /** A created token with its secret (shown once). */
 export interface DatabaseTokenCreated extends DatabaseToken {
   token_secret: string
+}
+
+/** An image repository of the organization registry (ADR-0077). */
+export interface RegistryRepository {
+  /** Full name with the organization, e.g. `acme/shop/api`. */
+  name: string
+  /** Path inside the organization, e.g. `shop/api`. */
+  path: string
+  /** What `docker pull` takes. */
+  image: string
+}
+
+export interface RegistryTag {
+  tag: string
+  digest: string
+  media_type: string
+  size: number
+  created: string | null
+  platforms: string[]
+}
+
+/** A device login of `opngw registry login` waiting for approval. */
+export interface RegistryDevice {
+  user_code: string
+  client: string
+  created_at: string
+  expires_at: string
+  status: "pending" | "approved" | "denied"
+}
+
+/** A docker CLI login (refresh token) of the signed-in user. */
+export interface RegistryLogin {
+  id: string
+  label: string
+  management_token_id: string | null
+  created_at: string
+  last_used_at: string | null
+  expires_at: string
 }

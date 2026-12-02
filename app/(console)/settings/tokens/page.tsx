@@ -11,9 +11,9 @@ import { Badge } from "@/components/ui/badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
-import type { ManagementToken, TokenScope } from "@/lib/types"
+import type { ManagementToken, RegistryLogin, TokenScope } from "@/lib/types"
 
-import { createToken, revokeToken } from "../actions"
+import { createToken, revokeRegistryLogin, revokeToken } from "../actions"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -24,6 +24,8 @@ const SCOPES: TokenScope[] = [
   "audit:read",
   "people:read",
   "people:manage",
+  "registry:pull",
+  "registry:push",
 ]
 
 /** Management API tokens of the signed-in user, for the command line tool and pipelines. */
@@ -34,6 +36,7 @@ export default async function TokenSettings() {
     getLocale(),
     load<ManagementToken[]>("/me/tokens"),
   ])
+  const logins = await load<RegistryLogin[]>("/me/registry-logins")
   const tenants = me.organizations.flatMap((o) =>
     o.tenants.map((m) => ({
       id: m.tenant.id,
@@ -130,6 +133,36 @@ export default async function TokenSettings() {
                 key="r"
                 action={revokeToken.bind(null, k.id)}
                 submit={t("tokens.revoke")}
+                icon={<BanIcon />}
+              />,
+            ])}
+          />
+        </SettingsSection>
+        <SettingsSection
+          title={t("registry.logins")}
+          description={t("registry.loginsHint")}
+        >
+          <DataTable
+            columns={[
+              t("common.name"),
+              t("registry.lastUsed"),
+              t("registry.expires"),
+              "",
+            ]}
+            empty={t("registry.noLogins")}
+            rows={logins.map((l) => [
+              <span key="n" className="font-medium">
+                {l.label}
+              </span>,
+              l.last_used_at
+                ? date.format(new Date(l.last_used_at))
+                : t("tokens.never"),
+              date.format(new Date(l.expires_at)),
+              <ActionForm
+                key="r"
+                action={revokeRegistryLogin.bind(null, l.id)}
+                submit={t("registry.revoke")}
+                confirm={t("registry.revokeConfirm")}
                 icon={<BanIcon />}
               />,
             ])}
