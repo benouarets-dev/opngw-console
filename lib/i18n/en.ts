@@ -51,6 +51,7 @@ export const en = {
   "common.email": "E-mail",
   "common.role": "Role",
   "common.none": "none",
+  "common.on": "on",
   "common.off": "off",
   "common.any": "any",
   "common.yes": "yes",
@@ -129,7 +130,7 @@ export const en = {
   "setup.testKey":
     'The route needs an API key: create one under API keys and add -H "Authorization: Bearer <key>".',
   "overview.hint":
-    "Traffic, protection and rollout of this tenant at a glance.",
+    "Applications, data and the gateway of this tenant at a glance.",
   "overview.quickActions": "Quick actions",
   "overview.addRoute": "Add a route",
   "overview.reviewDeployments": "Review deployments",
@@ -230,6 +231,28 @@ export const en = {
   "sso.membersHint":
     "Enforce sign-in through the identity provider per member or for everyone.",
   "overview.title": "Overview",
+  "start.title": "Quick start",
+  "start.hint":
+    "Bring an application online: opngw builds it from GitHub, runs it with its databases and puts it behind the gateway.",
+  "start.progress": "Progress",
+  "start.github": "Connect GitHub",
+  "start.githubHint":
+    "Let opngw read your repositories, build them and deploy on every push. Public repositories also work without it.",
+  "start.app": "Import an application",
+  "start.appHint":
+    "Pick a repository with an opngw.yaml. It describes the components, databases and domains of the application.",
+  "start.deploy": "Deploy it",
+  "start.deployHint":
+    "The first deployment builds the images, starts the components and switches the gateway once they are ready.",
+  "start.data": "Add a database or storage",
+  "start.dataHint":
+    "Applications get their databases and buckets from the manifest. You can also create them here for other services.",
+  "start.open": "Open",
+  "overview.nextSteps": "Next steps",
+  "overview.none": "Nothing here yet.",
+  "overview.gateway": "Gateway",
+  "overview.gatewayHint":
+    "Routes, pools and the active configuration of the API gateway.",
   "overview.routes": "Routes",
   "overview.pools": "Target pools",
   "overview.revision": "Deployed revision",
@@ -557,6 +580,9 @@ export const en = {
   "nav.manage": "Manage",
   "nav.apiManagement": "API management",
   "nav.access": "Access",
+  "nav.gateway": "Gateway",
+  "nav.observe": "Observe",
+  "nav.apiGateway": "API gateway",
   "nav.identity": "Identity",
   "search.placeholder": "Quick search\u2026",
   "search.empty": "Nothing found.",
@@ -1345,6 +1371,17 @@ export const en = {
   "apps.tab.logs": "Logs",
   "apps.tab.environment": "Variables & secrets",
   "apps.tab.settings": "Settings",
+  "apps.configuration": "Configuration",
+  "apps.manifestOnly": "Manifest only",
+  "apps.recentDeployments": "Recent deployments",
+  "apps.next.connect": "Connect a repository",
+  "apps.next.connectHint":
+    "Build the components from source and deploy on every push.",
+  "apps.next.logs": "Read the logs",
+  "apps.next.logsHint": "Output of the running components, per replica.",
+  "apps.next.environment": "Variables and secrets",
+  "apps.next.environmentHint":
+    "Values the components read at start, per environment.",
   "apps.latestDeployment": "Latest deployment",
   "apps.domains": "Domains",
   "apps.dangerZone": "Delete application",

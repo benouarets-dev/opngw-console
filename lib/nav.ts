@@ -20,7 +20,6 @@ import {
   ShieldCheckIcon,
   SirenIcon,
   UsersIcon,
-  WaypointsIcon,
 } from "lucide-react"
 
 import type { MessageKey } from "@/lib/i18n"
@@ -51,7 +50,11 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
     {
       items: [
         { href: base, label: "nav.overview", icon: LayoutDashboardIcon },
-        { href: `${base}/live`, label: "nav.live", icon: ActivityIcon },
+        {
+          href: `${base}/applications`,
+          label: "nav.applications",
+          icon: LayersIcon,
+        },
         {
           href: `${base}/deployments`,
           label: "nav.deployments",
@@ -62,11 +65,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
     {
       label: "nav.hosting",
       items: [
-        {
-          href: `${base}/applications`,
-          label: "nav.applications",
-          icon: LayersIcon,
-        },
         {
           href: `${base}/registry`,
           label: "nav.registry",
@@ -89,25 +87,35 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
         { href: `${base}/github`, label: "nav.github", icon: GitBranchIcon },
       ],
     },
+    // Low-level gateway building blocks: applications create their routes themselves, so these
+    // are for APIs run elsewhere and stay folded until one of their pages is open.
     {
-      label: "nav.traffic",
+      label: "nav.gateway",
       items: [
         {
           href: `${base}/apis`,
-          label: "nav.apiManagement",
+          label: "nav.apiGateway",
           icon: BoxesIcon,
           children: [
             { href: `${base}/apis`, label: "nav.apis" },
             { href: `${base}/routes`, label: "nav.routes" },
+            { href: `${base}/targets`, label: "nav.targets" },
+            { href: `${base}/target-pools`, label: "nav.targetPools" },
           ],
         },
         {
-          href: `${base}/targets`,
-          label: "nav.targetsGroup",
-          icon: WaypointsIcon,
+          href: `${base}/certificates`,
+          label: "nav.certificates",
+          icon: FileBadgeIcon,
           children: [
-            { href: `${base}/targets`, label: "nav.targets" },
-            { href: `${base}/target-pools`, label: "nav.targetPools" },
+            {
+              href: `${base}/certificates?tab=internal`,
+              label: "certs.tabInternal",
+            },
+            {
+              href: `${base}/certificates?tab=public`,
+              label: "certs.tabPublic",
+            },
           ],
         },
       ],
@@ -130,11 +138,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
           label: "nav.securityEvents",
           icon: SirenIcon,
         },
-      ],
-    },
-    {
-      label: "nav.access",
-      items: [
         { href: `${base}/api-keys`, label: "nav.apiKeys", icon: KeyRoundIcon },
         {
           href: `${base}/directories`,
@@ -148,21 +151,18 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
               : []),
           ],
         },
+      ],
+    },
+    {
+      label: "nav.observe",
+      items: [
+        { href: `${base}/live`, label: "nav.live", icon: ActivityIcon },
         {
-          href: `${base}/certificates`,
-          label: "nav.certificates",
-          icon: FileBadgeIcon,
-          children: [
-            {
-              href: `${base}/certificates?tab=internal`,
-              label: "certs.tabInternal",
-            },
-            {
-              href: `${base}/certificates?tab=public`,
-              label: "certs.tabPublic",
-            },
-          ],
+          href: `${base}/traffic`,
+          label: "nav.trafficLog",
+          icon: ScrollTextIcon,
         },
+        { href: `${base}/audit`, label: "nav.audit", icon: HistoryIcon },
       ],
     },
     {
@@ -175,15 +175,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
                 label: "nav.members",
                 icon: UsersIcon,
               } as const,
-            ]
-          : []),
-        {
-          href: `${base}/traffic`,
-          label: "nav.trafficLog",
-          icon: ScrollTextIcon,
-        },
-        ...(admin
-          ? [
               {
                 href: `${base}/log-exports`,
                 label: "nav.logExports",
@@ -191,7 +182,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
               } as const,
             ]
           : []),
-        { href: `${base}/audit`, label: "nav.audit", icon: HistoryIcon },
         {
           href: `${base}/retention`,
           label: "nav.retention",

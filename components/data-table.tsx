@@ -13,16 +13,28 @@ export function DataTable({
   columns,
   rows,
   empty,
+  bare,
 }: {
   columns: string[]
   rows: React.ReactNode[][]
   empty: string
+  /** Inside a card (Panel): no border of its own. */
+  bare?: boolean
 }) {
   if (rows.length === 0) {
-    return <EmptyState title={empty} />
+    return (
+      <EmptyState
+        title={empty}
+        className={bare ? "rounded-none border-0 py-8" : undefined}
+      />
+    )
   }
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div
+      className={
+        bare ? "overflow-x-auto" : "overflow-x-auto rounded-lg border bg-card"
+      }
+    >
       <KumoTable>
         <KumoTableHeader>
           <KumoTableRow>

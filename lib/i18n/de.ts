@@ -54,6 +54,7 @@ export const de: Messages = {
   "common.email": "E-Mail",
   "common.role": "Rolle",
   "common.none": "keine",
+  "common.on": "an",
   "common.off": "aus",
   "common.any": "beliebig",
   "common.yes": "ja",
@@ -135,7 +136,7 @@ export const de: Messages = {
   "setup.testKey":
     'Die Route braucht einen API Key: lege unter API Keys einen an und ergänze -H "Authorization: Bearer <Schlüssel>".',
   "overview.hint":
-    "Traffic, Schutz und Rollout dieses Tenants auf einen Blick.",
+    "Anwendungen, Daten und Gateway dieses Tenants auf einen Blick.",
   "overview.quickActions": "Schnellaktionen",
   "overview.addRoute": "Route anlegen",
   "overview.reviewDeployments": "Deployments ansehen",
@@ -240,6 +241,28 @@ export const de: Messages = {
   "sso.membersHint":
     "Anmeldung über den Identity Provider pro Mitglied oder für alle erzwingen.",
   "overview.title": "Übersicht",
+  "start.title": "Schnellstart",
+  "start.hint":
+    "Bring eine Anwendung online: opngw baut sie aus GitHub, betreibt sie mit ihren Datenbanken und stellt sie hinter das Gateway.",
+  "start.progress": "Fortschritt",
+  "start.github": "GitHub verbinden",
+  "start.githubHint":
+    "opngw liest deine Repositories, baut sie und deployt bei jedem Push. Öffentliche Repositories gehen auch ohne.",
+  "start.app": "Anwendung importieren",
+  "start.appHint":
+    "Wähle ein Repository mit opngw.yaml. Sie beschreibt Komponenten, Datenbanken und Domains der Anwendung.",
+  "start.deploy": "Deployen",
+  "start.deployHint":
+    "Das erste Deployment baut die Images, startet die Komponenten und schaltet das Gateway um, sobald sie bereit sind.",
+  "start.data": "Datenbank oder Speicher hinzufügen",
+  "start.dataHint":
+    "Anwendungen bekommen ihre Datenbanken und Buckets aus dem Manifest. Für andere Dienste legst du sie hier an.",
+  "start.open": "Öffnen",
+  "overview.nextSteps": "Nächste Schritte",
+  "overview.none": "Noch nichts angelegt.",
+  "overview.gateway": "Gateway",
+  "overview.gatewayHint":
+    "Routen, Pools und die aktive Konfiguration des API-Gateways.",
   "overview.routes": "Routen",
   "overview.pools": "Target-Pools",
   "overview.revision": "Aktive Revision",
@@ -570,6 +593,9 @@ export const de: Messages = {
   "nav.manage": "Verwaltung",
   "nav.apiManagement": "API-Verwaltung",
   "nav.access": "Zugriff",
+  "nav.gateway": "Gateway",
+  "nav.observe": "Beobachten",
+  "nav.apiGateway": "API-Gateway",
   "nav.identity": "Identität",
   "search.placeholder": "Schnellsuche …",
   "search.empty": "Nichts gefunden.",
@@ -1365,6 +1391,17 @@ export const de: Messages = {
   "apps.tab.logs": "Logs",
   "apps.tab.environment": "Variablen & Secrets",
   "apps.tab.settings": "Einstellungen",
+  "apps.configuration": "Konfiguration",
+  "apps.manifestOnly": "Nur Manifest",
+  "apps.recentDeployments": "Letzte Deployments",
+  "apps.next.connect": "Repository verbinden",
+  "apps.next.connectHint":
+    "Komponenten aus dem Quellcode bauen und bei jedem Push deployen.",
+  "apps.next.logs": "Logs ansehen",
+  "apps.next.logsHint": "Ausgaben der laufenden Komponenten, je Replica.",
+  "apps.next.environment": "Variablen und Secrets",
+  "apps.next.environmentHint":
+    "Werte, die die Komponenten beim Start lesen, je Umgebung.",
   "apps.latestDeployment": "Letztes Deployment",
   "apps.domains": "Domains",
   "apps.dangerZone": "Anwendung löschen",

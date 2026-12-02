@@ -1,4 +1,10 @@
-import { RotateCcwIcon, Trash2Icon } from "lucide-react"
+import {
+  GitBranchIcon,
+  KeyRoundIcon,
+  RotateCcwIcon,
+  ScrollTextIcon,
+  Trash2Icon,
+} from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
@@ -6,6 +12,13 @@ import { CreateDialog } from "@/components/create-dialog"
 import { DataTable } from "@/components/data-table"
 import { SelectField, TextAreaField, TextField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
+import {
+  DetailLayout,
+  NextSteps,
+  Panel,
+  StatusPill,
+  SummaryRow,
+} from "@/components/panel"
 import { Pager } from "@/components/pager"
 import { SettingsPanel, SettingsSection } from "@/components/settings-list"
 import { DeploymentStatusDot } from "@/components/deployment-status"
@@ -39,6 +52,19 @@ import {
   setSource,
   updateManifest,
 } from "../actions"
+
+const TONE: Record<
+  DeploymentStatus,
+  "success" | "warning" | "danger" | "neutral"
+> = {
+  building: "warning",
+  pending: "warning",
+  releasing: "warning",
+  rolling_out: "warning",
+  succeeded: "success",
+  failed: "danger",
+  superseded: "neutral",
+}
 
 const STATUS_VARIANT: Record<
   DeploymentStatus,
@@ -145,6 +171,18 @@ export default async function ApplicationPage({
     dateStyle: "medium",
     timeStyle: "short",
   })
+  const live = new Set(
+    Object.values(
+      Object.fromEntries(
+        history.deployments
+          .filter((d) => d.status === "succeeded")
+          .reverse()
+          .map((d) => [d.environment, d.id])
+      )
+    )
+  )
+  const shown = (d: ApplicationDeployment): DeploymentStatus =>
+    d.status === "succeeded" && !live.has(d.id) ? "superseded" : d.status
   const writable = canWrite(entry)
   const tabs = ["overview", "deployments", "logs", "environment", "settings"]
   const tab = tabs.includes(query.tab ?? "")
@@ -264,103 +302,175 @@ export default async function ApplicationPage({
             )}
           </SettingsSection>
         )}
-        <SettingsSection title={t("apps.status")}>
-          <div className="grid gap-4 rounded-xl border p-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-kumo-subtle">
-                {t("apps.latestDeployment")}
-              </span>
-              <DeploymentStatusDot
-                status={latest?.status ?? null}
-                label={
-                  latest
-                    ? t(`apps.status.${latest.status}`)
-                    : t("apps.notDeployed")
-                }
+        <DetailLayout
+          rail={
+            <>
+              <Panel title={t("apps.configuration")}>
+                <SummaryRow label={t("apps.status")}>
+                  <StatusPill tone={latest ? TONE[latest.status] : "neutral"}>
+                    {latest
+                      ? t(`apps.status.${latest.status}`)
+                      : t("apps.notDeployed")}
+                  </StatusPill>
+                </SummaryRow>
+                <SummaryRow label={t("apps.environments")}>
+                  {app.environments.join(", ")}
+                </SummaryRow>
+                <SummaryRow label={t("apps.repository")}>
+                  {source
+                    ? `${source.repository.replace(/^https:\/\/github\.com\//, "")}@${source.branch}`
+                    : t("apps.manifestOnly")}
+                </SummaryRow>
+                {source && (
+                  <SummaryRow label={t("apps.autoDeploy")}>
+                    <StatusPill
+                      tone={source.auto_deploy ? "success" : "neutral"}
+                    >
+                      {source.auto_deploy ? t("common.on") : t("common.off")}
+                    </StatusPill>
+                  </SummaryRow>
+                )}
+              </Panel>
+              <Panel title={t("apps.domains")}>
+                {domains.length === 0 ? (
+                  <p className="px-4 py-3 text-sm text-muted-foreground">
+                    {t("apps.noDomains")}
+                  </p>
+                ) : (
+                  <ul className="divide-y">
+                    {domains.map((domain) => (
+                      <li key={domain} className="px-4 py-2.5">
+                        <a
+                          href={`https://${domain}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block truncate text-sm text-kumo-link underline-offset-4 hover:underline"
+                        >
+                          {domain}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+              <NextSteps
+                title={t("overview.nextSteps")}
+                steps={[
+                  ...(source
+                    ? []
+                    : [
+                        {
+                          href: "?tab=settings",
+                          icon: GitBranchIcon,
+                          title: t("apps.next.connect"),
+                          description: t("apps.next.connectHint"),
+                        },
+                      ]),
+                  {
+                    href: "?tab=environment",
+                    icon: KeyRoundIcon,
+                    title: t("apps.next.environment"),
+                    description: t("apps.next.environmentHint"),
+                  },
+                  {
+                    href: "?tab=logs",
+                    icon: ScrollTextIcon,
+                    title: t("apps.next.logs"),
+                    description: t("apps.next.logsHint"),
+                  },
+                ]}
               />
-              {latest && (
-                <span className="text-xs text-kumo-subtle">
-                  {latest.environment} ·{" "}
-                  {dateTime.format(new Date(latest.created_at))}
-                </span>
-              )}
-              {latest?.message && (
-                <span className="text-xs text-destructive">
+            </>
+          }
+        >
+          {latest && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
+              <DeploymentStatusDot
+                status={latest.status}
+                label={t(`apps.status.${latest.status}`)}
+              />
+              <span className="text-muted-foreground">
+                {latest.environment}
+              </span>
+              <span className="ml-auto text-muted-foreground">
+                {dateTime.format(new Date(latest.created_at))}
+              </span>
+              {latest.message && (
+                <span className="w-full text-xs text-destructive">
                   {latest.message}
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-1 sm:col-span-2">
-              <span className="text-xs text-kumo-subtle">
-                {t("apps.domains")}
-              </span>
-              {domains.length === 0 ? (
-                <span className="text-sm">{t("apps.noDomains")}</span>
-              ) : (
-                domains.map((domain) => (
-                  <a
-                    key={domain}
-                    href={`https://${domain}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="truncate text-sm text-kumo-link underline-offset-4 hover:underline"
-                  >
-                    {domain}
-                  </a>
-                ))
-              )}
-            </div>
-          </div>
-        </SettingsSection>
-        {latest?.containers && latest.containers.length > 0 && (
-          <SettingsSection
-            title={t("apps.containers")}
-            description={t("apps.containersHint")}
-          >
+          )}
+          <Panel title={t("apps.components")}>
             <DataTable
+              bare
               columns={[
-                t("apps.component"),
-                t("apps.replica"),
-                t("apps.state"),
-                t("apps.version"),
-                t("apps.detail"),
+                t("common.name"),
+                t("apps.kind"),
+                t("apps.port"),
+                t("apps.routes"),
               ]}
-              empty="–"
-              rows={latest.containers.map((c) => [
+              empty={t("apps.empty")}
+              rows={app.components.map((component) => [
                 <code key="n" className="text-xs">
-                  {c.component}
+                  {component.name}
                 </code>,
-                c.replica,
-                c.state,
-                c.current ? t("apps.versionNew") : t("apps.versionOld"),
-                c.exit_code !== null
-                  ? t("apps.exitCode", { code: String(c.exit_code) })
-                  : (c.message ?? "–"),
+                t(`apps.kind.${component.kind}`),
+                component.port ?? "–",
+                component.routes.join(", ") || "–",
               ])}
             />
-          </SettingsSection>
-        )}
-        <SettingsSection title={t("apps.components")}>
-          <DataTable
-            columns={[
-              t("common.name"),
-              t("apps.kind"),
-              t("apps.preset"),
-              t("apps.port"),
-              t("apps.routes"),
-            ]}
-            empty={t("apps.empty")}
-            rows={app.components.map((component) => [
-              <code key="n" className="text-xs">
-                {component.name}
-              </code>,
-              t(`apps.kind.${component.kind}`),
-              component.preset ?? "–",
-              component.port ?? "–",
-              component.routes.join(", ") || "–",
-            ])}
-          />
-        </SettingsSection>
+          </Panel>
+          {latest?.containers && latest.containers.length > 0 && (
+            <Panel title={t("apps.containers")}>
+              <DataTable
+                bare
+                columns={[
+                  t("apps.component"),
+                  t("apps.replica"),
+                  t("apps.state"),
+                  t("apps.version"),
+                  t("apps.detail"),
+                ]}
+                empty="–"
+                rows={latest.containers.map((c) => [
+                  <code key="n" className="text-xs">
+                    {c.component}
+                  </code>,
+                  c.replica,
+                  c.state,
+                  c.current ? t("apps.versionNew") : t("apps.versionOld"),
+                  c.exit_code !== null
+                    ? t("apps.exitCode", { code: String(c.exit_code) })
+                    : (c.message ?? "–"),
+                ])}
+              />
+            </Panel>
+          )}
+          <Panel title={t("apps.recentDeployments")} href="?tab=deployments">
+            <DataTable
+              bare
+              columns={[
+                t("apps.deployedAt"),
+                t("apps.environment"),
+                t("apps.status"),
+              ]}
+              empty={t("apps.noDeployments")}
+              rows={history.deployments
+                .slice(0, 5)
+                .map((d) => [
+                  dateTime.format(new Date(d.created_at)),
+                  d.environment,
+                  <DeploymentStatusDot
+                    key="s"
+                    status={shown(d)}
+                    label={t(`apps.status.${shown(d)}`)}
+                  />,
+                ])}
+            />
+          </Panel>
+        </DetailLayout>
       </TabsContent>
       <TabsContent value="deployments" className="flex flex-col gap-8 pt-4">
         <SettingsSection
@@ -380,8 +490,8 @@ export default async function ApplicationPage({
               dateTime.format(new Date(d.created_at)),
               d.environment,
               <div key="s" className="flex flex-col gap-1">
-                <Badge variant={STATUS_VARIANT[d.status]} className="w-fit">
-                  {t(`apps.status.${d.status}`)}
+                <Badge variant={STATUS_VARIANT[shown(d)]} className="w-fit">
+                  {t(`apps.status.${shown(d)}`)}
                 </Badge>
                 {d.message && (
                   <span className="text-xs text-kumo-subtle">{d.message}</span>
@@ -405,7 +515,6 @@ export default async function ApplicationPage({
               ) : null,
             ])}
           />
-          <Pager page={page} total={history.total} />
           <Pager
             page={page}
             total={history.total}
