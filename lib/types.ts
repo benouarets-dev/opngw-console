@@ -746,6 +746,16 @@ export interface ApplicationInputs {
     name: string
     description: string | null
   }[]
+  /** Sign-in resources: the user directory and client they use (ADR-0076). */
+  sign_in: {
+    resource: string
+    /** Directory the manifest names, used while none is chosen. */
+    wanted: string
+    /** Domain of the sign-in pages if opngw creates that directory. */
+    domain: string | null
+    directory: { id: string; name: string } | null
+    client: { id: string; name: string } | null
+  }[]
 }
 
 /** A rollout of an application environment. */

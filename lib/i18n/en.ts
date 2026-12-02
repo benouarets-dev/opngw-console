@@ -1447,6 +1447,21 @@ export const en = {
   "databases.restoreConfirm":
     "Every change after this time is lost. Queries fail for a moment while the database is restored.",
   "databases.restoreAt": "Time (UTC)",
+  "apps.signInSection": "Sign-in ({name})",
+  "apps.signInHint":
+    "opngw registers an OpenID Connect client for this application in a user directory and passes issuer, client ID and secret to the components.",
+  "apps.signInBound": "Directory {directory}, application {client}",
+  "apps.signInNoClient":
+    "Directory {directory}; the next deployment registers an application",
+  "apps.signInPending": "The first deployment uses the directory “{directory}”",
+  "apps.signInCreates":
+    "The first deployment creates the directory “{directory}” on {domain}",
+  "apps.signInChoose": "Choose directory",
+  "apps.signInChoice": "Directory and application",
+  "apps.signInNew": "{directory}: register a new application",
+  "apps.signInExisting": "{directory}: {client}",
+  "apps.signInConfirm":
+    "An existing application gets a new secret at the next deployment; other applications using it then need the new one.",
   "apps.postgresSection": "PostgreSQL {name}",
   "apps.postgresHint":
     "Every WAL segment and a daily base backup are kept for seven days.",

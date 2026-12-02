@@ -274,6 +274,32 @@ export async function setSource(
 }
 
 /** Restores a PostgreSQL resource to a point in time (UTC) and rolls the environment out again. */
+/** Chooses the user directory (and optionally an existing client) of a sign-in resource. */
+export async function chooseSignIn(
+  tenant: string,
+  id: string,
+  resource: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const environment = String(formData.get("environment") ?? "")
+  // "<directory>" (a new client) or "<directory>/<client>".
+  const [directory, client] = String(formData.get("choice") ?? "").split("/")
+  try {
+    await control(
+      `/tenants/${tenant}/applications/${id}/sign-in/${encodeURIComponent(environment)}/${encodeURIComponent(resource)}`,
+      {
+        method: "PUT",
+        body: { directory, ...(client ? { client } : {}) },
+      }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
 export async function restorePostgres(
   tenant: string,
   id: string,

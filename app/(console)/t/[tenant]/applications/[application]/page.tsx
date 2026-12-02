@@ -23,9 +23,12 @@ import type {
   ApplicationSecret,
   ApplicationSource,
   DeploymentStatus,
+  Realm,
+  RealmClient,
 } from "@/lib/types"
 
 import {
+  chooseSignIn,
   deleteApplication,
   deleteSecret,
   deploy,
@@ -102,6 +105,22 @@ export default async function ApplicationPage({
       throw error
     }
   )
+  // Directories and their web applications to choose from, only for sign-in resources.
+  const directories =
+    inputs.sign_in.length > 0
+      ? await Promise.all(
+          (await control<Realm[]>(`/tenants/${tenant}/realms`)).map(
+            async (realm) => ({
+              realm,
+              clients: (
+                await control<RealmClient[]>(
+                  `/tenants/${tenant}/realms/${realm.id}/clients`
+                )
+              ).filter((c) => c.kind === "web"),
+            })
+          )
+        )
+      : []
   // Logs are read from the runner only when asked for (it may be slow or offline).
   const logComponent = app.components.find((c) => c.name === query.logs)?.name
   const logs = logComponent
@@ -660,6 +679,76 @@ export default async function ApplicationPage({
         </SettingsSection>
       </TabsContent>
       <TabsContent value="settings" className="flex flex-col gap-8 pt-4">
+        {inputs.sign_in.map((s) => (
+          <SettingsSection
+            key={s.resource}
+            title={t("apps.signInSection", { name: s.resource })}
+            description={t("apps.signInHint")}
+          >
+            <p className="text-sm text-kumo-subtle">
+              {s.directory && s.client
+                ? t("apps.signInBound", {
+                    directory: s.directory.name,
+                    client: s.client.name,
+                  })
+                : s.directory
+                  ? t("apps.signInNoClient", { directory: s.directory.name })
+                  : s.domain
+                    ? t("apps.signInCreates", {
+                        directory: s.wanted,
+                        domain: s.domain,
+                      })
+                    : t("apps.signInPending", { directory: s.wanted })}
+            </p>
+            {writable && directories.length > 0 && (
+              <CreateDialog
+                compact
+                trigger={t("apps.signInChoose")}
+                title={t("apps.signInChoose")}
+                description={t("apps.signInConfirm")}
+                action={chooseSignIn.bind(null, tenant, app.id, s.resource)}
+                submit={t("common.save")}
+              >
+                <SelectField
+                  name="environment"
+                  label={t("apps.environment")}
+                  defaultValue={inputs.environment}
+                >
+                  {app.environments.map((env) => (
+                    <option key={env} value={env}>
+                      {env}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField
+                  name="choice"
+                  label={t("apps.signInChoice")}
+                  defaultValue={
+                    s.directory
+                      ? s.client
+                        ? `${s.directory.id}/${s.client.id}`
+                        : s.directory.id
+                      : undefined
+                  }
+                >
+                  {directories.flatMap(({ realm, clients }) => [
+                    <option key={realm.id} value={realm.id}>
+                      {t("apps.signInNew", { directory: realm.name })}
+                    </option>,
+                    ...clients.map((c) => (
+                      <option key={c.id} value={`${realm.id}/${c.id}`}>
+                        {t("apps.signInExisting", {
+                          directory: realm.name,
+                          client: c.name,
+                        })}
+                      </option>
+                    )),
+                  ])}
+                </SelectField>
+              </CreateDialog>
+            )}
+          </SettingsSection>
+        ))}
         {app.components
           .filter((c) => c.postgres)
           .map((c) => (

@@ -1469,6 +1469,22 @@ export const de: Messages = {
   "databases.restoreConfirm":
     "Jede Änderung nach diesem Zeitpunkt geht verloren. Abfragen schlagen kurz fehl, während die Datenbank wiederhergestellt wird.",
   "databases.restoreAt": "Zeitpunkt (UTC)",
+  "apps.signInSection": "Anmeldung ({name})",
+  "apps.signInHint":
+    "opngw registriert für diese Anwendung einen OpenID-Connect-Client in einem Nutzerverzeichnis und gibt Aussteller, Client-ID und Secret an die Komponenten weiter.",
+  "apps.signInBound": "Verzeichnis {directory}, Anwendung {client}",
+  "apps.signInNoClient":
+    "Verzeichnis {directory}; das nächste Deployment registriert eine Anwendung",
+  "apps.signInPending":
+    "Das erste Deployment verwendet das Verzeichnis „{directory}“",
+  "apps.signInCreates":
+    "Das erste Deployment legt das Verzeichnis „{directory}“ auf {domain} an",
+  "apps.signInChoose": "Verzeichnis wählen",
+  "apps.signInChoice": "Verzeichnis und Anwendung",
+  "apps.signInNew": "{directory}: neue Anwendung registrieren",
+  "apps.signInExisting": "{directory}: {client}",
+  "apps.signInConfirm":
+    "Eine bestehende Anwendung bekommt beim nächsten Deployment ein neues Secret; andere Anwendungen, die sie nutzen, brauchen dann das neue.",
   "apps.postgresSection": "PostgreSQL {name}",
   "apps.postgresHint":
     "Jedes WAL-Segment und ein tägliches Basis-Backup werden sieben Tage aufbewahrt.",
