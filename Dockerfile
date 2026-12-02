@@ -21,6 +21,8 @@ RUN pnpm build \
     && if [ -d public ]; then cp -r public .next/standalone/public; fi
 
 FROM ${RUNTIME_IMAGE}
+LABEL org.opencontainers.image.source="https://github.com/benouarets-dev/opngw-console" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 WORKDIR /app
 COPY --from=build /src/.next/standalone ./
 USER nonroot
