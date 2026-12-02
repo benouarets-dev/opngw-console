@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form"
 import { DataTable } from "@/components/data-table"
 import { PageHeader } from "@/components/page-header"
 import { SettingsSection } from "@/components/settings-list"
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
@@ -41,9 +41,9 @@ export default async function GitHubPage({
         description={t("github.hint")}
       >
         {writable && connection.install_url && (
-          <a href={connection.install_url} className={buttonVariants()}>
+          <Button render={<a href={connection.install_url} />}>
             {t("github.install")}
-          </a>
+          </Button>
         )}
       </PageHeader>
       <div className="flex flex-col gap-8">
