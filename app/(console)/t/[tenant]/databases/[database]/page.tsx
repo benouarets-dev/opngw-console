@@ -6,7 +6,7 @@ import { CreateDialog } from "@/components/create-dialog"
 import { DataTable } from "@/components/data-table"
 import { TextField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
-import { SettingsSection } from "@/components/settings-list"
+import { DetailLayout, Panel, SummaryRow } from "@/components/panel"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
@@ -62,59 +62,80 @@ export default async function DatabasePage({
           </CreateDialog>
         )}
       </PageHeader>
-      <SettingsSection title={t("databases.query")}>
-        <code className="block rounded-md bg-muted p-3 text-xs break-all">
-          POST /v1/databases/{database.id}/query
-        </code>
-      </SettingsSection>
-      <SettingsSection
-        title={t("databases.restore")}
-        description={
-          database.restored_to
-            ? `${t("databases.restoredTo")} ${date.format(new Date(database.restored_to))}`
-            : t("databases.restoreHint")
+      <DetailLayout
+        rail={
+          <>
+            <Panel title={t("apps.configuration")}>
+              <SummaryRow label="ID">
+                <code className="text-xs">{database.id}</code>
+              </SummaryRow>
+              <SummaryRow label={t("databases.maxSize")}>
+                {Math.round(database.max_bytes / 1024 / 1024)}
+              </SummaryRow>
+              <SummaryRow label={t("databases.created")}>
+                {date.format(new Date(database.created_at))}
+              </SummaryRow>
+            </Panel>
+            <Panel title={t("databases.restore")}>
+              <div className="flex flex-col items-start gap-3 p-4 text-sm">
+                <p className="text-muted-foreground">
+                  {database.restored_to
+                    ? `${t("databases.restoredTo")} ${date.format(new Date(database.restored_to))}`
+                    : t("databases.restoreHint")}
+                </p>
+                {writable && (
+                  <CreateDialog
+                    compact
+                    trigger={t("databases.restore")}
+                    title={t("databases.restore")}
+                    description={t("databases.restoreConfirm")}
+                    action={restoreDatabase.bind(null, tenant, id)}
+                    submit={t("databases.restore")}
+                  >
+                    <TextField
+                      name="at"
+                      type="datetime-local"
+                      label={t("databases.restoreAt")}
+                      required
+                    />
+                  </CreateDialog>
+                )}
+              </div>
+            </Panel>
+          </>
         }
       >
-        {writable && (
-          <CreateDialog
-            compact
-            trigger={t("databases.restore")}
-            title={t("databases.restore")}
-            description={t("databases.restoreConfirm")}
-            action={restoreDatabase.bind(null, tenant, id)}
-            submit={t("databases.restore")}
-          >
-            <TextField
-              name="at"
-              type="datetime-local"
-              label={t("databases.restoreAt")}
-              required
-            />
-          </CreateDialog>
-        )}
-      </SettingsSection>
-      <SettingsSection title={t("databases.tokens")}>
-        <DataTable
-          columns={[t("common.name"), t("databases.created"), ""]}
-          empty={t("databases.noTokens")}
-          rows={tokens.map((token) => [
-            <span key="n" className="font-medium">
-              {token.name}
-            </span>,
-            date.format(new Date(token.created_at)),
-            <div key="x" className="flex justify-end">
-              {writable && (
-                <ActionForm
-                  action={deleteToken.bind(null, tenant, id, token.id)}
-                  submit={t("databases.revokeToken")}
-                  confirm={t("databases.revokeConfirm")}
-                  icon={<BanIcon />}
-                />
-              )}
-            </div>,
-          ])}
-        />
-      </SettingsSection>
+        <Panel title={t("databases.query")}>
+          <div className="p-4">
+            <code className="block rounded-md bg-muted p-3 text-xs break-all">
+              POST /v1/databases/{database.id}/query
+            </code>
+          </div>
+        </Panel>
+        <Panel title={t("databases.tokens")}>
+          <DataTable
+            bare
+            columns={[t("common.name"), t("databases.created"), ""]}
+            empty={t("databases.noTokens")}
+            rows={tokens.map((token) => [
+              <span key="n" className="font-medium">
+                {token.name}
+              </span>,
+              date.format(new Date(token.created_at)),
+              <div key="x" className="flex justify-end">
+                {writable && (
+                  <ActionForm
+                    action={deleteToken.bind(null, tenant, id, token.id)}
+                    submit={t("databases.revokeToken")}
+                    confirm={t("databases.revokeConfirm")}
+                    icon={<BanIcon />}
+                  />
+                )}
+              </div>,
+            ])}
+          />
+        </Panel>
+      </DetailLayout>
     </>
   )
 }

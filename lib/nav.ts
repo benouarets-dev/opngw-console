@@ -12,7 +12,6 @@ import {
   LayersIcon,
   LayoutDashboardIcon,
   type LucideIcon,
-  RocketIcon,
   ScrollTextIcon,
   SendIcon,
   SettingsIcon,
@@ -55,11 +54,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
           label: "nav.applications",
           icon: LayersIcon,
         },
-        {
-          href: `${base}/deployments`,
-          label: "nav.deployments",
-          icon: RocketIcon,
-        },
       ],
     },
     {
@@ -101,6 +95,7 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
             { href: `${base}/routes`, label: "nav.routes" },
             { href: `${base}/targets`, label: "nav.targets" },
             { href: `${base}/target-pools`, label: "nav.targetPools" },
+            { href: `${base}/deployments`, label: "nav.rollout" },
           ],
         },
         {

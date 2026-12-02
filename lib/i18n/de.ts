@@ -294,7 +294,7 @@ export const de: Messages = {
   "targets.healthPath": "Health-Check-Pfad",
   "targets.healthHint": "leer = kein aktiver Health Check",
   "targets.empty": "Noch keine Target-Pools.",
-  "deployments.title": "Deployments",
+  "deployments.title": "Gateway-Rollout",
   "deployments.hint":
     "Mit dem Deployment wird deine aktuelle Konfiguration aktiviert.",
   "deployments.deploy": "Entwurf deployen",
@@ -596,6 +596,7 @@ export const de: Messages = {
   "nav.gateway": "Gateway",
   "nav.observe": "Beobachten",
   "nav.apiGateway": "API-Gateway",
+  "nav.rollout": "Rollout",
   "nav.identity": "Identität",
   "search.placeholder": "Schnellsuche …",
   "search.empty": "Nichts gefunden.",
