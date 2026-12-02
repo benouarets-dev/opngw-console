@@ -19,6 +19,7 @@ import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
 import { BrandingForm } from "@/components/branding-form"
+import { CopyId } from "@/components/copy-id"
 import { CreateDialog } from "@/components/create-dialog"
 import { DataTable } from "@/components/data-table"
 import {
@@ -572,11 +573,16 @@ async function People({ tenant, realm, query }: Context) {
         ]}
         empty={t("realms.people.empty")}
         rows={people.users.map((user) => [
-          <span key="n" className="flex items-center gap-2 font-medium">
-            {user.display_name}
-            {user.disabled_at && (
-              <Badge variant="destructive">{t("realms.people.disabled")}</Badge>
-            )}
+          <span key="n" className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-2 font-medium">
+              {user.display_name}
+              {user.disabled_at && (
+                <Badge variant="destructive">
+                  {t("realms.people.disabled")}
+                </Badge>
+              )}
+            </span>
+            <CopyId value={user.id} label={t("realms.people.copyId")} />
           </span>,
           user.email,
           [

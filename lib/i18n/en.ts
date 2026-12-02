@@ -1098,6 +1098,8 @@ export const en = {
   "realms.org.disabled": "Disabled",
   "realms.org.disabledHint": "Nobody gets tokens for this organization.",
   "realms.org.delete": "Delete organization",
+  "realms.org.copyId": "Copy the organization's id (org_id)",
+  "realms.people.copyId": "Copy the person's id (sub)",
   "realms.org.deleteHint":
     "The organization and its memberships are deleted; the accounts stay. This cannot be undone.",
   "realms.role.new": "New role",

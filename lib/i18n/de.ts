@@ -1115,6 +1115,8 @@ export const de: Messages = {
   "realms.org.disabled": "Deaktiviert",
   "realms.org.disabledHint": "Niemand bekommt Tokens für diese Organisation.",
   "realms.org.delete": "Organisation löschen",
+  "realms.org.copyId": "Kennung der Organisation kopieren (org_id)",
+  "realms.people.copyId": "Kennung der Person kopieren (sub)",
   "realms.org.deleteHint":
     "Die Organisation und ihre Mitgliedschaften werden gelöscht; die Konten bleiben. Das lässt sich nicht rückgängig machen.",
   "realms.role.new": "Neue Rolle",

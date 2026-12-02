@@ -2,6 +2,7 @@ import { Building2Icon, TagsIcon, Trash2Icon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
+import { CopyId } from "@/components/copy-id"
 import { CreateDialog } from "@/components/create-dialog"
 import { DataTable } from "@/components/data-table"
 import { CheckboxField, TextField } from "@/components/field"
@@ -85,6 +86,7 @@ export default async function OrganizationPage({
         title={organization.name}
         description={realm.name}
       >
+        <CopyId value={organization.id} label={t("realms.org.copyId")} />
         {organization.disabled_at && (
           <Badge variant="destructive">{t("realms.people.disabled")}</Badge>
         )}
