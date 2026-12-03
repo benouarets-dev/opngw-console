@@ -1,0 +1,474 @@
+import {
+  AlertCircleIcon,
+  DownloadIcon,
+  HistoryIcon,
+  InfoIcon,
+  Trash2Icon,
+} from "lucide-react"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+
+import { PostgresImport } from "@/components/data/postgres-import"
+import { ActionForm } from "@/components/page/action-form"
+import { CopyValue } from "@/components/page/copy-button"
+import { CreateDialog } from "@/components/page/create-dialog"
+import { DangerZone } from "@/components/page/danger-zone"
+import { DataTable } from "@/components/page/data-table"
+import { DetailList } from "@/components/page/detail-list"
+import { TextAreaField, TextField } from "@/components/page/fields"
+import { DetailLayout } from "@/components/page/layouts"
+import { PageHeader } from "@/components/page/page-header"
+import { Pager } from "@/components/page/pager"
+import { SectionCard } from "@/components/page/section-card"
+import { StatusBadge } from "@/components/page/status-badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { ApiError, control, load } from "@/lib/control"
+import { getLocale, getT } from "@/lib/i18n/server"
+import { PAGE_SIZE, pageOf } from "@/lib/paging"
+import { canDeploy, canWrite, getTenant } from "@/lib/session"
+import type { PostgresInstance, PostgresJob } from "@/lib/types"
+
+import {
+  deletePostgres,
+  restorePostgresInstance,
+  restoreStandalone,
+  revealPostgresUrl,
+  setPostgresAllow,
+  startExport,
+} from "../../actions"
+import { InstanceStatus } from "../../instance-status"
+
+const TONE: Record<PostgresJob["status"], "success" | "warning" | "danger"> = {
+  pending: "warning",
+  running: "warning",
+  succeeded: "success",
+  failed: "danger",
+}
+
+const Code = ({ children }: { children: React.ReactNode }) => (
+  <code className="font-mono text-xs">{children}</code>
+)
+
+/**
+ * One managed PostgreSQL instance: its connection, exports and imports (ADR-0080) and its
+ * backups with the point-in-time restore (ADR-0069/0070).
+ */
+export default async function PostgresPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tenant: string; instance: string }>
+  searchParams: Promise<{ page?: string; download?: string }>
+}) {
+  const [{ tenant, instance: raw }, query] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  const id = decodeURIComponent(raw)
+  const path = `/tenants/${tenant}/postgres/${encodeURIComponent(id)}`
+  const { entry } = await getTenant(tenant)
+  let instance: PostgresInstance
+  try {
+    instance = await control<PostgresInstance>(path)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound()
+    throw error
+  }
+  const page = pageOf(query.page)
+  const [t, locale, jobs] = await Promise.all([
+    getT(),
+    getLocale(),
+    load<{ jobs: PostgresJob[]; total: number }>(
+      `${path}/jobs?offset=${(page - 1) * PAGE_SIZE}&limit=${PAGE_SIZE}`
+    ),
+  ])
+  const deploy = canDeploy(entry)
+  const writable = canWrite(entry)
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })
+  const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const base = `/t/${tenant}/databases/postgres/${encodeURIComponent(id)}`
+  const busy = jobs.jobs.some(
+    (j) => j.status === "pending" || j.status === "running"
+  )
+  const app = instance.application
+  const endpoint = instance.endpoint
+  const environment = instance.environment ?? ""
+
+  return (
+    <>
+      {/* While an export or import runs the page follows it without JavaScript. */}
+      {busy && <meta httpEquiv="refresh" content="5" />}
+      <PageHeader
+        title={instance.resource}
+        description={
+          app
+            ? t("postgres.hintApp", {
+                version: instance.version,
+                application: app.name,
+                environment,
+              })
+            : t("postgres.hintStandalone", { version: instance.version })
+        }
+        badge={
+          <InstanceStatus
+            instance={instance}
+            labels={{
+              notDeployed: t("databases.notDeployed"),
+              running: t("databases.running"),
+              unknown: t("databases.unknown"),
+            }}
+          />
+        }
+      >
+        {deploy && instance.deployed && !busy && (
+          <>
+            <PostgresImport
+              action={`${base}/import`}
+              resource={instance.resource}
+            />
+            <ActionForm
+              action={startExport.bind(null, tenant, id)}
+              submit={
+                <>
+                  <DownloadIcon data-icon="inline-start" />
+                  {t("postgres.export")}
+                </>
+              }
+              success={t("postgres.exportStarted")}
+            />
+          </>
+        )}
+      </PageHeader>
+      {query.download === "failed" && (
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertDescription>{t("postgres.downloadFailed")}</AlertDescription>
+        </Alert>
+      )}
+      {!instance.deployed && (
+        <Alert>
+          <InfoIcon />
+          <AlertDescription>{t("postgres.notDeployedHint")}</AlertDescription>
+        </Alert>
+      )}
+      <DetailLayout
+        rail={
+          <>
+            <DetailList
+              title={t("apps.configuration")}
+              rows
+              items={[
+                ...(app
+                  ? [
+                      {
+                        label: t("databases.usedBy"),
+                        value: (
+                          <>
+                            <Link
+                              href={`/t/${tenant}/applications/${app.id}`}
+                              className="underline-offset-4 hover:underline"
+                            >
+                              {app.name}
+                            </Link>{" "}
+                            <span className="font-normal text-muted-foreground">
+                              · {instance.environment}
+                            </span>
+                          </>
+                        ),
+                      },
+                    ]
+                  : []),
+                {
+                  label: t("databases.version"),
+                  value: `PostgreSQL ${instance.version}`,
+                },
+                {
+                  label: t("postgres.grants"),
+                  value:
+                    instance.grants === "explicit"
+                      ? t("postgres.grantsExplicit")
+                      : t("postgres.grantsDefault"),
+                },
+                { label: "ID", value: <CopyValue value={instance.id} /> },
+              ]}
+            />
+            <SectionCard
+              title={t("postgres.backups")}
+              description={t("postgres.restoreHint")}
+            >
+              <div className="flex flex-col gap-4">
+                <dl className="flex flex-col divide-y">
+                  {[
+                    [
+                      t("databases.latestBackup"),
+                      instance.backups.latest_base_backup_at,
+                    ],
+                    [
+                      t("postgres.restorableFrom"),
+                      instance.backups.oldest_restorable_at,
+                    ],
+                  ].map(([label, at]) => (
+                    <div
+                      key={label}
+                      className="flex justify-between gap-4 py-2 first:pt-0"
+                    >
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="text-right font-medium">
+                        {at ? date.format(new Date(at)) : "–"}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {deploy && (
+                  <CreateDialog
+                    variant="outline"
+                    size="sm"
+                    icon={<HistoryIcon data-icon="inline-start" />}
+                    trigger={t("databases.restore")}
+                    title={t("databases.restore")}
+                    description={t("apps.postgresRestoreConfirm")}
+                    action={
+                      app
+                        ? restorePostgresInstance.bind(
+                            null,
+                            tenant,
+                            app.id,
+                            environment,
+                            instance.resource
+                          )
+                        : restoreStandalone.bind(null, tenant, id)
+                    }
+                    submit={t("databases.restore")}
+                  >
+                    <TextField
+                      name="at"
+                      type="datetime-local"
+                      label={t("databases.restoreAt")}
+                      required
+                    />
+                  </CreateDialog>
+                )}
+              </div>
+            </SectionCard>
+          </>
+        }
+      >
+        <SectionCard
+          title={t("postgres.connection")}
+          description={
+            app
+              ? t("postgres.connectionHint", { name: instance.resource })
+              : endpoint
+                ? t("postgres.standaloneHint")
+                : undefined
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              {[
+                [
+                  t("postgres.host"),
+                  endpoint ? (
+                    endpoint.host ? (
+                      <CopyValue value={`${endpoint.host}:${endpoint.port}`} />
+                    ) : (
+                      <span className="font-normal text-muted-foreground">
+                        {t("postgres.noDomain")}
+                      </span>
+                    )
+                  ) : (
+                    <Code>{instance.resource}:5432</Code>
+                  ),
+                ],
+                [
+                  t("postgres.database"),
+                  <CopyValue key="d" value={instance.database} />,
+                ],
+                [
+                  t("postgres.appUser"),
+                  <CopyValue key="u" value={instance.user} />,
+                ],
+                [
+                  t("postgres.ownerUser"),
+                  <CopyValue key="o" value={instance.owner_user} />,
+                ],
+              ].map(([label, value], i) => (
+                <div key={i} className="flex min-w-0 flex-col gap-1">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {endpoint && deploy && endpoint.host && (
+              <div className="flex flex-wrap gap-2 border-t pt-4">
+                <ActionForm
+                  action={revealPostgresUrl.bind(null, tenant, id, "app")}
+                  submit={t("postgres.revealApp")}
+                  variant="outline"
+                  size="sm"
+                />
+                <ActionForm
+                  action={revealPostgresUrl.bind(null, tenant, id, "owner")}
+                  submit={t("postgres.revealOwner")}
+                  variant="outline"
+                  size="sm"
+                />
+              </div>
+            )}
+          </div>
+        </SectionCard>
+        {endpoint &&
+          (writable ? (
+            <ActionForm
+              title={t("postgres.allow")}
+              description={
+                endpoint.allow.length > 0
+                  ? endpoint.allow.join(", ")
+                  : t("postgres.allowAny")
+              }
+              action={setPostgresAllow.bind(null, tenant, id)}
+              submit={t("common.save")}
+            >
+              <TextAreaField
+                name="allow"
+                label={t("postgres.allowLabel")}
+                description={t("postgres.allowHint")}
+                defaultValue={endpoint.allow.join("\n")}
+                className="font-mono text-xs"
+              />
+            </ActionForm>
+          ) : (
+            <SectionCard
+              title={t("postgres.allow")}
+              description={
+                endpoint.allow.length > 0
+                  ? endpoint.allow.join(", ")
+                  : t("postgres.allowAny")
+              }
+            />
+          ))}
+        <SectionCard title={t("postgres.jobs")} flush>
+          <DataTable
+            bare
+            columns={[
+              t("postgres.job"),
+              t("databases.status"),
+              t("postgres.file"),
+              t("postgres.requested"),
+              { label: "", align: "right", className: "w-0" },
+            ]}
+            empty={t("postgres.noJobs")}
+            rows={jobs.jobs.map((job) => ({
+              key: job.id,
+              cells: [
+                <span key="k" className="font-medium">
+                  {job.kind === "export"
+                    ? t("postgres.kindExport")
+                    : t("postgres.kindImport")}
+                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                    {job.format === "sql" ? "SQL" : "custom"}
+                  </span>
+                </span>,
+                <span key="s" className="flex flex-col items-start gap-1">
+                  <StatusBadge
+                    tone={TONE[job.status]}
+                    pulse={job.status === "pending" || job.status === "running"}
+                  >
+                    {t(`postgres.status.${job.status}`)}
+                  </StatusBadge>
+                  {job.message && (
+                    <span
+                      className={
+                        job.status === "failed"
+                          ? "text-xs whitespace-normal text-destructive"
+                          : "text-xs whitespace-normal text-muted-foreground"
+                      }
+                    >
+                      {job.message}
+                    </span>
+                  )}
+                </span>,
+                <span key="f" className="flex flex-col">
+                  <span className="truncate">{job.file_name ?? "–"}</span>
+                  {job.bytes !== null && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {size.format(job.bytes / 1024 / 1024)} MiB
+                    </span>
+                  )}
+                </span>,
+                <span key="r" className="flex flex-col">
+                  <span>{date.format(new Date(job.created_at))}</span>
+                  {job.requested_by && (
+                    <span className="text-xs text-muted-foreground">
+                      {job.requested_by}
+                    </span>
+                  )}
+                </span>,
+                deploy && job.downloadable ? (
+                  <Button
+                    key="x"
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={
+                      <a
+                        href={`${base}/download/${job.id}`}
+                        title={
+                          job.expires_at
+                            ? t("postgres.expires", {
+                                date: date.format(new Date(job.expires_at)),
+                              })
+                            : undefined
+                        }
+                      />
+                    }
+                  >
+                    <DownloadIcon data-icon="inline-start" />
+                    {t("postgres.download")}
+                  </Button>
+                ) : null,
+              ],
+            }))}
+          />
+        </SectionCard>
+        <Pager page={page} total={jobs.total} />
+        {endpoint && writable && (
+          <DangerZone
+            title={t("postgres.delete")}
+            rows={[
+              {
+                title: t("postgres.delete"),
+                description: t("postgres.deleteHint"),
+                action: (
+                  <CreateDialog
+                    variant="destructive"
+                    icon={<Trash2Icon data-icon="inline-start" />}
+                    trigger={t("postgres.delete")}
+                    title={t("postgres.delete")}
+                    description={t("postgres.deleteHint")}
+                    action={deletePostgres.bind(null, tenant, id)}
+                    submit={t("postgres.delete")}
+                  >
+                    <TextField
+                      name="confirm"
+                      label={t("postgres.importConfirm", {
+                        name: instance.resource,
+                      })}
+                      required
+                      autoComplete="off"
+                      className="font-mono"
+                    />
+                  </CreateDialog>
+                ),
+              },
+            ]}
+          />
+        )}
+      </DetailLayout>
+    </>
+  )
+}
