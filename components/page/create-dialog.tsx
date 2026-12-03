@@ -170,32 +170,36 @@ function StepsForm({
       onSuccess={onDone}
       className="flex h-full min-h-0 flex-col gap-0"
       footer={(button) => (
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-3 lg:px-8">
-          <DialogClose render={<Button type="button" variant="outline" />}>
-            {t("common.cancel")}
-          </DialogClose>
-          {button}
+        <div className="shrink-0 border-t bg-background py-3">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-end gap-2 px-4 lg:px-8">
+            <DialogClose render={<Button type="button" variant="outline" />}>
+              {t("common.cancel")}
+            </DialogClose>
+            {button}
+          </div>
         </div>
       )}
     >
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4 lg:px-8">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <DialogTitle className="truncate text-base">{title}</DialogTitle>
-          {description && (
-            <DialogDescription className="truncate text-xs">
-              {description}
-            </DialogDescription>
-          )}
+      <header className="shrink-0 border-b">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-3 px-4 lg:px-8">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <DialogTitle className="truncate text-base">{title}</DialogTitle>
+            {description && (
+              <DialogDescription className="truncate text-xs">
+                {description}
+              </DialogDescription>
+            )}
+          </div>
+          <DialogClose
+            render={<Button type="button" variant="ghost" size="icon-sm" />}
+            aria-label={t("common.close")}
+          >
+            <XIcon />
+          </DialogClose>
         </div>
-        <DialogClose
-          render={<Button type="button" variant="ghost" size="icon-sm" />}
-          aria-label={t("common.close")}
-        >
-          <XIcon />
-        </DialogClose>
       </header>
       <div ref={track} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:px-8">
+        <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12 lg:px-8">
           <nav aria-label={title} className="hidden lg:block">
             <ol className="sticky top-0 flex flex-col gap-1">
               {steps.map((step, index) => {
@@ -208,12 +212,10 @@ function StepsForm({
                       onClick={(event) => {
                         event.preventDefault()
                         setCurrent(ids[index])
-                        document
-                          .getElementById(ids[index])
-                          ?.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start",
-                          })
+                        document.getElementById(ids[index])?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        })
                       }}
                       className={cn(
                         "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
@@ -236,7 +238,7 @@ function StepsForm({
               })}
             </ol>
           </nav>
-          <div className="flex max-w-2xl min-w-0 flex-col gap-12">
+          <div className="flex min-w-0 flex-col gap-12">
             {steps.map((step, index) => (
               <section
                 key={step.value}
