@@ -242,7 +242,7 @@ export function CreateFlow({
               </div>
 
               {steps.length > 1 && (
-                <nav aria-label={title} className="hidden px-10 pt-15 lg:block">
+                <nav aria-label={title} className="hidden px-10 pt-10 lg:block">
                   <ol className="flex flex-col gap-3">
                     {steps.map((s, index) => {
                       const on = index === current
