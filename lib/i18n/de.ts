@@ -1580,4 +1580,5 @@ export const de: Messages = {
     "Die Umgebung wird neu ausgerollt: Die Datenbank stoppt, ihre Daten werden aus den Backups auf diesen Zeitpunkt neu aufgebaut, dann startet sie wieder. Jede Änderung nach diesem Zeitpunkt geht verloren.",
   "invite.metaTitle": "Einladung",
   "appAuth.metaTitle": "Bei der App anmelden",
+  "overview.openLiveView": "Live-Ansicht",
 }
