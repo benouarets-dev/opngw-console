@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
@@ -73,11 +73,35 @@ export function TopBar({ me }: { me: Me }) {
     <header className="sticky top-0 z-20 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 lg:px-4">
       <div className="flex min-w-0 items-center gap-1">
         <SidebarTrigger />
+        {/* Account pages: the area's pages to switch between. */}
         {!entry && (
-          <span className="flex items-center gap-1 px-2 text-sm font-medium">
-            {t("nav.account")}
-            <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
-          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1 font-medium"
+                />
+              }
+            >
+              {t("nav.account")}
+              <ChevronsUpDownIcon className="text-muted-foreground" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-52">
+              {(accountItem(orgAdmin).children ?? []).map((link) => (
+                <DropdownMenuItem
+                  key={link.href}
+                  render={<Link href={link.href} />}
+                >
+                  {t(link.label)}
+                  {active?.link.href === link.href && (
+                    <CheckIcon className="ml-auto" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
       <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
