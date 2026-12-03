@@ -2,11 +2,13 @@
 
 import { ArrowRightIcon, SparklesIcon, XIcon } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import * as React from "react"
 
 import { Mark } from "@/components/brand"
 import { type Action, ActionForm } from "@/components/page/action-form"
+import { useSignedIn } from "@/components/page/create-context"
+import { OrgSwitcher } from "@/components/shell/org-switcher"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,
@@ -53,6 +55,8 @@ export function CreateFlow({
 }) {
   const { t } = useI18n()
   const router = useRouter()
+  const me = useSignedIn()
+  const params = useParams<{ tenant?: string }>()
   const [current, setCurrent] = React.useState(0)
   const [reached, setReached] = React.useState(0)
   const sections = React.useRef<(HTMLElement | null)[]>([])
@@ -90,13 +94,17 @@ export function CreateFlow({
       </div>
 
       <header className="relative flex h-16 shrink-0 items-center justify-between gap-4 px-4 lg:px-6">
-        <Link
-          href={cancelHref}
-          className="flex min-w-0 items-center gap-3 text-sm font-medium"
-        >
-          <Mark className="size-6 shrink-0" />
-          <span className="truncate">{context}</span>
-        </Link>
+        {me ? (
+          <OrgSwitcher me={me} current={params.tenant} plain />
+        ) : (
+          <Link
+            href={cancelHref}
+            className="flex min-w-0 items-center gap-3 text-sm font-medium"
+          >
+            <Mark className="size-6 shrink-0" />
+            <span className="truncate">{context}</span>
+          </Link>
+        )}
         <div className="flex items-center gap-1">
           <Tooltip>
             <TooltipTrigger
