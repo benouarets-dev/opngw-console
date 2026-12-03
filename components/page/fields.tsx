@@ -78,7 +78,10 @@ export interface SelectOption {
   label: React.ReactNode
 }
 
-/** A native select; an entry with `options` is an option group. */
+/**
+ * A native select; an entry with `options` is an option group. Plain `<option>` children work as
+ * well (instead of `options`).
+ */
 export function SelectField({
   name,
   label,
@@ -87,10 +90,12 @@ export function SelectField({
   disabled,
   id = name,
   defaultValue,
-  options,
+  options = [],
+  children,
 }: Common & {
   defaultValue?: string
-  options: (SelectOption | { group: string; options: SelectOption[] })[]
+  options?: (SelectOption | { group: string; options: SelectOption[] })[]
+  children?: React.ReactNode
 }) {
   return (
     <Field data-disabled={disabled || undefined}>
@@ -103,6 +108,7 @@ export function SelectField({
         defaultValue={defaultValue}
         className="w-full"
       >
+        {children}
         {options.map((o) =>
           "group" in o ? (
             <NativeSelectOptGroup key={o.group} label={o.group}>

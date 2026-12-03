@@ -5,6 +5,7 @@ import * as React from "react"
 
 import { type Action, ActionForm } from "@/components/page/action-form"
 import { Button } from "@/components/ui/button"
+import { FieldLegend, FieldSet } from "@/components/ui/field"
 import {
   Dialog,
   DialogContent,
@@ -33,7 +34,8 @@ export function CreateDialog({
   action,
   submit,
   children,
-  wide,
+  sections,
+  wide: wideProp,
   variant = "default",
   size,
   icon = true,
@@ -43,7 +45,13 @@ export function CreateDialog({
   description?: React.ReactNode
   action: Action
   submit: React.ReactNode
-  children: React.ReactNode
+  children?: React.ReactNode
+  /** Parts of a long form, each under its own heading (implies `wide`). */
+  sections?: {
+    value: string
+    label: React.ReactNode
+    content: React.ReactNode
+  }[]
   /** A sheet for long forms with sections. */
   wide?: boolean
   variant?: React.ComponentProps<typeof Button>["variant"]
@@ -53,6 +61,7 @@ export function CreateDialog({
   icon?: boolean | React.ReactElement
 }) {
   const [open, setOpen] = React.useState(false)
+  const wide = wideProp || Boolean(sections)
   const button = (
     <Button variant={variant} size={size}>
       {icon === true ? <PlusIcon data-icon="inline-start" /> : icon || null}
@@ -67,6 +76,15 @@ export function CreateDialog({
       className={wide ? "px-4 pb-4" : undefined}
     >
       {children}
+      {sections?.map((section) => (
+        <FieldSet
+          key={section.value}
+          className="gap-4 border-t pt-4 first:border-t-0 first:pt-0"
+        >
+          <FieldLegend>{section.label}</FieldLegend>
+          {section.content}
+        </FieldSet>
+      ))}
     </ActionForm>
   )
   if (wide) {

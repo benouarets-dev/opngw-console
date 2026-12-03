@@ -28,6 +28,11 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { useI18n } from "@/lib/i18n/client"
 import type { FormState } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -180,6 +185,7 @@ export function ActionForm({
   description,
   hint,
   danger,
+  icon,
 }: {
   action: Action
   children?: React.ReactNode
@@ -202,6 +208,8 @@ export function ActionForm({
   hint?: React.ReactNode
   /** A destructive card (danger zone). */
   danger?: boolean
+  /** An icon-only submit (row actions): `submit` becomes its tooltip and accessible name. */
+  icon?: React.ReactNode
 }) {
   const { t } = useI18n()
   const form = React.useRef<HTMLFormElement>(null)
@@ -216,21 +224,46 @@ export function ActionForm({
     },
     {} as FormState
   )
-  const button = hideSubmit ? null : confirm ? (
+  const label = icon ? (
+    <>
+      {icon}
+      <span className="sr-only">{submit}</span>
+    </>
+  ) : (
+    submit
+  )
+  const buttonVariant = icon ? (variant ?? "ghost") : variant
+  const buttonSize = icon ? (size ?? "icon-sm") : size
+  const control = hideSubmit ? null : confirm ? (
     <ConfirmSubmit
       confirm={confirm}
-      confirmLabel={confirmLabel}
+      confirmLabel={confirmLabel ?? (icon ? submit : undefined)}
       form={form}
-      variant={variant}
-      size={size}
+      variant={buttonVariant}
+      size={buttonSize}
     >
-      {submit}
+      {label}
     </ConfirmSubmit>
   ) : (
-    <SubmitButton pendingLabel={pendingLabel} variant={variant} size={size}>
-      {submit}
+    <SubmitButton
+      pendingLabel={icon ? undefined : pendingLabel}
+      variant={buttonVariant}
+      size={buttonSize}
+    >
+      {label}
     </SubmitButton>
   )
+  const button =
+    icon && control ? (
+      <Tooltip>
+        <TooltipTrigger render={<span className="inline-flex" />}>
+          {control}
+        </TooltipTrigger>
+        <TooltipContent>{submit}</TooltipContent>
+      </Tooltip>
+    ) : (
+      control
+    )
 
   if (title) {
     return (
