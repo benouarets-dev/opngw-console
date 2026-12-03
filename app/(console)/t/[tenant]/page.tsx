@@ -13,6 +13,7 @@ import Link from "next/link"
 
 import { ActionForm } from "@/components/action-form"
 import { DeploymentStatusDot } from "@/components/deployment-status"
+import { type Kpi, KpiCards } from "@/components/analytics/kpi-cards"
 import { PageHeader } from "@/components/page-header"
 import {
   DetailLayout,
@@ -24,7 +25,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { load } from "@/lib/control"
-import { getT } from "@/lib/i18n/server"
+import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
 import { guideDismissed } from "@/lib/setup"
 import type {
@@ -32,6 +33,7 @@ import type {
   CertificateInfo,
   GitHubConnection,
   HostedDatabase,
+  LiveSnapshot,
   ManagedRoute,
   StorageBucket,
 } from "@/lib/types"
@@ -58,6 +60,8 @@ export default async function Overview({
     buckets,
     github,
     managed,
+    snapshot,
+    locale,
   ] = await Promise.all([
     getTenant(tenant),
     getT(),
@@ -74,6 +78,8 @@ export default async function Overview({
     ),
     load<GitHubConnection>(`/tenants/${tenant}/github`),
     load<ManagedRoute[]>(`/tenants/${tenant}/managed-routes`),
+    load<LiveSnapshot>(`/tenants/${tenant}/live?window=300`),
+    getLocale(),
   ])
   const base = `/t/${tenant}`
   // Rendered per request on the server, so the current time is the request time.
@@ -157,6 +163,18 @@ export default async function Overview({
           }))}
         />
       )}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-base font-semibold">{t("overview.health")}</h2>
+          <Link
+            href={`${base}/live`}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            {t("overview.openLive")}
+          </Link>
+        </div>
+        <KpiCards items={healthCards(snapshot, t, locale)} />
+      </section>
       <DetailLayout
         rail={
           <>
@@ -302,4 +320,80 @@ function QuickList({
       )}
     </section>
   )
+}
+
+/**
+ * The tenant's health at a glance (like Resend's "Good / Poor"): a verdict from the share of
+ * requests without a server error over the last five minutes, then traffic, errors and latency.
+ */
+function healthCards(
+  live: LiveSnapshot,
+  t: Awaited<ReturnType<typeof getT>>,
+  locale: string
+): Kpi[] {
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const percent = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 2,
+  })
+  const total = live.series.reduce((sum, p) => sum + p.requests, 0)
+  const availability = 1 - live.error_rate
+  const per = (values: number[], size = 30) => {
+    const out: number[] = []
+    for (let i = 0; i < values.length; i += size) {
+      out.push(values.slice(i, i + size).reduce((sum, v) => sum + v, 0))
+    }
+    return out
+  }
+  const verdict: Kpi =
+    total === 0
+      ? { label: t("overview.health"), value: t("overview.noTraffic") }
+      : availability >= 0.999
+        ? {
+            label: t("overview.health"),
+            value: t("overview.healthy"),
+            tone: "success",
+            hint: t("overview.availability", {
+              value: percent.format(availability),
+            }),
+          }
+        : {
+            label: t("overview.health"),
+            value:
+              availability >= 0.99
+                ? t("overview.degraded")
+                : t("overview.unhealthy"),
+            tone: availability >= 0.99 ? "warning" : "danger",
+            hint: t("overview.availability", {
+              value: percent.format(availability),
+            }),
+          }
+  return [
+    verdict,
+    {
+      label: t("live.rps"),
+      value: number.format(live.rps),
+      hint: t("live.total", { count: number.format(total) }),
+      series: per(live.series.map((p) => p.requests)),
+    },
+    {
+      label: t("live.errorRate"),
+      value: percent.format(live.error_rate),
+      tone:
+        live.error_rate > 0.05
+          ? "danger"
+          : live.error_rate > 0.01
+            ? "warning"
+            : "default",
+      series: per(live.series.map((p) => p.errors)),
+    },
+    {
+      label: t("live.latency"),
+      value: live.p95_ms === null ? "–" : `≤ ${number.format(live.p95_ms)} ms`,
+      hint:
+        live.p50_ms === null
+          ? undefined
+          : `${t("live.p50")} ≤ ${number.format(live.p50_ms)} ms`,
+    },
+  ]
 }

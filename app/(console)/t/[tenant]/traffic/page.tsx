@@ -4,10 +4,13 @@ import Link from "next/link"
 import { ActionForm } from "@/components/action-form"
 import { DataTable } from "@/components/data-table"
 import { NativeSelect } from "@/components/native-select"
+import { ShareBar } from "@/components/analytics/share-bar"
+import { TopList } from "@/components/analytics/top-list"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { percentileMs, statusShares, topBy } from "@/lib/analytics"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
@@ -69,6 +72,26 @@ export default async function TrafficPage({
   // A time cursor: ids of different gateways (data regions, ADR-0042) are not comparable.
   if (last) older.set("before_at", String(Date.parse(last.at)))
   const filtered = FILTERS.some((k) => k !== "before_at" && filter[k]?.trim())
+  // Summaries of the entries on this page (the newest first), linking into filtered views.
+  const link = (key: string, value: string) => {
+    const next = new URLSearchParams(query)
+    next.delete("limit")
+    next.delete("before_at")
+    next.set(key, value)
+    return `/t/${tenant}/traffic?${next}`
+  }
+  const count = new Intl.NumberFormat(locale)
+  const shares = statusShares(entries, (status) => link("status", status))
+  const routes = topBy(entries, (e) => e.route, {
+    format: (n) => count.format(n),
+    href: (route) => link("route", route),
+  })
+  const clients = topBy(entries, (e) => e.client, {
+    format: (n) => count.format(n),
+  })
+  const durations = entries.map((e) => e.duration_us)
+  const p50 = percentileMs(durations, 50)
+  const p95 = percentileMs(durations, 95)
   return (
     <>
       <PageHeader title={t("traffic.title")} description={t("traffic.hint")}>
@@ -86,6 +109,31 @@ export default async function TrafficPage({
           />
         )}
       </PageHeader>
+      {entries.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <section className="flex flex-col gap-4 rounded-lg border bg-card p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                {t("traffic.summary", { count: count.format(entries.length) })}
+              </h2>
+              <span className="text-sm text-muted-foreground tabular-nums">
+                p50 {p50 === null ? "–" : `${ms.format(p50)} ms`} · p95{" "}
+                {p95 === null ? "–" : `${ms.format(p95)} ms`}
+              </span>
+            </div>
+            <ShareBar
+              shares={shares}
+              format={(n, share) =>
+                `${count.format(n)} · ${new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(share)}`
+              }
+            />
+          </section>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TopList title={t("traffic.topRoutes")} rows={routes} empty="–" />
+            <TopList title={t("traffic.topClients")} rows={clients} empty="–" />
+          </div>
+        </div>
+      )}
       <form
         key={query.toString()}
         className="flex flex-wrap items-end gap-3"

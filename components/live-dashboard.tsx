@@ -3,11 +3,14 @@
 import * as React from "react"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { DataTable } from "@/components/data-table"
-import { StatStrip } from "@/components/stat-strip"
+import { type Kpi, KpiCards } from "@/components/analytics/kpi-cards"
+import { TopList } from "@/components/analytics/top-list"
+
 import {
   type ChartConfig,
   ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
@@ -49,10 +52,23 @@ function subscribe(tenant: string, listener: () => void) {
 }
 
 const config = {
-  requests: { label: "Requests", color: "var(--chart-1)" },
+  ok: { label: "Requests", color: "var(--chart-1)" },
+  errors: { label: "Server errors", color: "var(--chart-5)" },
 } satisfies ChartConfig
 
-/** Live dashboard of a tenant: key figures, requests per second and busiest routes. */
+/** Values per `size` seconds, so a sparkline stays calm. */
+function buckets(values: number[], size = 10): number[] {
+  const out: number[] = []
+  for (let i = 0; i < values.length; i += size) {
+    out.push(values.slice(i, i + size).reduce((sum, v) => sum + v, 0))
+  }
+  return out
+}
+
+/**
+ * Live dashboard of a tenant (ADR-0041): key figures with their trend, requests and server errors
+ * per second, and the busiest routes and gateways with their share.
+ */
 export function LiveDashboard({
   tenant,
   initial,
@@ -67,6 +83,7 @@ export function LiveDashboard({
     () => initial
   )
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const compact = new Intl.NumberFormat(locale, { notation: "compact" })
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 1,
@@ -74,58 +91,68 @@ export function LiveDashboard({
   const time = new Intl.DateTimeFormat(locale, { timeStyle: "medium" })
   const ms = (v: number | null) =>
     v === null ? "–" : `≤ ${number.format(v)} ms`
-  const rows = (groups: LiveGroup[]) =>
-    groups.map((g) => [
-      <code key="k" className="text-xs">
-        {g.key}
-      </code>,
-      <span key="r" className="tabular-nums">
-        {number.format(g.rps)}
-      </span>,
-      <span key="e" className="tabular-nums">
-        {percent.format(g.error_rate)}
-      </span>,
-      <span key="p" className="tabular-nums">
-        {ms(g.p95_ms)}
-      </span>,
-    ])
-  const columns = (first: string) => [
-    first,
-    t("live.rps"),
-    t("live.errorRate"),
-    t("live.p95"),
-  ]
+  const total = live.series.reduce((sum, p) => sum + p.requests, 0)
+  const errors = live.series.reduce((sum, p) => sum + p.errors, 0)
+  const errorTone = (rate: number): Kpi["tone"] =>
+    rate > 0.05 ? "danger" : rate > 0.01 ? "warning" : "default"
   const data = live.series.map((p) => ({
     at: time.format(new Date(p.at * 1000)),
-    requests: p.requests,
+    ok: p.requests - p.errors,
     errors: p.errors,
   }))
+  const groups = (list: LiveGroup[], href?: (key: string) => string) =>
+    list.map((g) => ({
+      key: g.key,
+      label: g.key,
+      value: g.rps,
+      display: `${number.format(g.rps)}/s`,
+      aside: `${percent.format(g.error_rate)} · ${ms(g.p95_ms)}`,
+      tone:
+        g.error_rate > 0.05
+          ? ("danger" as const)
+          : g.error_rate > 0.01
+            ? ("warning" as const)
+            : ("default" as const),
+      href: href?.(g.key),
+    }))
   return (
     <div className="flex flex-col gap-6">
-      <StatStrip
-        stats={[
-          { label: t("live.rps"), value: number.format(live.rps) },
+      <KpiCards
+        items={[
+          {
+            label: t("live.rps"),
+            value: number.format(live.rps),
+            hint: t("live.total", { count: compact.format(total) }),
+            series: buckets(live.series.map((p) => p.requests)),
+          },
           {
             label: t("live.errorRate"),
             value: percent.format(live.error_rate),
+            hint: t("live.errorCount", { count: compact.format(errors) }),
+            tone: errorTone(live.error_rate),
+            series: buckets(live.series.map((p) => p.errors)),
           },
           {
             label: t("live.clientErrorRate"),
             value: percent.format(live.client_error_rate),
+            tone: live.client_error_rate > 0.2 ? "warning" : "default",
           },
-          { label: t("live.p50"), value: ms(live.p50_ms) },
-          { label: t("live.p95"), value: ms(live.p95_ms) },
+          {
+            label: t("live.latency"),
+            value: ms(live.p95_ms),
+            hint: `${t("live.p50")} ${ms(live.p50_ms)}`,
+          },
         ]}
       />
-      <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">
+      <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+        <h2 className="text-sm font-medium text-muted-foreground">
           {t("live.requests", { window: live.window })}
         </h2>
-        <ChartContainer config={config} className="aspect-auto h-56 w-full">
+        <ChartContainer config={config} className="aspect-auto h-60 w-full">
           <BarChart
             data={data}
             margin={{ left: 0, right: 8 }}
-            barCategoryGap={2}
+            barCategoryGap={1}
           >
             <CartesianGrid vertical={false} />
             <XAxis
@@ -141,23 +168,39 @@ export function LiveDashboard({
               width={36}
             />
             <ChartTooltip content={<ChartTooltipContent />} />
+            <ChartLegend content={<ChartLegendContent />} />
             <Bar
-              dataKey="requests"
-              fill="var(--color-requests)"
-              radius={[4, 4, 0, 0]}
+              dataKey="ok"
+              stackId="r"
+              fill="var(--color-ok)"
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="errors"
+              stackId="r"
+              fill="var(--color-errors)"
+              radius={[3, 3, 0, 0]}
               isAnimationActive={false}
             />
           </BarChart>
         </ChartContainer>
       </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">{t("live.routes")}</h2>
-        <DataTable
-          columns={columns(t("live.route"))}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TopList
+          title={t("live.routes")}
+          rows={groups(
+            live.routes,
+            (key) => `/t/${tenant}/traffic?route=${encodeURIComponent(key)}`
+          )}
           empty={t("live.quiet")}
-          rows={rows(live.routes)}
+          footer={t("live.groupHint")}
         />
-      </section>
+        <TopList
+          title={t("live.nodes")}
+          rows={groups(live.nodes)}
+          empty={t("live.quiet")}
+        />
+      </div>
     </div>
   )
 }

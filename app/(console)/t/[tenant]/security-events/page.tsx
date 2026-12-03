@@ -2,10 +2,13 @@ import Link from "next/link"
 
 import { DataTable } from "@/components/data-table"
 import { NativeSelect } from "@/components/native-select"
+import { ShareBar } from "@/components/analytics/share-bar"
+import { TopList } from "@/components/analytics/top-list"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { topBy } from "@/lib/analytics"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
@@ -43,9 +46,68 @@ export default async function SecurityEventsPage({
   const last = events.at(-1)
   // A time cursor: ids of different gateways (data regions, ADR-0042) are not comparable.
   if (last) older.set("before_at", String(Date.parse(last.at)))
+  // Summaries of the events on this page, linking into filtered views.
+  const link = (key: string, value: string) => {
+    const next = new URLSearchParams(query)
+    next.delete("limit")
+    next.delete("before_at")
+    next.set(key, value)
+    return `/t/${tenant}/security-events?${next}`
+  }
+  const count = new Intl.NumberFormat(locale)
+  const percent = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  })
+  const ACTION_COLORS: Record<string, string> = {
+    block: "var(--chart-5)",
+    log: "var(--chart-3)",
+    skip: "var(--chart-4)",
+    set_header: "var(--chart-1)",
+  }
+  const actions = Object.entries(
+    events.reduce<Record<string, number>>((acc, e) => {
+      acc[e.action] = (acc[e.action] ?? 0) + 1
+      return acc
+    }, {})
+  )
+    .sort((a, b) => b[1] - a[1])
+    .map(([action, n]) => ({
+      key: action,
+      label: action,
+      count: n,
+      color: ACTION_COLORS[action] ?? "var(--chart-1)",
+      href: link("action", action),
+    }))
+  const topRules = topBy(events, (e) => e.rule, {
+    format: (n) => count.format(n),
+    href: (rule) => link("rule", rule),
+  }).map((row) => ({ ...row, label: ruleName.get(row.key) ?? row.key }))
+  const topRoutes = topBy(events, (e) => e.route, {
+    format: (n) => count.format(n),
+  })
   return (
     <>
       <PageHeader title={t("events.title")} description={t("events.hint")} />
+      {events.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <section className="flex flex-col gap-4 rounded-lg border bg-card p-4">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              {t("events.summary", { count: count.format(events.length) })}
+            </h2>
+            <ShareBar
+              shares={actions}
+              format={(n, share) =>
+                `${count.format(n)} · ${percent.format(share)}`
+              }
+            />
+          </section>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TopList title={t("events.topRules")} rows={topRules} empty="–" />
+            <TopList title={t("events.topRoutes")} rows={topRoutes} empty="–" />
+          </div>
+        </div>
+      )}
       {/* A plain GET form: the filter lives in the URL and can be shared; a new URL resets it. */}
       <form
         key={query.toString()}
