@@ -32,11 +32,7 @@ export interface NavItem extends NavLink {
 }
 
 /** Groups of entries; the sidebar draws a divider between groups. */
-export function tenantNav(
-  base: string,
-  admin: boolean,
-  orgAdmin = false
-): NavItem[][] {
+export function tenantNav(base: string, admin: boolean): NavItem[][] {
   return [
     [
       { href: base, label: "nav.overview", icon: LayoutGridIcon },
@@ -95,7 +91,7 @@ export function tenantNav(
     ],
     [
       {
-        href: admin ? `${base}/members` : `${base}/github`,
+        href: admin ? `${base}/members` : `${base}/retention`,
         label: "nav.settings",
         icon: SettingsIcon,
         children: [
@@ -108,17 +104,18 @@ export function tenantNav(
                 } as const,
               ]
             : []),
-          { href: `${base}/github`, label: "nav.github" },
           { href: `${base}/retention`, label: "nav.retention" },
-          ...organizationSettings(orgAdmin),
         ],
       },
     ],
   ]
 }
 
-/** The person's own settings (profile, sign-in, sessions), folded under one entry at the end. */
-export function accountItem(): NavItem {
+/**
+ * Everything of the person and the organization, folded under one entry at the end: profile,
+ * sign-in, sessions, then API tokens, members, domains and tenants (Settings is the tenant's).
+ */
+export function accountItem(orgAdmin: boolean, base?: string): NavItem {
   return {
     href: "/settings",
     label: "nav.account",
@@ -127,14 +124,16 @@ export function accountItem(): NavItem {
       { href: "/settings", label: "settings.general" },
       { href: "/settings/security", label: "settings.security" },
       { href: "/settings/sessions", label: "sessions.title" },
+      // The GitHub connection is the person's; the control plane still binds it to a tenant.
+      ...(base
+        ? [{ href: `${base}/github`, label: "nav.github" } as const]
+        : []),
+      ...organizationSettings(orgAdmin),
     ],
   }
 }
 
-/**
- * Settings beyond the tenant, listed under Settings after the tenant's own: API tokens, the
- * organization's members and domains (owners and admins), tenants.
- */
+/** The organization's part of the account: API tokens, members and domains (owners and admins), tenants. */
 export function organizationSettings(orgAdmin: boolean): NavLink[] {
   return [
     { href: "/settings/tokens", label: "tokens.title" },
