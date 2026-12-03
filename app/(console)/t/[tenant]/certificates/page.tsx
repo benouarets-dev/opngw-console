@@ -2,10 +2,8 @@ import { BanIcon, FileBadgeIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CopyButton, CopyValue } from "@/components/page/copy-button"
-import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable, SearchField } from "@/components/page/data-table"
-import { SelectField, TextField } from "@/components/page/fields"
 import { FilterMenu } from "@/components/page/filter-menu"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
@@ -25,7 +23,6 @@ import type {
 } from "@/lib/types"
 
 import {
-  createDnsProvider,
   deleteDnsProvider,
   deleteEabKey,
   deletePublicCertificate,
@@ -295,55 +292,13 @@ export default async function CertificatesPage({
             action={
               pki.acme &&
               writable && (
-                <CreateDialog
+                <NewButton
+                  href={`/t/${tenant}/certificates/dns/new`}
                   variant="outline"
                   size="sm"
-                  trigger={t("dns.new")}
-                  title={t("dns.new")}
-                  description={t("dns.hint")}
-                  action={createDnsProvider.bind(null, tenant)}
-                  submit={t("common.create")}
                 >
-                  <TextField
-                    id="dns-name"
-                    name="name"
-                    label={t("common.name")}
-                    required
-                    maxLength={64}
-                    placeholder="cloudflare-prod"
-                  />
-                  <SelectField
-                    name="kind"
-                    label={t("dns.kind")}
-                    defaultValue="cloudflare"
-                    options={[
-                      { value: "cloudflare", label: t("dns.cloudflare") },
-                      { value: "webhook", label: t("dns.webhook") },
-                    ]}
-                  />
-                  <TextField
-                    name="url"
-                    type="url"
-                    label={t("dns.url")}
-                    description={t("dns.urlHint")}
-                    placeholder="https://dns-hook.example.com/acme"
-                  />
-                  <TextField
-                    name="secret"
-                    type="password"
-                    autoComplete="off"
-                    label={t("dns.secret")}
-                  />
-                  <TextField
-                    name="propagation_seconds"
-                    type="number"
-                    min={0}
-                    max={600}
-                    label={t("dns.propagation")}
-                    description={t("dns.propagationHint")}
-                    placeholder="30"
-                  />
-                </CreateDialog>
+                  {t("dns.new")}
+                </NewButton>
               )
             }
           >

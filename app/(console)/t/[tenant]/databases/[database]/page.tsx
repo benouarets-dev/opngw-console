@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { ActionForm } from "@/components/page/action-form"
 import { CopyValue } from "@/components/page/copy-button"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
 import { TextField } from "@/components/page/fields"
@@ -15,7 +16,7 @@ import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
 import type { DatabaseToken, HostedDatabase } from "@/lib/types"
 
-import { createToken, deleteToken, restoreDatabase } from "../actions"
+import { deleteToken, restoreDatabase } from "../actions"
 
 /** One SQLite database: its query address, the tokens that may use it and point-in-time restore. */
 export default async function DatabasePage({
@@ -48,21 +49,9 @@ export default async function DatabasePage({
     <>
       <PageHeader title={database.name} description={t("databases.queryHint")}>
         {writable && (
-          <CreateDialog
-            trigger={t("databases.newToken")}
-            title={t("databases.newToken")}
-            description={t("databases.newTokenHint")}
-            action={createToken.bind(null, tenant, id)}
-            submit={t("common.create")}
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              placeholder="web"
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/databases/${id}/tokens/new`}>
+            {t("databases.newToken")}
+          </NewButton>
         )}
       </PageHeader>
       <DetailLayout
