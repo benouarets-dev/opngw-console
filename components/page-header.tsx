@@ -1,9 +1,9 @@
 import { BookOpenIcon } from "lucide-react"
 
 /**
- * Header of a page like the Cloudflare dashboard's: title (with an optional docs pill) and
- * description on the left, actions on the right. One primary action at most; the others are
- * outline buttons.
+ * Header of a page (shadcn admin style): a large title with an optional badge and docs link, the
+ * description below, actions on the right. One primary action at most; the others are outline
+ * buttons.
  */
 export function PageHeader({
   title,
@@ -22,10 +22,10 @@ export function PageHeader({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight text-balance">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance">
             {title}
           </h1>
           {badge}
@@ -34,7 +34,7 @@ export function PageHeader({
               href={docs}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="inline-flex h-6 items-center gap-1 rounded-md border bg-background px-2 text-xs font-medium text-muted-foreground shadow-xs hover:bg-accent hover:text-foreground"
             >
               <BookOpenIcon className="size-3" aria-hidden />
               Docs

@@ -1,10 +1,18 @@
 "use client"
 
-import { CommandPalette } from "@cloudflare/kumo/components/command-palette"
 import { SearchIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
 import { Kbd } from "@/components/ui/kbd"
 import { useI18n } from "@/lib/i18n/client"
 
@@ -17,8 +25,8 @@ const isMac = () =>
   typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
 /**
- * "Quick search" field in the sidebar: opens Kumo's command palette (also with ⌘K / Ctrl+K) to jump
- * to pages and tenants.
+ * "Quick search" field in the sidebar: opens the shadcn/ui command dialog (also with ⌘K / Ctrl+K)
+ * to jump to pages and tenants.
  */
 export function CommandSearch({ items }: { items: SearchItem[] }) {
   const { t } = useI18n()
@@ -75,50 +83,45 @@ export function CommandSearch({ items }: { items: SearchItem[] }) {
         ref={shortcut}
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg bg-kumo-base px-3 text-sm text-kumo-subtle ring ring-kumo-line transition-colors group-data-[collapsible=icon]:hidden hover:text-kumo-default"
+        className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm text-muted-foreground shadow-xs transition-colors group-data-[collapsible=icon]:hidden hover:bg-accent hover:text-foreground"
       >
         <SearchIcon className="size-4" />
         <span className="flex-1 text-left">{t("search.placeholder")}</span>
         <Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd>
       </button>
-      <CommandPalette.Root<Group, SearchItem>
+      <CommandDialog
         open={open}
         onOpenChange={(o) => {
           setOpen(o)
           if (!o) setQuery("")
         }}
-        items={groups}
-        value={query}
-        onValueChange={setQuery}
-        itemToStringValue={(g) => g.label}
-        filter={() => true}
-        onSelect={(item, { newTab }) => go(item, newTab)}
-        getSelectableItems={(gs) => gs.flatMap((g) => g.items)}
+        title={t("search.placeholder")}
+        description={t("search.placeholder")}
       >
-        <CommandPalette.Input placeholder={t("search.placeholder")} />
-        <CommandPalette.List>
-          <CommandPalette.Results>
-            {(group: Group) => (
-              <CommandPalette.Group key={group.label} items={group.items}>
-                <CommandPalette.GroupLabel>
-                  {group.label}
-                </CommandPalette.GroupLabel>
-                <CommandPalette.Items>
-                  {(item: SearchItem) => (
-                    <CommandPalette.ResultItem
-                      key={item.href}
-                      title={item.title}
-                      value={item}
-                      onClick={(e) => go(item, e.metaKey || e.ctrlKey)}
-                    />
-                  )}
-                </CommandPalette.Items>
-              </CommandPalette.Group>
-            )}
-          </CommandPalette.Results>
-          <CommandPalette.Empty>{t("search.empty")}</CommandPalette.Empty>
-        </CommandPalette.List>
-      </CommandPalette.Root>
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder={t("search.placeholder")}
+            value={query}
+            onValueChange={setQuery}
+          />
+          <CommandList>
+            <CommandEmpty>{t("search.empty")}</CommandEmpty>
+            {groups.map((group) => (
+              <CommandGroup key={group.label} heading={group.label}>
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.href}
+                    value={item.href}
+                    onSelect={() => go(item)}
+                  >
+                    {item.title}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+      </CommandDialog>
     </>
   )
 }

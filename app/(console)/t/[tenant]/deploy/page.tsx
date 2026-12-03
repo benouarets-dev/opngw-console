@@ -90,7 +90,9 @@ export default async function DeployPage({
               )}
             </ActionForm>
           ) : (
-            <p className="text-sm text-kumo-subtle">{t("deploy.readOnly")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("deploy.readOnly")}
+            </p>
           )}
         </SettingsPanel>
       </SettingsSection>

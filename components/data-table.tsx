@@ -1,14 +1,15 @@
-import {
-  KumoTable,
-  KumoTableBody,
-  KumoTableCell,
-  KumoTableHead,
-  KumoTableHeader,
-  KumoTableRow,
-} from "@/components/kumo"
 import { EmptyState } from "@/components/empty-state"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 
-/** Server-rendered table (Kumo Table) with the console's empty state. */
+/** Server-rendered table (shadcn/ui Table) in a card, with the console's empty state. */
 export function DataTable({
   columns,
   rows,
@@ -25,34 +26,42 @@ export function DataTable({
     return (
       <EmptyState
         title={empty}
-        className={bare ? "rounded-none border-0 py-8" : undefined}
+        className={bare ? "rounded-none border-0 py-8 shadow-none" : undefined}
       />
     )
   }
   return (
     <div
-      className={
-        bare ? "overflow-x-auto" : "overflow-x-auto rounded-lg border bg-card"
-      }
+      className={cn(
+        "overflow-x-auto",
+        !bare && "rounded-xl border bg-card shadow-xs"
+      )}
     >
-      <KumoTable>
-        <KumoTableHeader>
-          <KumoTableRow>
+      <Table>
+        <TableHeader className="bg-muted/50 [&_tr]:hover:bg-transparent">
+          <TableRow>
             {columns.map((c, i) => (
-              <KumoTableHead key={i}>{c}</KumoTableHead>
+              <TableHead
+                key={i}
+                className="h-10 px-4 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+              >
+                {c}
+              </TableHead>
             ))}
-          </KumoTableRow>
-        </KumoTableHeader>
-        <KumoTableBody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((cells, r) => (
-            <KumoTableRow key={r}>
+            <TableRow key={r}>
               {cells.map((cell, c) => (
-                <KumoTableCell key={c}>{cell}</KumoTableCell>
+                <TableCell key={c} className="h-12 px-4">
+                  {cell}
+                </TableCell>
               ))}
-            </KumoTableRow>
+            </TableRow>
           ))}
-        </KumoTableBody>
-      </KumoTable>
+        </TableBody>
+      </Table>
     </div>
   )
 }

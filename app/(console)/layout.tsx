@@ -18,7 +18,7 @@ export default async function ConsoleLayout({
     <SidebarProvider>
       <AppSidebar me={me} />
       <SidebarInset>
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 rounded-t-xl border-b bg-background/90 px-4 backdrop-blur lg:px-6">
           <SidebarTrigger className="-ml-1" />
           <Separator
             orientation="vertical"
@@ -26,7 +26,7 @@ export default async function ConsoleLayout({
           />
           <HeaderBreadcrumb me={me} />
         </header>
-        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-6 py-8 lg:px-10">
+        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-6 px-4 py-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </SidebarInset>

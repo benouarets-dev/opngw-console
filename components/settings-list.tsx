@@ -99,7 +99,7 @@ export function SettingsWithToc({
             href={`#${entry.id}`}
             className={cn(
               "-ml-px border-l border-transparent px-4 py-1.5 text-sm text-muted-foreground hover:border-foreground hover:text-foreground",
-              entry.danger && "text-kumo-danger hover:text-kumo-danger"
+              entry.danger && "text-destructive hover:text-destructive"
             )}
           >
             {entry.label}
@@ -117,7 +117,7 @@ export function DangerZone({
   rows: { title: string; description: string; action: React.ReactNode }[]
 }) {
   return (
-    <div className="divide-y divide-kumo-danger/20 rounded-lg border border-kumo-danger/30 bg-card">
+    <div className="divide-y divide-destructive/20 rounded-lg border border-destructive/30 bg-card">
       {rows.map((row) => (
         <div
           key={row.title}

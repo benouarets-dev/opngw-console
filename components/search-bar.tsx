@@ -22,7 +22,7 @@ export function SearchBar({
   return (
     <form
       role="search"
-      className="flex items-center gap-1 rounded-xl border bg-kumo-recessed p-1"
+      className="flex items-center gap-1 rounded-xl border bg-muted p-1"
     >
       {Object.entries(params).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />

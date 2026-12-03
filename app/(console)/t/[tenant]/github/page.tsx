@@ -44,7 +44,7 @@ export default async function GitHubPage({
       </PageHeader>
       <div className="flex flex-col gap-8">
         {!connection.install_url && (
-          <p className="text-sm text-kumo-subtle">
+          <p className="text-sm text-muted-foreground">
             {t("github.notConfigured")}
           </p>
         )}

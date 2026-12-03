@@ -244,7 +244,7 @@ export default async function ApplicationsPage({
               <li key={app.id}>
                 <Link
                   href={`/t/${tenant}/applications/${app.id}`}
-                  className="flex h-full flex-col gap-3 rounded-xl border bg-kumo-base p-4 transition-colors hover:border-kumo-brand"
+                  className="flex h-full flex-col gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="truncate font-semibold">{app.name}</span>
@@ -257,7 +257,7 @@ export default async function ApplicationsPage({
                       }
                     />
                   </div>
-                  <span className="truncate text-sm text-kumo-subtle">
+                  <span className="truncate text-sm text-muted-foreground">
                     {hosts.length > 0 ? hosts.join(" · ") : t("apps.noDomains")}
                   </span>
                   <span className="flex flex-wrap gap-1">
@@ -267,7 +267,7 @@ export default async function ApplicationsPage({
                       </Badge>
                     ))}
                   </span>
-                  <span className="mt-auto text-xs text-kumo-subtle">
+                  <span className="mt-auto text-xs text-muted-foreground">
                     {latest
                       ? `${latest.environment} · ${dateTime.format(new Date(latest.created_at))}`
                       : app.environments.join(", ")}

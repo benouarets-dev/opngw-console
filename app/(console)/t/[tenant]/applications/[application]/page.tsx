@@ -290,7 +290,7 @@ export default async function ApplicationPage({
                 </ActionForm>
               </SettingsPanel>
             ) : (
-              <p className="text-sm text-kumo-subtle">
+              <p className="text-sm text-muted-foreground">
                 {inputs.missing.map((m) => m.name).join(", ")}
               </p>
             )}
@@ -338,7 +338,7 @@ export default async function ApplicationPage({
                           href={`https://${domain}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="block truncate text-sm text-kumo-link underline-offset-4 hover:underline"
+                          className="block truncate text-sm text-primary underline-offset-4 hover:underline"
                         >
                           {domain}
                         </a>
@@ -552,7 +552,9 @@ export default async function ApplicationPage({
                   label={t(`apps.status.${shown(d)}`)}
                 />
                 {d.message && (
-                  <span className="text-xs text-kumo-subtle">{d.message}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {d.message}
+                  </span>
                 )}
               </div>,
               <code key="m" className="text-xs text-muted-foreground">
@@ -604,12 +606,12 @@ export default async function ApplicationPage({
                       {t(`apps.build.${b.status}`)}
                     </Badge>
                     {b.error && (
-                      <span className="text-xs text-kumo-subtle">
+                      <span className="text-xs text-muted-foreground">
                         {b.error}
                       </span>
                     )}
                   </summary>
-                  <pre className="mt-2 max-h-96 overflow-auto rounded bg-kumo-recessed p-2 text-xs">
+                  <pre className="mt-2 max-h-96 overflow-auto rounded bg-muted p-2 text-xs">
                     {b.log || "–"}
                   </pre>
                 </details>
@@ -620,7 +622,9 @@ export default async function ApplicationPage({
       </TabsContent>
       <TabsContent value="logs" className="flex flex-col gap-8 pt-4">
         {history.total === 0 ? (
-          <p className="text-sm text-kumo-subtle">{t("apps.noDeployments")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("apps.noDeployments")}
+          </p>
         ) : (
           <SettingsSection
             title={t("apps.logs")}
@@ -654,7 +658,7 @@ export default async function ApplicationPage({
               </SelectField>
               <button
                 type="submit"
-                className="h-9 rounded-md border px-3 text-sm hover:bg-kumo-recessed"
+                className="h-9 rounded-md border px-3 text-sm hover:bg-muted"
               >
                 {t("apps.showLogs")}
               </button>
@@ -663,7 +667,7 @@ export default async function ApplicationPage({
               <p className="text-sm text-destructive">{String(logs.error)}</p>
             )}
             {logs && !("error" in logs) && (
-              <pre className="max-h-[32rem] overflow-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
+              <pre className="max-h-[32rem] overflow-auto rounded-lg border bg-muted p-3 text-xs">
                 {logs.lines.length === 0
                   ? t("apps.noLogs")
                   : logs.lines
@@ -720,7 +724,7 @@ export default async function ApplicationPage({
                 </ActionForm>
               </SettingsPanel>
             ) : (
-              <p className="text-sm text-kumo-subtle">
+              <p className="text-sm text-muted-foreground">
                 {inputs.missing.map((m) => m.name).join(", ")}
               </p>
             )}
@@ -879,7 +883,7 @@ export default async function ApplicationPage({
               title={t("apps.signInSection", { name: s.resource })}
               description={t("apps.signInHint")}
             >
-              <p className="text-sm text-kumo-subtle">
+              <p className="text-sm text-muted-foreground">
                 {s.directory && s.client
                   ? t("apps.signInBound", {
                       directory: s.directory.name,
@@ -1055,7 +1059,7 @@ export default async function ApplicationPage({
                 </ActionForm>
               </SettingsPanel>
             ) : (
-              <pre className="overflow-x-auto rounded-lg border bg-kumo-recessed p-3 text-xs">
+              <pre className="overflow-x-auto rounded-lg border bg-muted p-3 text-xs">
                 {app.manifest}
               </pre>
             )}

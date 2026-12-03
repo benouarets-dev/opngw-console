@@ -1,10 +1,6 @@
 "use client"
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import {
-  TableOfContents,
-  useTableOfContentsActiveId,
-} from "@cloudflare/kumo/components/table-of-contents"
 import { PlusIcon, XIcon } from "lucide-react"
 import * as React from "react"
 
@@ -131,18 +127,33 @@ function Layout({
   fallback?: React.ReactNode
   children: (body: React.ReactNode) => React.ReactNode
 }) {
-  // The scroll container is the root for the active section (state via ref callback).
-  const [root, setRoot] = React.useState<HTMLDivElement | null>(null)
   const id = React.useId()
   const parts = sections ?? [
     { value: "details", label: title, content: fallback },
   ]
   const ids = parts.map((s) => `${id}-${s.value}`)
-  const { activeId, selectSection } = useTableOfContentsActiveId({
-    ids,
-    root,
-    offset: 96,
-  })
+  const key = ids.join(" ")
+  const [activeId, setActiveId] = React.useState<string | null>(null)
+  // The scroll container tracks the section at its top (listener attached in a ref callback).
+  const root = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node) return
+      const onScroll = () => {
+        const top = node.getBoundingClientRect().top + 96
+        const list = key.split(" ")
+        let current = list[0]
+        for (const sectionId of list) {
+          const el = document.getElementById(sectionId)
+          if (el && el.getBoundingClientRect().top <= top) current = sectionId
+        }
+        setActiveId(current)
+      }
+      node.addEventListener("scroll", onScroll, { passive: true })
+      return () => node.removeEventListener("scroll", onScroll)
+    },
+    // The section ids change only with the sections.
+    [key]
+  )
   const body = parts.map((section, index) => (
     <section
       key={section.value}
@@ -162,16 +173,16 @@ function Layout({
     </section>
   ))
   return (
-    <div ref={setRoot} className="h-full overflow-y-auto">
+    <div ref={root} className="h-full overflow-y-auto">
       <div className="relative mx-auto grid min-h-full max-w-6xl grid-cols-1 lg:grid-cols-[1fr_minmax(0,38rem)_1fr]">
         {/* Guide lines of the setup layout. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[38rem] -translate-x-1/2 border-x border-dashed border-kumo-line lg:block"
+          className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[38rem] -translate-x-1/2 border-x border-dashed border-border lg:block"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-16 hidden border-t border-dashed border-kumo-line lg:block"
+          className="pointer-events-none absolute inset-x-0 top-16 hidden border-t border-dashed border-border lg:block"
         />
         <aside className="px-6 pt-8 lg:pt-24 lg:pr-8 lg:text-right">
           <DialogPrimitive.Title className="text-sm font-medium">
@@ -192,26 +203,29 @@ function Layout({
           </div>
         </main>
         <nav className="hidden px-8 pt-24 lg:block">
-          <TableOfContents className="sticky top-24">
-            <TableOfContents.List>
-              {parts.map((section, index) => (
-                <TableOfContents.Item
-                  key={section.value}
-                  href={`#${ids[index]}`}
-                  active={(activeId ?? ids[0]) === ids[index]}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    selectSection(ids[index])
-                    document
-                      .getElementById(ids[index])
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }}
-                >
-                  {section.label}
-                </TableOfContents.Item>
-              ))}
-            </TableOfContents.List>
-          </TableOfContents>
+          <ul className="sticky top-24 flex flex-col border-l">
+            {parts.map((section, index) => {
+              const active = (activeId ?? ids[0]) === ids[index]
+              return (
+                <li key={section.value}>
+                  <a
+                    href={`#${ids[index]}`}
+                    aria-current={active ? "location" : undefined}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setActiveId(ids[index])
+                      document
+                        .getElementById(ids[index])
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }}
+                    className="-ml-px block border-l-2 border-transparent py-1.5 pl-3 text-sm text-muted-foreground hover:text-foreground aria-[current=location]:border-primary aria-[current=location]:font-medium aria-[current=location]:text-foreground"
+                  >
+                    {section.label}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
         </nav>
       </div>
     </div>

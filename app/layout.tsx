@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 import { headers } from "next/headers"
 
 // Sonner injects its CSS with an inline <style> at runtime, which the CSP blocks; ship it as a file.
@@ -12,8 +12,12 @@ import { I18nProvider } from "@/lib/i18n/client"
 import { getLocale } from "@/lib/i18n/server"
 import { cn } from "@/lib/utils"
 
-// Text uses Kumo's system font stack; code uses Geist Mono. next/font downloads it at build time and
-// serves it from this origin (no runtime calls).
+// Geist for text and code (shadcn/ui's default). next/font downloads them at build time and serves
+// them from this origin (no runtime calls).
+const fontSans = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+})
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
@@ -45,7 +49,12 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans")}
+      className={cn(
+        "antialiased",
+        fontSans.variable,
+        fontMono.variable,
+        "font-sans"
+      )}
     >
       <body>
         <ThemeProvider nonce={nonce}>

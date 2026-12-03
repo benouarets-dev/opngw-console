@@ -36,7 +36,7 @@ export async function IdpForm({
     <div className="flex flex-col gap-4 rounded-lg border bg-card p-4 sm:p-6">
       {/* Segmented like the console's tabs. */}
       <div
-        className="inline-flex h-9 w-fit items-center rounded-lg bg-kumo-recessed p-[3px] ring ring-kumo-hairline"
+        className="inline-flex h-9 w-fit items-center rounded-lg bg-muted p-[3px] ring ring-border"
         role="group"
         aria-label={t("sso.protocol")}
       >
@@ -45,7 +45,7 @@ export async function IdpForm({
             key={p}
             href={`?protocol=${p}`}
             aria-current={(p === "saml") === saml ? "true" : undefined}
-            className="inline-flex h-full items-center rounded-md px-2.5 text-sm font-medium text-foreground/60 hover:text-foreground aria-[current=true]:bg-kumo-base aria-[current=true]:text-foreground aria-[current=true]:shadow-sm aria-[current=true]:ring aria-[current=true]:ring-kumo-line"
+            className="inline-flex h-full items-center rounded-md px-2.5 text-sm font-medium text-foreground/60 hover:text-foreground aria-[current=true]:bg-card aria-[current=true]:text-foreground aria-[current=true]:shadow-sm aria-[current=true]:ring aria-[current=true]:ring-border"
           >
             {t(`sso.protocol.${p}`)}
           </Link>

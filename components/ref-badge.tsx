@@ -17,7 +17,7 @@ export function RefBadge({
     <Link
       href={href}
       className={cn(
-        "inline-flex max-w-full items-center truncate rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-kumo-brand hover:bg-muted hover:text-kumo-link",
+        "inline-flex max-w-full items-center truncate rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-muted hover:text-primary",
         mono && "font-mono"
       )}
     >

@@ -3,13 +3,13 @@ import type { DeploymentStatus } from "@/lib/types"
 
 /** Colour of a deployment status: live, failed, in progress or replaced. */
 const TONE: Record<DeploymentStatus, string> = {
-  building: "bg-kumo-warning",
-  pending: "bg-kumo-warning",
-  releasing: "bg-kumo-warning",
-  rolling_out: "bg-kumo-warning",
-  succeeded: "bg-kumo-success",
-  failed: "bg-kumo-danger",
-  superseded: "bg-kumo-fill",
+  building: "bg-warning",
+  pending: "bg-warning",
+  releasing: "bg-warning",
+  rolling_out: "bg-warning",
+  succeeded: "bg-success",
+  failed: "bg-destructive",
+  superseded: "bg-muted",
 }
 
 /** A dot and the status label, like the status line of a hosting dashboard. */
@@ -28,8 +28,8 @@ export function DeploymentStatusDot({
         aria-hidden
         className={cn(
           "size-2 rounded-full",
-          status ? TONE[status] : "bg-kumo-line",
-          status && TONE[status] === "bg-kumo-warning" && "animate-pulse"
+          status ? TONE[status] : "bg-border",
+          status && TONE[status] === "bg-warning" && "animate-pulse"
         )}
       />
       {label}

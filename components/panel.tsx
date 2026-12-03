@@ -30,10 +30,13 @@ export function Panel({
 }) {
   return (
     <section
-      className={cn("overflow-hidden rounded-lg border bg-card", className)}
+      className={cn(
+        "overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs",
+        className
+      )}
     >
-      <header className="flex min-h-11 items-center gap-2 border-b bg-muted/60 px-4 py-2">
-        <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
+      <header className="flex min-h-12 items-center gap-2 border-b px-5 py-3">
+        <h2 className="text-sm font-semibold">{title}</h2>
         {chip}
         <div className="ml-auto flex items-center gap-1">
           {actions}
@@ -62,7 +65,7 @@ export function SummaryRow({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b px-4 py-2.5 text-sm last:border-b-0">
+    <div className="flex items-center justify-between gap-4 border-b px-5 py-3 text-sm last:border-b-0">
       <span className="text-muted-foreground">{label}</span>
       <span className="min-w-0 truncate text-right">{children}</span>
     </div>
@@ -81,10 +84,10 @@ export function StatusPill({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        tone === "success" && "bg-kumo-success-tint text-kumo-success",
-        tone === "warning" && "bg-kumo-warning-tint text-kumo-warning",
-        tone === "danger" && "bg-kumo-danger-tint text-kumo-danger",
-        tone === "neutral" && "bg-kumo-fill text-muted-foreground"
+        tone === "success" && "bg-success/10 text-success",
+        tone === "warning" && "bg-warning/10 text-warning",
+        tone === "danger" && "bg-destructive/10 text-destructive",
+        tone === "neutral" && "bg-muted text-muted-foreground"
       )}
     >
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
@@ -114,7 +117,7 @@ export function NextSteps({
           <li key={step.href + step.title}>
             <Link
               href={step.href}
-              className="group flex items-start gap-3 px-4 py-3 hover:bg-muted/50"
+              className="group flex items-start gap-3 px-5 py-3.5 hover:bg-muted/50"
             >
               <step.icon
                 className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -184,8 +187,8 @@ export function QuickStart({
   const current = steps.find((s) => !s.done)?.id
   const doneCount = steps.filter((s) => s.done).length
   return (
-    <section className="overflow-hidden rounded-lg border bg-card">
-      <div className="flex flex-col gap-3 p-5">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
+      <div className="flex flex-col gap-3 p-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold">{title}</h2>
           <p className="text-sm text-muted-foreground">{description}</p>
@@ -210,7 +213,7 @@ export function QuickStart({
                 <span
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
-                    step.done && "border-transparent bg-kumo-success text-white"
+                    step.done && "border-transparent bg-success text-white"
                   )}
                 >
                   {step.done ? (
