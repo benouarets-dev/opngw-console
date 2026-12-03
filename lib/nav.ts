@@ -5,7 +5,6 @@ import {
   LayersIcon,
   LayoutGridIcon,
   type LucideIcon,
-  ScrollTextIcon,
   SettingsIcon,
   ShieldIcon,
   UserCogIcon,
@@ -62,7 +61,6 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
         icon: ShieldIcon,
         children: [
           { href: `${base}/firewall`, label: "nav.firewall" },
-          { href: `${base}/security-events`, label: "nav.securityEvents" },
           { href: `${base}/api-keys`, label: "nav.apiKeys" },
           { href: `${base}/certificates`, label: "nav.certificates" },
         ],
@@ -86,9 +84,10 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
         children: [
           { href: `${base}/live`, label: "nav.live" },
           { href: `${base}/traffic`, label: "nav.trafficLog" },
+          { href: `${base}/security-events`, label: "nav.securityEvents" },
+          { href: `${base}/audit`, label: "nav.audit" },
         ],
       },
-      { href: `${base}/audit`, label: "nav.audit", icon: ScrollTextIcon },
     ],
     [
       {
