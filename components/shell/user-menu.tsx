@@ -11,6 +11,7 @@ import {
   MoonIcon,
   SettingsIcon,
   SunIcon,
+  SunMoonIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -43,7 +44,7 @@ import type { User } from "@/lib/types"
 
 /**
  * The person at the bottom of the sidebar (avatar, name, email): account, docs, theme as a
- * segmented control, language, sign out.
+ * submenu, language, sign out.
  */
 export function UserMenu({ user }: { user: User }) {
   const { t, locale } = useI18n()
@@ -121,30 +122,29 @@ export function UserMenu({ user }: { user: User }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator className="mx-0 my-0" />
             <div className="flex flex-col gap-1 p-1">
-              {/* Theme as a segmented control: choosing keeps the menu open. */}
-              <div className="flex items-center justify-between gap-2 px-2 py-1 text-sm">
-                <span>{t("nav.themeLabel")}</span>
-                <div
-                  role="radiogroup"
-                  aria-label={t("nav.themeLabel")}
-                  className="flex items-center gap-0.5 rounded-full border p-0.5"
-                >
-                  {themes.map(({ value, label, icon: Icon }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={theme === value}
-                      aria-label={label}
-                      title={label}
-                      onClick={() => setTheme(value)}
-                      className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-muted aria-checked:text-foreground [&_svg]:size-3.5"
-                    >
-                      <Icon />
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <SunMoonIcon />
+                  {t("nav.themeLabel")}
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {themes.find((option) => option.value === theme)?.label ??
+                      t("settings.themeSystem")}
+                  </span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={theme ?? "system"}
+                    onValueChange={(v) => setTheme(String(v))}
+                  >
+                    {themes.map(({ value, label, icon: Icon }) => (
+                      <DropdownMenuRadioItem key={value} value={value}>
+                        <Icon />
+                        {label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <LanguagesIcon />
