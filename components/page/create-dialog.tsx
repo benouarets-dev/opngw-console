@@ -7,6 +7,11 @@ import { type Action, ActionForm } from "@/components/page/action-form"
 import { Button } from "@/components/ui/button"
 import { FieldLegend, FieldSet } from "@/components/ui/field"
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -36,9 +41,11 @@ export function CreateDialog({
   children,
   sections,
   wide: wideProp,
-  variant = "default",
-  size,
-  icon = true,
+  variant: variantProp = "default",
+  size: sizeProp,
+  icon: iconProp,
+  compact,
+  iconOnly,
 }: {
   trigger: React.ReactNode
   title: string
@@ -59,15 +66,36 @@ export function CreateDialog({
   size?: React.ComponentProps<typeof Button>["size"]
   /** Leading icon of the trigger: a plus by default, another icon, or `false` for none. */
   icon?: boolean | React.ReactElement
+  /** A small outline trigger without icon, for card headers and table rows. */
+  compact?: boolean
+  /** Only the `icon` as a ghost button with `trigger` as tooltip and name (table row actions). */
+  iconOnly?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
   const wide = wideProp || Boolean(sections)
-  const button = (
+  const variant = compact ? "outline" : variantProp
+  const size = compact ? "sm" : sizeProp
+  const icon = iconProp ?? !compact
+  const button = iconOnly ? (
+    <Button variant="ghost" size="icon-sm">
+      {icon}
+      <span className="sr-only">{trigger}</span>
+    </Button>
+  ) : (
     <Button variant={variant} size={size}>
       {icon === true ? <PlusIcon data-icon="inline-start" /> : icon || null}
       {trigger}
     </Button>
   )
+  const withTip = (el: React.ReactElement) =>
+    iconOnly ? (
+      <Tooltip>
+        <TooltipTrigger render={el} />
+        <TooltipContent>{trigger}</TooltipContent>
+      </Tooltip>
+    ) : (
+      el
+    )
   const form = (
     <ActionForm
       action={action}
@@ -90,7 +118,7 @@ export function CreateDialog({
   if (wide) {
     return (
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={button} />
+        {withTip(<SheetTrigger render={button} />)}
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
@@ -103,7 +131,7 @@ export function CreateDialog({
   }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={button} />
+      {withTip(<DialogTrigger render={button} />)}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
