@@ -123,10 +123,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
             { href: `${base}/firewall?tab=rules`, label: "firewall.tabRules" },
             { href: `${base}/firewall?tab=lists`, label: "firewall.tabLists" },
             { href: `${base}/firewall?tab=managed`, label: "waf.tab" },
-            {
-              href: `${base}/firewall?tab=history`,
-              label: "firewall.tabHistory",
-            },
           ],
         },
         {

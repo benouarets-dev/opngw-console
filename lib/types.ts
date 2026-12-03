@@ -694,8 +694,19 @@ export interface ApplicationComponent {
   port: number | null
   /** Public routes as `host/prefix`. */
   routes: string[]
-  /** A PostgreSQL instance from `resources` (backed up, restorable). */
+  /** A PostgreSQL instance from `resources` (backed up, restorable); shown as a binding. */
   postgres: boolean
+  /** Resources the component uses, by name. */
+  bindings: string[]
+}
+
+/** A resource of an application (`resources:` in `opngw.yaml`) and the components bound to it. */
+export interface ApplicationResource {
+  name: string
+  kind: "bucket" | "sqlite" | "postgres" | "mysql" | "oidc"
+  provider: "opngw" | "external"
+  version: string | null
+  used_by: string[]
 }
 
 /** A hosted application with its `opngw.yaml` (M18, ADR-0052). */
@@ -820,6 +831,7 @@ export interface Application {
   id: string
   name: string
   components: ApplicationComponent[]
+  resources: ApplicationResource[]
   environments: string[]
   /** Only on single reads. */
   manifest?: string

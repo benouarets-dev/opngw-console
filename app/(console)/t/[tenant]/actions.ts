@@ -3,44 +3,12 @@
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 
-import { ApiError, control, controlText, errorMessage } from "@/lib/control"
-import { getT } from "@/lib/i18n/server"
+import { control, controlText, errorMessage } from "@/lib/control"
 import { guideCookie } from "@/lib/setup"
-import type {
-  FirewallRule,
-  FormState,
-  PendingChanges,
-  WafSettings,
-} from "@/lib/types"
+import type { FirewallRule, FormState, WafSettings } from "@/lib/types"
 
 // Server Actions for the tenant configuration. The control plane validates and authorizes every
-// change; errors are returned to the form.
-
-/**
- * Deploys right after a change, so changes go live without a separate publishing step. Without
- * the deploy permission the change stays a draft (the banner offers it to someone who may deploy);
- * a rejected deployment (e.g. a route conflict) is reported and the draft is kept.
- */
-async function autoDeploy(tenant: string): Promise<string | null> {
-  try {
-    const changes = await control<PendingChanges>(`/tenants/${tenant}/changes`)
-    const pending = [
-      changes.apis,
-      changes.pools,
-      changes.routes,
-      changes.rules,
-      changes.lists,
-      changes.waf,
-    ].some((c) => c.added + c.changed + c.removed > 0)
-    if (pending) {
-      await control(`/tenants/${tenant}/deployments`, { method: "POST" })
-    }
-    return null
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 403) return null
-    return (await getT())("deploy.autoFailed", { reason: errorMessage(error) })
-  }
-}
+// change and puts firewall changes live at once (ADR-0082); errors are returned to the form.
 
 async function run(
   tenant: string,
@@ -51,9 +19,8 @@ async function run(
   } catch (error) {
     return { error: errorMessage(error) }
   }
-  const failed = await autoDeploy(tenant)
   revalidatePath(`/t/${tenant}`, "layout")
-  return failed ? { error: failed } : { ok: true }
+  return { ok: true }
 }
 
 const text = (formData: FormData, name: string) =>
@@ -67,30 +34,6 @@ const values = (formData: FormData, name: string) =>
     .filter(Boolean)
 
 const words = values
-
-export async function discardChanges(tenant: string, _state: FormState) {
-  return run(tenant, () =>
-    control(`/tenants/${tenant}/changes/discard`, { method: "POST" })
-  )
-}
-
-export async function deploy(tenant: string, _state: FormState) {
-  return run(tenant, () =>
-    control(`/tenants/${tenant}/deployments`, { method: "POST" })
-  )
-}
-
-export async function rollback(
-  tenant: string,
-  revision: number,
-  _state: FormState
-) {
-  return run(tenant, () =>
-    control(`/tenants/${tenant}/deployments/${revision}/rollback`, {
-      method: "POST",
-    })
-  )
-}
 
 async function withSecret(
   tenant: string,

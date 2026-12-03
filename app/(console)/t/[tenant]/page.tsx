@@ -33,7 +33,6 @@ import type {
   GitHubConnection,
   HostedDatabase,
   ManagedRoute,
-  Rollout,
   StorageBucket,
 } from "@/lib/types"
 
@@ -58,7 +57,6 @@ export default async function Overview({
     databases,
     buckets,
     github,
-    rollout,
     managed,
   ] = await Promise.all([
     getTenant(tenant),
@@ -75,7 +73,6 @@ export default async function Overview({
       `/tenants/${tenant}/storage/buckets`
     ),
     load<GitHubConnection>(`/tenants/${tenant}/github`),
-    load<Rollout>(`/tenants/${tenant}/rollout`),
     load<ManagedRoute[]>(`/tenants/${tenant}/managed-routes`),
   ])
   const base = `/t/${tenant}`
@@ -163,15 +160,7 @@ export default async function Overview({
       <DetailLayout
         rail={
           <>
-            <Panel
-              title={t("overview.gateway")}
-              href={`${base}/firewall?tab=history`}
-              chip={
-                rollout.revision === null ? undefined : (
-                  <Badge variant="secondary">#{rollout.revision}</Badge>
-                )
-              }
-            >
+            <Panel title={t("overview.gateway")} href={`${base}/applications`}>
               <SummaryRow label={t("overview.routes")}>
                 {managed.length}
               </SummaryRow>

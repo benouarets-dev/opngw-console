@@ -11,14 +11,6 @@ export const de: Messages = {
   "common.copied": "In die Zwischenablage kopiert",
   "common.secret": "Geheimer Wert",
   "common.empty": "Noch nichts vorhanden",
-  "apis.new": "Neue API",
-  "apis.validation": "OpenAPI-Validierung",
-  "apis.noSchema": "kein Dokument",
-  "apis.addSchema": "OpenAPI-Dokument",
-  "apis.replaceSchema": "Dokument ersetzen",
-  "apis.removeSchema": "Dokument entfernen",
-  "apis.schemaHint":
-    "Requests der Routen dieser API werden gegen das Dokument geprüft: Pfad und Methode, Parameter, Header, Content-Type und JSON-Bodies. Pfade gelten so, wie die API sie sieht (nach einem entfernten Routen-Präfix), mit oder ohne den Basispfad der Server-URLs des Dokuments. Wird beim Speichern auf allen Gateways aktiv.",
   "import.title": "OpenAPI importieren",
   "import.hint":
     "Legt die API an (oder aktualisiert sie), dazu die Version, ihr Validierungsdokument und eine Route aus der ersten Server-URL des Dokuments. Ein erneuter Import ersetzt das Dokument und behält die Route. Wird beim Speichern auf allen Gateways aktiv.",
@@ -41,9 +33,6 @@ export const de: Messages = {
   "apis.blockInvalid": "Ungültige Requests blockieren (400)",
   "apis.schemaFile": "Datei (JSON oder YAML)",
   "apis.schemaPaste": "… oder das Dokument einfügen",
-  "targets.new": "Neuer Target-Pool",
-  "routes.new": "Neue Route",
-  "routes.tabGeneral": "Allgemein",
   "apiKeys.new": "Neuer API-Key",
   "directories.new": "Neuer Token-Aussteller",
   "common.create": "Anlegen",
@@ -62,9 +51,6 @@ export const de: Messages = {
   "common.saving": "Speichern …",
   "common.copyOnce": "Jetzt kopieren – wird nur einmal angezeigt.",
   "nav.overview": "Übersicht",
-  "nav.apis": "APIs",
-  "nav.routes": "Routen",
-  "nav.targets": "Targets",
   "nav.deployments": "Deployments",
   "nav.audit": "Audit-Log",
   "nav.settings": "Einstellungen",
@@ -96,45 +82,7 @@ export const de: Messages = {
   "invite.accept": "Einladung annehmen",
   "invite.create": "Konto mit Passkey anlegen",
   "invite.invalid": "Diese Einladung ist ungültig oder abgelaufen.",
-  "setup.title": "Einrichtungsassistent",
-  "setup.cardTitle": "Erste API einrichten",
-  "setup.hint":
-    "Erstelle und veröffentliche deine erste API in fünf Schritten ({done} von {total} erledigt). Jeder Schritt lässt sich überspringen; der Assistent zeigt, was noch offen ist.",
-  "setup.steps": "Schritte",
-  "setup.continue": "Weiter: {step}",
   "setup.hide": "Assistent ausblenden",
-  "setup.next": "Nächster Schritt",
-  "setup.skip": "Überspringen",
-  "setup.finish": "Zurück zur Übersicht",
-  "setup.stepDone":
-    "Erledigt. Ändern lässt es sich später auf der jeweiligen Seite.",
-  "setup.readOnly":
-    "Deine Rolle kann die Konfiguration ansehen, aber nicht ändern.",
-  "setup.step.pool": "Target Pool anlegen",
-  "setup.step.api": "API anlegen",
-  "setup.step.route": "Route anlegen",
-  "setup.step.deploy": "Deployen",
-  "setup.step.test": "Test-Request senden",
-  "setup.about.pool":
-    "Die Server, auf denen deine API läuft (host:port, HTTP oder mTLS).",
-  "setup.about.api":
-    "Eine API bündelt Routen und kann ein OpenAPI-Dokument tragen.",
-  "setup.about.route":
-    "Eine Route leitet Host und Pfad-Präfix an einen Target Pool; ohne Freigabe ist der Zugriff gesperrt.",
-  "setup.about.deploy":
-    "Änderungen werden beim Speichern deployt; dieser Schritt bleibt nur, wenn deine Rolle nicht deployen darf oder ein Deployment abgelehnt wurde.",
-  "setup.about.test": "Sende eine Anfrage an eine deiner Routen.",
-  "setup.createPool": "Pool anlegen",
-  "setup.createApi": "API anlegen",
-  "setup.createRoute": "Route anlegen",
-  "setup.routeNeeds": "Lege zuerst einen Target Pool und eine API an.",
-  "setup.deployDone": "Revision #{revision} ist deployt, nichts offen.",
-  "setup.noDeploy": "Deine Rolle kann nicht deployen; frag einen Tenant-Admin.",
-  "setup.testDone": "Deine deployte Konfiguration ist aktiv. Probier es aus:",
-  "setup.testWaiting": "Warte, bis deine deployte Konfiguration aktiv ist.",
-  "setup.testCommand": "Test-Request",
-  "setup.testKey":
-    'Die Route braucht einen API Key: lege unter API Keys einen an und ergänze -H "Authorization: Bearer <Schlüssel>".',
   "overview.hint":
     "Anwendungen, Daten und Gateway dieses Tenants auf einen Blick.",
   "overview.quickActions": "Schnellaktionen",
@@ -159,26 +107,6 @@ export const de: Messages = {
   "overview.resources": "Überwachung",
   "overview.eventsHint": "Blockierte und protokollierte Requests der Firewall.",
   "overview.auditHint": "Wer hat was geändert – mit prüfbarer Hash-Kette.",
-  "setup.progress": "Fortschritt der Einrichtung",
-  "setup.open": "Assistent öffnen",
-  "deploy.autoFailed":
-    "Gespeichert, aber nicht deployt: {reason}. Die Änderung bleibt als Entwurf erhalten.",
-  "targets.addresses": "Targets",
-  "targets.addressesHint":
-    "Alle Server, an die deine Routen weiterleiten, mit den Pools, zu denen sie gehören.",
-  "targets.add": "Target hinzufügen",
-  "targets.addHint":
-    "Fügt die Adresse einem Pool hinzu; Health Check und mTLS des Pools gelten.",
-  "targets.address": "Adresse (host:port)",
-  "targets.pools": "Target Pools",
-  "targets.noAddresses":
-    "Noch keine Targets. Lege zuerst einen Target Pool an.",
-  "targets.remove": "Entfernen",
-  "targets.removeConfirm":
-    "Entfernt die Adresse aus allen Pools, zu denen sie gehört.",
-  "targets.usedBy": "Genutzt von Routen",
-  "nav.targetPools": "Target Pools",
-  "nav.targetsGroup": "Targets",
   "versions.title": "Versionen",
   "versions.hint":
     "Clients wählen eine Version mit /v{name}/…, ?api-version={name} oder dem Header Api-Version; der Standardpfad liefert die stabile Version. Veraltete Versionen kündigen ihr Ende an, eingestellte antworten mit 410.",
@@ -222,10 +150,6 @@ export const de: Messages = {
   "usage.deletedKey": "Gelöschter Key",
   "usage.removed": "entfernt",
   "usage.emptyCallers": "Keine Anfragen in diesem Zeitraum.",
-  "routes.version": "Version",
-  "routes.versionHint":
-    "Routen einer Version teilen Host und Präfix mit den anderen Versionen.",
-  "apis.details": "API",
   "firewall.rulesHint":
     "Werden von oben nach unten für jede Anfrage ausgewertet; der erste passende Block, Challenge oder Skip beendet die Auswertung.",
   "firewall.listsHint":
@@ -234,10 +158,6 @@ export const de: Messages = {
     "Server- und Client-Zertifikate aus der Tenant-CA für mTLS zwischen Gateways und deinen Targets.",
   "certs.rootHint":
     "Targets vertrauen dieser Root, um die Client-Zertifikate der Gateways zu prüfen.",
-  "deployments.rolloutHint":
-    "Der Aktivierungsstatus deines letzten Konfigurations-Deployments.",
-  "deployments.rolloutStateHint":
-    "opngw übernimmt Konfigurationsänderungen nach dem Deployment automatisch.",
   "sso.membersHint":
     "Anmeldung über den Identity Provider pro Mitglied oder für alle erzwingen.",
   "overview.title": "Übersicht",
@@ -265,51 +185,8 @@ export const de: Messages = {
     "Routen, Pools und die aktive Konfiguration des API-Gateways.",
   "overview.routes": "Routen",
   "overview.readyTargets": "Bereite Container",
-  "overview.pools": "Target-Pools",
   "overview.revision": "Aktive Revision",
   "overview.notDeployed": "nicht deployt",
-  "apis.title": "APIs",
-  "apis.hint":
-    "APIs bündeln Routen und Versionen. Mit einem OpenAPI-Dokument lassen sich API, Version, Route und Validierung in einem Schritt anlegen.",
-  "apis.empty": "Noch keine APIs.",
-  "routes.title": "Routen",
-  "routes.hint":
-    "Der längste Präfix gewinnt; Präfixe gelten nur für ganze Pfadsegmente. Änderungen werden beim Speichern auf allen Gateways aktiv.",
-  "routes.host": "Host",
-  "routes.hostHint":
-    "z. B. api.example.com oder *.example.com – leer für jeden Host",
-  "routes.prefix": "Pfad-Präfix",
-  "routes.api": "API",
-  "routes.pool": "Target-Pool",
-  "routes.strip": "Präfix entfernen",
-  "routes.websockets": "WebSockets",
-  "routes.websocketsHint":
-    "WebSocket-Upgrades an das Target weiterleiten. Mit CORS können sich nur die erlaubten Origins verbinden.",
-  "routes.empty": "Noch keine Routen.",
-  "routes.needApiAndPool": "Lege zuerst eine API und einen Target-Pool an.",
-  "targets.title": "Target-Pools",
-  "targets.hint":
-    "Targets eines Pools werden per Round Robin angesprochen; ungesunde Targets werden automatisch entfernt.",
-  "targets.targets": "Targets",
-  "targets.targetsHint": "host:port, eins pro Zeile",
-  "targets.healthPath": "Health-Check-Pfad",
-  "targets.healthHint": "leer = kein aktiver Health Check",
-  "targets.empty": "Noch keine Target-Pools.",
-  "deployments.title": "Gateway-Rollout",
-  "deployments.hint":
-    "Mit dem Deployment wird deine aktuelle Konfiguration aktiviert.",
-  "deployments.deploy": "Entwurf deployen",
-  "deployments.deploying": "Wird deployt …",
-  "deployments.revision": "Revision",
-  "deployments.version": "Konfigurationsversion",
-  "deployments.at": "Deployt am",
-  "deployments.rollback": "Zurückrollen",
-  "deployments.empty": "Noch nichts deployt.",
-  "deployments.rollout": "Konfigurationsstatus",
-  "deployments.notDeployed": "Nicht deployt",
-  "deployments.actionRequired": "Aktion erforderlich",
-  "deployments.active": "Aktiv",
-  "deployments.applying": "Wird aktiviert",
   "audit.title": "Audit-Log",
   "audit.hint":
     "Jede Änderung, manipulationssicher über eine Hash-Kette. Der Export enthält den Hash jedes Eintrags; prüfen kannst du ihn mit opngw audit verify.",
@@ -578,7 +455,6 @@ export const de: Messages = {
   "directories.introspectionSecret": "Client-Secret",
   "directories.opaque": "opake Tokens",
   "directories.empty": "Noch keine Token-Aussteller.",
-  "targets.audience": "Identitäts-Audience (Pool-ID)",
   "recovery.title": "Wiederherstellungscodes",
   "recovery.hint":
     "Wenn du alle Passkeys verlierst, meldest du dich mit einem dieser Codes an und fügst einen neuen Passkey hinzu. Jeder Code funktioniert einmal; neue Codes machen die alten ungültig.",
@@ -596,8 +472,6 @@ export const de: Messages = {
   "nav.access": "Zugriff",
   "nav.gateway": "Gateway",
   "nav.observe": "Beobachten",
-  "nav.apiGateway": "API-Gateway",
-  "nav.rollout": "Rollout",
   "nav.identity": "Identität",
   "search.placeholder": "Schnellsuche …",
   "search.empty": "Nichts gefunden.",
@@ -711,13 +585,10 @@ export const de: Messages = {
   "events.requestId": "Request-ID",
   "events.empty": "Keine Security-Events.",
   "events.older": "Ältere Events",
-  "banner.rules": "Firewall-Regeln",
-  "banner.lists": "Listen",
   "firewall.title": "Firewall",
   "firewall.hint":
     "Eigene Regeln laufen der Reihe nach für jede Anfrage an die Routen dieses Tenants. Sie werden beim Speichern auf allen Gateways aktiv.",
   "firewall.tabRules": "Regeln",
-  "firewall.tabHistory": "Verlauf",
   "firewall.tabLists": "Listen",
   "firewall.newRule": "Neue Regel",
   "firewall.newList": "Neue Liste",
@@ -752,7 +623,6 @@ export const de: Messages = {
     "durch Leerzeichen oder Zeilenumbrüche getrennt, z. B. IP-Adressen und Netze (10.0.0.0/8)",
   "firewall.itemCount": "Einträge",
   "firewall.emptyLists": "Noch keine Listen.",
-  "banner.waf": "Verwaltete Regeln",
   "waf.tab": "Verwaltete Regeln",
   "spam.title": "Spam-Schutz",
   "spam.hint":
@@ -880,16 +750,6 @@ export const de: Messages = {
   "acmeServer.keyId": "Schlüssel-ID (EAB kid)",
   "common.downloadOnce":
     "Datei jetzt speichern – sie wird nur einmal angeboten. Danach die Seite neu laden.",
-  "banner.label": "Nicht deployte Änderungen",
-  "banner.pending": "Nicht deployte Änderungen: {count}",
-  "banner.routes": "Routen",
-  "banner.pools": "Targets",
-  "banner.apis": "APIs",
-  "banner.firstDeploy": "noch nie deployt",
-  "banner.discard": "Verwerfen",
-  "banner.discarding": "Wird verworfen…",
-  "banner.discardConfirm":
-    "Alle nicht deployten Änderungen verwerfen und zu Revision #{revision} zurückkehren? Das lässt sich nicht rückgängig machen.",
   "sso.failed":
     "Single Sign-on ist fehlgeschlagen. Bitte erneut versuchen oder an die Administration wenden.",
   "auth.staySignedIn": "Auf diesem Gerät angemeldet bleiben (30 Tage)",
@@ -1275,7 +1135,6 @@ export const de: Messages = {
   "sso.tenantHint":
     "Mitglieder dieses Tenants können gezwungen werden, sich über euren Identity Provider anzumelden (z. B. Entra ID, Okta, Keycloak). Die Anmeldung beginnt mit der E-Mail-Adresse; gebundene Mitglieder werden zum Provider geleitet. Der Super-Admin wird nie gezwungen.",
   "overview.expiring": "Zertifikate, die in 30 Tagen ablaufen",
-  "targets.tls": "mTLS zu den Targets (Target-Zertifikate aus der Tenant-CA)",
   "nav.hosting": "Hosting",
   "nav.applications": "Anwendungen",
   "nav.registry": "Registry",
@@ -1491,16 +1350,6 @@ export const de: Messages = {
   "apps.dangerZone": "Anwendung löschen",
   "apps.deleteHint":
     "Entfernt die Anwendung, ihre Deployments, Secrets und Routen. Volumes auf dem Runner bleiben, bis sie dort entfernt werden.",
-  "routes.managed": "Aus Anwendungen",
-  "routes.managedHint":
-    "Routen, die das Gateway für gehostete Anwendungen bereitstellt. Sie folgen der opngw.yaml und den Deployments der Anwendung; dort werden sie geändert.",
-  "routes.access": "Zugriff",
-  "routes.targets": "Bereite Container",
-  "routes.accessKind.public": "Öffentlich",
-  "routes.accessKind.api_key": "API-Schlüssel",
-  "routes.accessKind.oauth": "OAuth",
-  "routes.accessKind.mtls": "mTLS",
-  "routes.accessKind.zero_trust": "Zero Trust",
   "apps.title": "Anwendungen",
   "apps.hint":
     "Anwendungen, die opngw aus einem Repository baut und betreibt, beschrieben durch eine opngw.yaml. Bauen und Ausrollen folgen in späteren Versionen.",
@@ -1520,6 +1369,18 @@ export const de: Messages = {
   "apps.importHint":
     "Das Manifest wird vollständig geprüft; jedes Problem wird mit Zeile und Spalte gemeldet.",
   "apps.manifest": "Manifest (opngw.yaml)",
+  "apps.bindings": "Bindings",
+  "apps.resourceKind": "Ressource",
+  "apps.provider": "Bereitgestellt von",
+  "apps.usedBy": "Genutzt von",
+  "apps.unused": "Noch nicht genutzt",
+  "apps.providerOpngw": "opngw",
+  "apps.providerExternal": "Extern",
+  "apps.resource.bucket": "Bucket",
+  "apps.resource.sqlite": "SQLite",
+  "apps.resource.postgres": "PostgreSQL",
+  "apps.resource.mysql": "MySQL",
+  "apps.resource.oidc": "Anmeldung (OIDC)",
   "apps.components": "Komponenten",
   "apps.environments": "Umgebungen",
   "apps.routes": "Routen",

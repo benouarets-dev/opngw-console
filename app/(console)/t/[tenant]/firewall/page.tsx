@@ -20,7 +20,6 @@ import {
 } from "@/components/settings-list"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { GatewayHistory } from "@/components/gateway-history"
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TabOnly, UrlTabs } from "@/components/url-tabs"
 import { load } from "@/lib/control"
@@ -55,9 +54,8 @@ export default async function FirewallPage({
     await Promise.all([params, searchParams])
   // The sidebar links to a tab with ?tab=.
   const tab =
-    (["rules", "lists", "managed", "history"] as const).find(
-      (t) => t === requested
-    ) ?? "rules"
+    (["rules", "lists", "managed"] as const).find((t) => t === requested) ??
+    "rules"
   const { entry } = await getTenant(tenant)
   const t = await getT()
   const [rules, lists, waf] = await Promise.all([
@@ -210,7 +208,6 @@ export default async function FirewallPage({
           <TabsTrigger value="rules">{t("firewall.tabRules")}</TabsTrigger>
           <TabsTrigger value="lists">{t("firewall.tabLists")}</TabsTrigger>
           <TabsTrigger value="managed">{t("waf.tab")}</TabsTrigger>
-          <TabsTrigger value="history">{t("firewall.tabHistory")}</TabsTrigger>
         </TabsList>
         <TabsContent value="rules" className="pt-4">
           <SettingsSection
@@ -491,12 +488,6 @@ export default async function FirewallPage({
               </CollapsibleSection>
             </div>
           </ActionForm>
-        </TabsContent>
-        <TabsContent value="history" className="pt-4">
-          <GatewayHistory
-            tenant={tenant}
-            page={tab === "history" ? page : undefined}
-          />
         </TabsContent>
       </UrlTabs>
     </>

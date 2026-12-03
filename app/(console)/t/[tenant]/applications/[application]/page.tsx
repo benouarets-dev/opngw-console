@@ -5,6 +5,7 @@ import {
   ScrollTextIcon,
   Trash2Icon,
 } from "lucide-react"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/action-form"
@@ -38,6 +39,7 @@ import type {
   Application,
   ApplicationDeployment,
   ApplicationInputs,
+  ApplicationResource,
   ApplicationSecret,
   ApplicationSource,
   DeploymentStatus,
@@ -402,18 +404,77 @@ export default async function ApplicationPage({
                 t("apps.kind"),
                 t("apps.port"),
                 t("apps.routes"),
+                t("apps.bindings"),
               ]}
               empty={t("apps.empty")}
-              rows={app.components.map((component) => [
-                <code key="n" className="text-xs">
-                  {component.name}
-                </code>,
-                t(`apps.kind.${component.kind}`),
-                component.port ?? "–",
-                component.routes.join(", ") || "–",
-              ])}
+              rows={app.components
+                .filter((component) => !component.postgres)
+                .map((component) => [
+                  <code key="n" className="text-xs">
+                    {component.name}
+                  </code>,
+                  t(`apps.kind.${component.kind}`),
+                  component.port ?? "–",
+                  component.routes.join(", ") || "–",
+                  component.bindings.length > 0 ? (
+                    <span key="b" className="flex flex-wrap gap-1">
+                      {component.bindings.map((name) => (
+                        <Badge key={name} variant="outline">
+                          {name}
+                        </Badge>
+                      ))}
+                    </span>
+                  ) : (
+                    "–"
+                  ),
+                ])}
             />
           </Panel>
+          {app.resources.length > 0 && (
+            <Panel title={t("apps.bindings")}>
+              <DataTable
+                bare
+                columns={[
+                  t("common.name"),
+                  t("apps.resourceKind"),
+                  t("apps.provider"),
+                  t("apps.usedBy"),
+                ]}
+                empty="–"
+                rows={app.resources.map((resource) => [
+                  <Link
+                    key="n"
+                    href={resourceHref(`/t/${tenant}`, resource)}
+                    className="font-mono text-xs hover:underline"
+                  >
+                    {resource.name}
+                  </Link>,
+                  <span key="k" className="flex items-center gap-2">
+                    {t(`apps.resource.${resource.kind}`)}
+                    {resource.version && (
+                      <Badge variant="secondary">{resource.version}</Badge>
+                    )}
+                  </span>,
+                  resource.provider === "external"
+                    ? t("apps.providerExternal")
+                    : t("apps.providerOpngw"),
+                  resource.used_by.length > 0 ? (
+                    <span key="u" className="flex flex-wrap gap-1">
+                      {resource.used_by.map((name) => (
+                        <Badge key={name} variant="outline">
+                          {name}
+                        </Badge>
+                      ))}
+                    </span>
+                  ) : (
+                    <span key="u" className="text-muted-foreground">
+                      {t("apps.unused")}
+                    </span>
+                  ),
+                ])}
+              />
+            </Panel>
+          )}
           {latest?.containers && latest.containers.length > 0 && (
             <Panel title={t("apps.containers")}>
               <DataTable
@@ -1024,4 +1085,16 @@ export default async function ApplicationPage({
       </TabsContent>
     </UrlTabs>
   )
+}
+
+/** Where a binding's resource is managed in the console. */
+function resourceHref(base: string, resource: ApplicationResource): string {
+  switch (resource.kind) {
+    case "bucket":
+      return `${base}/storage`
+    case "oidc":
+      return `${base}/directories`
+    default:
+      return `${base}/databases`
+  }
 }
