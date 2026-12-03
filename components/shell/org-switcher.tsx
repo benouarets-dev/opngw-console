@@ -3,7 +3,6 @@
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
 import Link from "next/link"
 
-import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,11 +51,6 @@ export function OrgSwitcher({ me, current }: { me: Me; current?: string }) {
             <span className="truncate font-medium">
               {active?.organization.name ?? "opngw"}
             </span>
-            {active?.role && (
-              <Badge variant="secondary" className="capitalize">
-                {active.role}
-              </Badge>
-            )}
             <ChevronsUpDownIcon className="ml-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-64" align="start">

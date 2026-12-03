@@ -49,10 +49,6 @@ export function ScopeSwitcher({ me, current }: { me: Me; current?: string }) {
       >
         {active ? (
           <>
-            <span className="hidden text-muted-foreground sm:inline">
-              {active.org.name}
-            </span>
-            <span className="hidden text-muted-foreground/50 sm:inline">/</span>
             <span className="max-w-48 truncate">{active.tenant.name}</span>
           </>
         ) : (
