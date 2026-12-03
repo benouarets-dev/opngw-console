@@ -1,0 +1,177 @@
+import "server-only"
+
+import { percentileMs } from "@/lib/analytics"
+import { ApiError, control } from "@/lib/control"
+import { now } from "@/lib/logs"
+import type {
+  Application,
+  ManagedRoute,
+  Member,
+  TenantRole,
+  TrafficEntry,
+} from "@/lib/types"
+
+// Data of an application's overview beyond the application itself: the routes the gateways serve
+// for it, request metrics derived from the traffic log of those routes, and who deployed.
+
+const DAY = 86_400_000
+/** The traffic API's page limit (ADR-0036). */
+const LIMIT = 500
+/** Routes read for the metrics; more are left out (one request each). */
+const MAX_ROUTES = 8
+/** Points of a sparkline over the window. */
+const POINTS = 24
+
+/** The gateway's key of a route (`host/prefix`, `*` without a host), as in the traffic log. */
+export const routeKey = (r: Pick<ManagedRoute, "host" | "prefix">) =>
+  `${r.host ?? "*"}${r.prefix}`
+
+export interface AppMetrics {
+  /** Start of the window the numbers cover (Unix ms). */
+  from: number
+  to: number
+  /** The traffic log returned its limit: the window is shorter than 24 hours. */
+  sampled: boolean
+  requests: number
+  /** Answers with a 5xx status. */
+  errors: number
+  p95: number | null
+  /** Oldest first, `POINTS` equal buckets of the window. */
+  series: {
+    at: number
+    requests: number
+    errors: number
+    p95: number | null
+  }[]
+  /** Routes left out of the numbers (more than `MAX_ROUTES`). */
+  skipped: number
+}
+
+export interface AppOverview {
+  /** Routes of this application the gateways serve now, per environment. */
+  routes: ManagedRoute[]
+  /** Null when there is nothing to measure or the traffic log could not be read. */
+  metrics: AppMetrics | null
+  /** Why `metrics` is null. */
+  metricsMissing: "no_routes" | "unavailable" | null
+  /** Display names of the tenant's members by user id (who deployed). */
+  people: Record<string, string>
+}
+
+/** Rethrows a lost session (the page redirects to sign-in); anything else becomes `null`. */
+function optional<T>(promise: Promise<T>): Promise<T | null> {
+  return promise.catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 401) throw error
+    return null
+  })
+}
+
+/** Request numbers of a set of traffic entries over `[from, to)`. */
+function summarize(
+  entries: TrafficEntry[],
+  from: number,
+  to: number
+): Omit<AppMetrics, "sampled" | "skipped"> {
+  const size = (to - from) / POINTS
+  const buckets = Array.from({ length: POINTS }, (_, i) => ({
+    at: from + i * size,
+    durations: [] as number[],
+    errors: 0,
+  }))
+  for (const entry of entries) {
+    const index = Math.min(
+      POINTS - 1,
+      Math.floor((Date.parse(entry.at) - from) / size)
+    )
+    const bucket = buckets[index]
+    if (!bucket) continue
+    bucket.durations.push(entry.duration_us)
+    if (entry.status >= 500) bucket.errors += 1
+  }
+  return {
+    from,
+    to,
+    requests: entries.length,
+    errors: entries.filter((e) => e.status >= 500).length,
+    p95: percentileMs(
+      entries.map((e) => e.duration_us),
+      95
+    ),
+    series: buckets.map((b) => ({
+      at: b.at,
+      requests: b.durations.length,
+      errors: b.errors,
+      p95: percentileMs(b.durations, 95),
+    })),
+  }
+}
+
+/**
+ * Requests, server errors and p95 latency of the application's routes over the last 24 hours,
+ * from the tenant's traffic log filtered by route. The log answers at most `LIMIT` entries per
+ * request; when a route reaches it, the window is cut to what every route still covers, so the
+ * numbers never mix a full day of one route with a few hours of another.
+ */
+async function metrics(
+  tenant: string,
+  keys: string[]
+): Promise<AppMetrics | null> {
+  const to = now()
+  const read = keys.slice(0, MAX_ROUTES)
+  const pages = await Promise.all(
+    read.map((key) =>
+      optional(
+        control<TrafficEntry[]>(
+          `/tenants/${tenant}/traffic?${new URLSearchParams({
+            route: key,
+            limit: String(LIMIT),
+          })}`
+        )
+      )
+    )
+  )
+  if (pages.some((p) => p === null)) return null
+  let from = to - DAY
+  const entries: TrafficEntry[] = []
+  pages.forEach((page, i) => {
+    const rows = page ?? []
+    // The filter is a prefix: keep only this route's own entries.
+    entries.push(...rows.filter((e) => e.route === read[i]))
+    const oldest = rows.at(-1)
+    if (rows.length >= LIMIT && oldest) {
+      from = Math.max(from, Date.parse(oldest.at))
+    }
+  })
+  const kept = entries.filter((e) => {
+    const at = Date.parse(e.at)
+    return at >= from && at <= to
+  })
+  return {
+    ...summarize(kept, from, to),
+    sampled: from > to - DAY,
+    skipped: keys.length - read.length,
+  }
+}
+
+/** Loads what the overview shows beyond the application and its deployments. */
+export async function loadOverview(
+  tenant: string,
+  app: Application
+): Promise<AppOverview> {
+  const [allRoutes, members] = await Promise.all([
+    optional(control<ManagedRoute[]>(`/tenants/${tenant}/managed-routes`)),
+    optional(control<Member<TenantRole>[]>(`/tenants/${tenant}/members`)),
+  ])
+  const routes = (allRoutes ?? []).filter((r) => r.application_id === app.id)
+  const keys = [...new Set(routes.map(routeKey))]
+  const measured = keys.length > 0 ? await metrics(tenant, keys) : null
+  return {
+    routes,
+    metrics: measured,
+    metricsMissing:
+      keys.length === 0 ? "no_routes" : measured ? null : "unavailable",
+    people: Object.fromEntries(
+      (members ?? []).map((m) => [m.user.id, m.user.display_name])
+    ),
+  }
+}

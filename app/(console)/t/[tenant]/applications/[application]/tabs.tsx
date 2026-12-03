@@ -1,46 +1,50 @@
 import {
-  BoxIcon,
-  ContainerIcon,
-  DatabaseIcon,
-  ExternalLinkIcon,
+  ArrowUpRightIcon,
+  GlobeIcon,
   GitBranchIcon,
-  HardDriveIcon,
   KeyRoundIcon,
-  type LucideIcon,
   RocketIcon,
   RotateCcwIcon,
-  ScrollTextIcon,
-  ShieldCheckIcon,
   TerminalIcon,
   Trash2Icon,
   TriangleAlertIcon,
   VariableIcon,
 } from "lucide-react"
+import Link from "next/link"
 
-import { DeploymentBadge } from "@/components/apps/deployment-status"
+import {
+  AppDiagram,
+  appDomains,
+  shortImage,
+} from "@/components/apps/app-diagram"
+import {
+  DeploymentBadge,
+  DeploymentDot,
+} from "@/components/apps/deployment-status"
+import { MetricCell } from "@/components/charts/metric-cell"
+import { MetricStrip } from "@/components/charts/metric-strip"
+import { CopyButton } from "@/components/page/copy-button"
 import { ActionForm } from "@/components/page/action-form"
 import { Code } from "@/components/page/code"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { DangerZone } from "@/components/page/danger-zone"
 import { DataTable } from "@/components/page/data-table"
-import { DetailList } from "@/components/page/detail-list"
 import { EmptyState } from "@/components/page/empty-state"
 import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
-import { DetailLayout, TocLayout } from "@/components/page/layouts"
-import { NextSteps } from "@/components/page/link-list"
+import { TocLayout } from "@/components/page/layouts"
 import { NameCell } from "@/components/page/name-cell"
 import { Pager } from "@/components/page/pager"
 import { SectionCard } from "@/components/page/section-card"
 import { StatusBadge } from "@/components/page/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import type { AppOverview } from "@/lib/app-overview"
 import type { Translate } from "@/lib/i18n"
 import type {
   Application,
   ApplicationDeployment,
   ApplicationInputs,
-  ApplicationResource,
   ApplicationSecret,
   ApplicationSource,
   DeploymentStatus,
@@ -75,6 +79,13 @@ export interface Context {
   writable: boolean
   deployable: boolean
   dateTime: Intl.DateTimeFormat
+  /** Routes, metrics and deployers; only loaded for the overview. */
+  overview: AppOverview | null
+  /** "3 hours ago" for an ISO time. */
+  ago: (iso: string) => string
+  /** "1.5 min" for milliseconds. */
+  duration: (ms: number) => string
+  locale: string
   /** Status to show: replaced live deployments are "superseded". */
   shown: (d: ApplicationDeployment) => DeploymentStatus
   logs: {
@@ -84,37 +95,6 @@ export interface Context {
       lines: { replica: number; stream: string; time: string; text: string }[]
       error?: string
     } | null
-  }
-}
-
-/** Image reference without the registry path, digest shortened. */
-function shortImage(image: string) {
-  const [name, digest] = image.split("@sha256:")
-  const base = name.split("/").pop() ?? name
-  return digest ? `${base}@${digest.slice(0, 12)}` : base
-}
-
-/** Where a binding's resource is managed in the console. */
-function resourceHref(base: string, resource: ApplicationResource): string {
-  switch (resource.kind) {
-    case "bucket":
-      return `${base}/storage`
-    case "oidc":
-      return `${base}/directories`
-    default:
-      return `${base}/databases`
-  }
-}
-
-/** The icon of a binding's resource, as on its list page. */
-function resourceIcon(resource: ApplicationResource): LucideIcon {
-  switch (resource.kind) {
-    case "bucket":
-      return HardDriveIcon
-    case "oidc":
-      return ShieldCheckIcon
-    default:
-      return DatabaseIcon
   }
 }
 
@@ -193,306 +173,372 @@ function MissingInputs({ ctx }: { ctx: Context }) {
 }
 
 export function OverviewTab({ ctx }: { ctx: Context }) {
-  const { t, app, tenant, latest, source, history, dateTime } = ctx
+  const { t, app, tenant, latest, source, history } = ctx
   const base = `/t/${tenant}`
-  // Public addresses from the routes (wildcard hosts are not linkable).
-  const domains = [
-    ...new Set(
-      app.components.flatMap((c) =>
-        c.routes
-          .filter((r) => !r.startsWith("*."))
-          .map((r) => r.replace(/\/$/, ""))
-      )
-    ),
-  ]
+  const routes = ctx.overview?.routes ?? []
+  const domains = appDomains(app, routes)
+  const primary = domains.find((d) => !d.startsWith("*"))
+  const people = ctx.overview?.people ?? {}
+  const repository = source?.repository.replace(/^https:\/\/github\.com\//, "")
   return (
     <>
       <MissingInputs ctx={ctx} />
-      <DetailLayout
-        rail={
-          <>
-            <DetailList
-              title={t("apps.configuration")}
-              rows
-              items={[
-                {
-                  label: t("apps.status"),
-                  value: (
-                    <DeploymentBadge
-                      status={latest?.status ?? null}
-                      label={
-                        latest
-                          ? t(`apps.status.${latest.status}`)
-                          : t("apps.notDeployed")
-                      }
-                    />
-                  ),
-                },
-                {
-                  label: t("apps.environments"),
-                  value: app.environments.join(", ") || "–",
-                },
-                {
-                  label: t("apps.repository"),
-                  value: source ? (
-                    <span className="font-mono text-xs">
-                      {`${source.repository.replace(/^https:\/\/github\.com\//, "")}@${source.branch}`}
-                    </span>
-                  ) : (
-                    t("apps.manifestOnly")
-                  ),
-                },
-                ...(source
-                  ? [
-                      {
-                        label: t("apps.autoDeployShort"),
-                        value: (
-                          <StatusBadge
-                            tone={source.auto_deploy ? "success" : "neutral"}
-                          >
-                            {source.auto_deploy
-                              ? t("common.on")
-                              : t("common.off")}
-                          </StatusBadge>
-                        ),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-            <SectionCard title={t("apps.domains")} flush>
-              {domains.length === 0 ? (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-xs md:flex-row md:items-center md:gap-4">
+          <span className="flex min-w-0 items-center gap-2">
+            <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
+            {primary ? (
+              <a
+                href={`https://${primary}`}
+                target="_blank"
+                rel="noreferrer"
+                className="truncate font-medium hover:underline"
+              >
+                {primary}
+              </a>
+            ) : (
+              <Muted>{t("apps.noDomains")}</Muted>
+            )}
+          </span>
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
+            {latest ? (
+              <>
+                <DeploymentDot
+                  status={latest.status}
+                  label={t(`apps.status.${latest.status}`)}
+                />
+                <span className="truncate">
+                  {latest.message ??
+                    t("appOverview.deployedTo", {
+                      environment: latest.environment,
+                      status: t(`apps.status.${latest.status}`),
+                    })}
+                </span>
+              </>
+            ) : (
+              t("apps.notDeployed")
+            )}
+          </span>
+          <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
+            {source && repository && (
+              <Badge variant="outline" className="gap-1 font-normal">
+                <GitBranchIcon />
+                {source.repository.startsWith("https://") ? (
+                  <a
+                    href={source.repository}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:underline"
+                  >
+                    {repository}
+                  </a>
+                ) : (
+                  repository
+                )}
+                <span className="text-muted-foreground">@{source.branch}</span>
+              </Badge>
+            )}
+            {latest?.created_by && people[latest.created_by] && (
+              <span>
+                {t("appOverview.by", { person: people[latest.created_by] })}
+              </span>
+            )}
+            {latest && <span>{ctx.ago(latest.created_at)}</span>}
+          </span>
+        </div>
+
+        <AppDiagram
+          t={t}
+          base={base}
+          app={app}
+          latest={latest}
+          routes={routes}
+          manifestHref="?tab=settings#manifest"
+        />
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            <AppMetrics ctx={ctx} />
+            <SectionCard
+              title={t("apps.recentDeployments")}
+              href="?tab=deployments"
+              hrefLabel={t("apps.tab.deployments")}
+              flush
+            >
+              {history.deployments.length === 0 ? (
                 <p className="px-4 pb-4 text-muted-foreground">
-                  {t("apps.noDomains")}
+                  {t("apps.noDeployments")}
                 </p>
               ) : (
                 <ul className="divide-y">
-                  {domains.map((domain) => (
-                    <li key={domain}>
-                      <a
-                        href={`https://${domain}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs transition-colors hover:bg-muted/50"
+                  {history.deployments.slice(0, 5).map((d) => {
+                    const status = ctx.shown(d)
+                    const done =
+                      d.status === "succeeded" || d.status === "failed"
+                    const person = d.created_by
+                      ? people[d.created_by]
+                      : undefined
+                    return (
+                      <li
+                        key={d.id}
+                        className="flex flex-col gap-2 px-4 py-3 text-sm md:flex-row md:items-center md:gap-4"
                       >
-                        <span className="min-w-0 flex-1 truncate">
-                          {domain}
+                        <span className="flex shrink-0 items-center gap-1">
+                          <code className="font-mono text-xs">
+                            {d.id.slice(0, 8)}
+                          </code>
+                          <CopyButton value={d.id} label={t("apps.copyId")} />
                         </span>
-                        <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                      </a>
-                    </li>
-                  ))}
+                        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                          {d.message ??
+                            t("appOverview.deployedTo", {
+                              environment: d.environment,
+                              status: t(`apps.status.${status}`),
+                            })}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5">
+                            <DeploymentDot
+                              status={status}
+                              label={t(`apps.status.${status}`)}
+                            />
+                            {t(`apps.status.${status}`)}
+                            {done && (
+                              <Muted>
+                                {ctx.duration(
+                                  Date.parse(d.updated_at) -
+                                    Date.parse(d.created_at)
+                                )}
+                              </Muted>
+                            )}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="font-normal"
+                            render={<Link href="?tab=deployments" />}
+                          >
+                            {t("apps.builds")}
+                            <ArrowUpRightIcon />
+                          </Badge>
+                          <Badge variant="secondary" className="font-normal">
+                            {d.environment}
+                          </Badge>
+                          <Muted>
+                            {person
+                              ? `${t("appOverview.by", { person })} · `
+                              : ""}
+                            {ctx.ago(d.created_at)}
+                          </Muted>
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </SectionCard>
-            <NextSteps
-              title={t("overview.nextSteps")}
-              steps={[
-                ...(source
-                  ? []
-                  : [
-                      {
-                        href: "?tab=settings#repository",
-                        icon: GitBranchIcon,
-                        title: t("apps.next.connect"),
-                        description: t("apps.next.connectHint"),
-                      },
-                    ]),
-                {
-                  href: "?tab=environment",
-                  icon: KeyRoundIcon,
-                  title: t("apps.next.environment"),
-                  description: t("apps.next.environmentHint"),
-                },
-                {
-                  href: "?tab=logs",
-                  icon: ScrollTextIcon,
-                  title: t("apps.next.logs"),
-                  description: t("apps.next.logsHint"),
-                },
-              ]}
-            />
-          </>
-        }
-      >
-        {latest && (
-          <SectionCard
-            title={t("apps.latestDeployment")}
-            description={`${latest.environment} · ${dateTime.format(new Date(latest.created_at))}`}
-            action={
-              <DeploymentBadge
-                status={latest.status}
-                label={t(`apps.status.${latest.status}`)}
-              />
-            }
-          >
-            {latest.message && (
-              <p className="text-sm text-destructive">{latest.message}</p>
-            )}
-          </SectionCard>
-        )}
-        <SectionCard title={t("apps.components")} flush>
-          <DataTable
-            bare
-            id="app-components"
-            columns={[
-              { id: "name", header: t("common.name"), sortable: true },
-              { id: "kind", header: t("apps.kind") },
-              { id: "port", header: t("apps.port"), align: "right" },
-              { id: "routes", header: t("apps.routes") },
-              { id: "bindings", header: t("apps.bindings") },
-            ]}
-            empty={t("apps.empty")}
-            emptyIcon={BoxIcon}
-            rows={app.components
-              .filter((component) => !component.postgres)
-              .map((component) => ({
-                id: component.name,
-                sortValues: { name: component.name },
-                cells: {
-                  name: <NameCell icon={BoxIcon}>{component.name}</NameCell>,
-                  kind: t(`apps.kind.${component.kind}`),
-                  port: component.port ?? "–",
-                  routes:
-                    component.routes.length > 0 ? (
-                      <code className="font-mono text-xs text-muted-foreground">
-                        {component.routes.join(", ")}
-                      </code>
-                    ) : (
-                      <Muted>–</Muted>
-                    ),
-                  bindings: <Names names={component.bindings} />,
-                },
-              }))}
-          />
-        </SectionCard>
-        {app.resources.length > 0 && (
-          <SectionCard title={t("apps.bindings")} flush>
-            <DataTable
-              bare
-              id="app-resources"
-              columns={[
-                { id: "name", header: t("common.name"), sortable: true },
-                { id: "kind", header: t("apps.resourceKind") },
-                { id: "provider", header: t("apps.provider") },
-                { id: "usedBy", header: t("apps.usedBy") },
-              ]}
-              empty="–"
-              emptyIcon={DatabaseIcon}
-              rows={app.resources.map((resource) => ({
-                id: resource.name,
-                sortValues: { name: resource.name },
-                cells: {
-                  name: (
-                    <NameCell
-                      icon={resourceIcon(resource)}
-                      href={resourceHref(base, resource)}
-                    >
-                      {resource.name}
-                    </NameCell>
-                  ),
-                  kind: (
-                    <span className="flex items-center gap-2">
-                      {t(`apps.resource.${resource.kind}`)}
-                      {resource.version && (
-                        <Badge variant="secondary">{resource.version}</Badge>
-                      )}
-                    </span>
-                  ),
-                  provider:
-                    resource.provider === "external"
-                      ? t("apps.providerExternal")
-                      : t("apps.providerOpngw"),
-                  usedBy:
-                    resource.used_by.length > 0 ? (
-                      <Names names={resource.used_by} />
-                    ) : (
-                      <Muted>{t("apps.unused")}</Muted>
-                    ),
-                },
-              }))}
-            />
-          </SectionCard>
-        )}
-        {latest?.containers && latest.containers.length > 0 && (
-          <SectionCard
-            title={t("apps.containers")}
-            description={t("apps.containersHint")}
-            flush
-          >
-            <DataTable
-              bare
-              id="app-containers"
-              columns={[
-                { id: "component", header: t("apps.component") },
-                { id: "replica", header: t("apps.replica"), align: "right" },
-                { id: "state", header: t("apps.state") },
-                { id: "version", header: t("apps.version") },
-                { id: "detail", header: t("apps.detail") },
-              ]}
-              empty="–"
-              emptyIcon={ContainerIcon}
-              rows={latest.containers.map((c) => ({
-                id: `${c.component}-${c.replica}-${c.current}`,
-                cells: {
-                  component: (
-                    <NameCell icon={ContainerIcon}>{c.component}</NameCell>
-                  ),
-                  replica: c.replica,
-                  state: c.state,
-                  version: c.current
-                    ? t("apps.versionNew")
-                    : t("apps.versionOld"),
-                  detail:
-                    c.exit_code !== null ? (
-                      t("apps.exitCode", { code: String(c.exit_code) })
-                    ) : (
-                      <Muted>{c.message ?? "–"}</Muted>
-                    ),
-                },
-              }))}
-            />
-          </SectionCard>
-        )}
-        <SectionCard
-          title={t("apps.recentDeployments")}
-          href="?tab=deployments"
-          hrefLabel={t("apps.tab.deployments")}
-          flush
-        >
-          <DataTable
-            bare
-            id="app-recent-deployments"
-            columns={[
-              { id: "environment", header: t("apps.environment") },
-              { id: "status", header: t("apps.status") },
-              { id: "deployedAt", header: t("apps.deployedAt") },
-            ]}
-            empty={t("apps.noDeployments")}
-            emptyIcon={RocketIcon}
-            rows={history.deployments.slice(0, 5).map((d) => ({
-              id: d.id,
-              cells: {
-                environment: (
-                  <NameCell icon={RocketIcon}>{d.environment}</NameCell>
-                ),
-                status: (
-                  <DeploymentBadge
-                    status={ctx.shown(d)}
-                    label={t(`apps.status.${ctx.shown(d)}`)}
-                  />
-                ),
-                deployedAt: (
-                  <span className="whitespace-nowrap text-muted-foreground">
-                    {dateTime.format(new Date(d.created_at))}
-                  </span>
-                ),
-              },
-            }))}
-          />
-        </SectionCard>
-      </DetailLayout>
+          </div>
+          <DomainsAndRoutes ctx={ctx} />
+        </div>
+      </div>
     </>
+  )
+}
+
+/** Requests, server errors and p95 latency of the application's routes (traffic log). */
+function AppMetrics({ ctx }: { ctx: Context }) {
+  const { t, tenant, locale } = ctx
+  const metrics = ctx.overview?.metrics ?? null
+  const missing = ctx.overview?.metricsMissing ?? "unavailable"
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+  const link = <Link href={`/t/${tenant}/traffic`} />
+  if (!metrics) {
+    return (
+      <MetricStrip
+        title={t("appOverview.metrics")}
+        period={t("appOverview.last24h")}
+        link={link}
+        hrefLabel={t("appOverview.openTraffic")}
+      >
+        <p className="p-4 text-sm text-muted-foreground">
+          {missing === "no_routes"
+            ? t("appOverview.metricsNoRoutes")
+            : t("appOverview.metricsUnavailable")}
+        </p>
+      </MetricStrip>
+    )
+  }
+  const ms = (v: number | null) => (v === null ? "–" : `${number.format(v)} ms`)
+  const label = (at: number) => time.format(new Date(at))
+  // Without any request there is nothing to draw, not a series of zeros.
+  const none = metrics.requests === 0
+  const rate =
+    metrics.requests > 0 ? (metrics.errors / metrics.requests) * 100 : 0
+  return (
+    <MetricStrip
+      title={t("appOverview.metrics")}
+      period={
+        metrics.sampled
+          ? t("appOverview.since", { time: label(metrics.from) })
+          : t("appOverview.last24h")
+      }
+      link={link}
+      hrefLabel={t("appOverview.openTraffic")}
+      footer={[
+        metrics.sampled
+          ? t("appOverview.sampled", {
+              count: number.format(metrics.requests),
+            })
+          : t("appOverview.metricsSource"),
+        metrics.skipped > 0
+          ? t("appOverview.skipped", { count: String(metrics.skipped) })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <MetricCell
+        label={t("appOverview.requests")}
+        value={number.format(metrics.requests)}
+        noDataLabel={t("appOverview.noData")}
+        points={metrics.series.map((p) => ({
+          label: label(p.at),
+          value: none ? null : p.requests,
+          display: number.format(p.requests),
+        }))}
+      />
+      <MetricCell
+        label={t("appOverview.serverErrors")}
+        value={number.format(metrics.errors)}
+        hint={
+          metrics.requests > 0
+            ? t("appOverview.errorRate", { rate: number.format(rate) })
+            : undefined
+        }
+        tone={metrics.errors > 0 ? "danger" : "default"}
+        noDataLabel={t("appOverview.noData")}
+        points={metrics.series.map((p) => ({
+          label: label(p.at),
+          value: none ? null : p.errors,
+          display: number.format(p.errors),
+        }))}
+      />
+      <MetricCell
+        label={t("appOverview.p95")}
+        value={ms(metrics.p95)}
+        noDataLabel={t("appOverview.noData")}
+        points={metrics.series.map((p) => ({
+          label: label(p.at),
+          value: p.p95,
+          display: ms(p.p95),
+        }))}
+      />
+    </MetricStrip>
+  )
+}
+
+const ACCESS = ["public", "api_key", "oauth", "mtls", "zero_trust"] as const
+
+/** The hosts the gateways serve for the application, with their paths and access. */
+function DomainsAndRoutes({ ctx }: { ctx: Context }) {
+  const { t, app } = ctx
+  const routes = ctx.overview?.routes ?? []
+  const hosts = [...new Set(routes.map((r) => r.host ?? "*"))]
+  const declared = app.components.flatMap((c) =>
+    c.routes.map((r) => ({ component: c.name, route: r }))
+  )
+  return (
+    <SectionCard
+      title={t("appOverview.domainsAndRoutes")}
+      description={
+        routes.length === 0 && declared.length > 0
+          ? t("appOverview.notLive")
+          : undefined
+      }
+      flush
+    >
+      {routes.length === 0 ? (
+        declared.length === 0 ? (
+          <p className="px-4 pb-4 text-muted-foreground">
+            {t("appOverview.noRoutes")}
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {declared.map((d) => (
+              <li
+                key={`${d.component}|${d.route}`}
+                className="flex items-center gap-2 px-4 py-2.5"
+              >
+                <code className="min-w-0 flex-1 truncate font-mono text-xs">
+                  {d.route}
+                </code>
+                <Badge variant="outline" className="font-normal">
+                  {d.component}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : (
+        <ul className="divide-y">
+          {hosts.map((host) => {
+            const own = routes.filter((r) => (r.host ?? "*") === host)
+            const serving = own.some((r) => r.targets > 0)
+            return (
+              <li key={host} className="flex flex-col gap-2 px-4 py-3">
+                <span className="flex items-center gap-2">
+                  <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
+                  {host === "*" ? (
+                    <span className="min-w-0 flex-1 truncate font-mono text-xs">
+                      {t("appOverview.anyHost")}
+                    </span>
+                  ) : (
+                    <a
+                      href={`https://${host}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="min-w-0 flex-1 truncate font-mono text-xs hover:underline"
+                    >
+                      {host}
+                    </a>
+                  )}
+                  <StatusBadge tone={serving ? "success" : "warning"}>
+                    {serving
+                      ? t("appOverview.serving")
+                      : t("appOverview.noTargets")}
+                  </StatusBadge>
+                </span>
+                <ul className="flex flex-col gap-1.5 pl-6">
+                  {own.map((r) => (
+                    <li
+                      key={`${r.environment}|${r.prefix}`}
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      <code className="font-mono text-xs">{r.prefix}</code>
+                      <Badge variant="secondary" className="font-normal">
+                        {r.environment}
+                      </Badge>
+                      {ACCESS.filter((a) => r.access.includes(a)).map((a) => (
+                        <Badge
+                          key={a}
+                          variant="outline"
+                          className="font-normal"
+                        >
+                          {t(`appOverview.access.${a}`)}
+                        </Badge>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </SectionCard>
   )
 }
 

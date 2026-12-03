@@ -7,8 +7,10 @@ import { CopyButton } from "@/components/page/copy-button"
 import { NewButton } from "@/components/page/new-button"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
+import { loadOverview } from "@/lib/app-overview"
 import { ApiError, control } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { now } from "@/lib/logs"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canDeploy, canWrite, getTenant } from "@/lib/session"
 import type {
@@ -143,6 +145,10 @@ export default async function ApplicationPage({
     : query.logs
       ? "logs"
       : "overview"
+  // Routes, request metrics and deployers only for the overview (the traffic log can be slow).
+  const overview = tab === "overview" ? await loadOverview(tenant, app) : null
+  const at = now()
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
     t,
     tenant,
@@ -160,6 +166,35 @@ export default async function ApplicationPage({
       dateStyle: "medium",
       timeStyle: "short",
     }),
+    overview,
+    ago: (iso) => {
+      const seconds = Math.round((Date.parse(iso) - at) / 1000)
+      const units: [Intl.RelativeTimeFormatUnit, number][] = [
+        ["day", 86400],
+        ["hour", 3600],
+        ["minute", 60],
+      ]
+      for (const [unit, size] of units) {
+        if (Math.abs(seconds) >= size) {
+          return relative.format(Math.round(seconds / size), unit)
+        }
+      }
+      return relative.format(seconds, "second")
+    },
+    duration: (ms) => {
+      const seconds = Math.max(0, Math.round(ms / 1000))
+      const unit = (value: number, u: "second" | "minute" | "hour") =>
+        new Intl.NumberFormat(locale, {
+          style: "unit",
+          unit: u,
+          unitDisplay: "narrow",
+          maximumFractionDigits: 1,
+        }).format(value)
+      if (seconds < 60) return unit(seconds, "second")
+      if (seconds < 3600) return unit(seconds / 60, "minute")
+      return unit(seconds / 3600, "hour")
+    },
+    locale,
     shown: (d): DeploymentStatus =>
       d.status === "succeeded" && !live.has(d.id) ? "superseded" : d.status,
     logs: { component: logComponent, tail: query.tail, result: logs },
