@@ -19,6 +19,7 @@ export async function ResourceList({
   footer,
   empty,
   emptyIcon,
+  emptyDescription,
   emptyAction,
   ...table
 }: React.ComponentProps<typeof DataTable> & {
@@ -31,7 +32,7 @@ export async function ResourceList({
   const t = await getT()
   const emptyProps = filtered
     ? { empty: t("search.empty"), emptyIcon: SearchXIcon }
-    : { empty, emptyIcon, emptyAction }
+    : { empty, emptyIcon, emptyDescription, emptyAction }
   if (view === "list" || !cards) {
     return (
       <DataTable toolbar={toolbar} footer={footer} {...emptyProps} {...table} />
@@ -41,8 +42,16 @@ export async function ResourceList({
     <div className="flex flex-col gap-3">
       {toolbar && <div className="flex items-center gap-2">{toolbar}</div>}
       {table.rows.length === 0 ? (
-        <EmptyState title={emptyProps.empty} icon={emptyProps.emptyIcon}>
-          {emptyProps.emptyAction}
+        <EmptyState
+          title={emptyProps.empty}
+          description={
+            "emptyDescription" in emptyProps
+              ? emptyProps.emptyDescription
+              : undefined
+          }
+          icon={emptyProps.emptyIcon}
+        >
+          {"emptyAction" in emptyProps ? emptyProps.emptyAction : undefined}
         </EmptyState>
       ) : (
         <ResourceGrid>{cards}</ResourceGrid>

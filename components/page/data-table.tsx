@@ -21,6 +21,7 @@ export function DataTable({
   rows,
   empty,
   emptyIcon,
+  emptyDescription,
   emptyAction,
   toolbar,
   columnsMenu,
@@ -34,6 +35,8 @@ export function DataTable({
   rows: DataTableRow[]
   empty: React.ReactNode
   emptyIcon?: React.ComponentProps<typeof EmptyState>["icon"]
+  /** A hint under the empty state's title. */
+  emptyDescription?: React.ReactNode
   emptyAction?: React.ReactNode
   toolbar?: React.ReactNode
   /** The Columns menu; by default shown with a toolbar or with more than three columns. */
@@ -57,7 +60,11 @@ export function DataTable({
         bare ? (
           <p className="px-4 py-6 text-center text-muted-foreground">{empty}</p>
         ) : (
-          <EmptyState title={empty} icon={emptyIcon}>
+          <EmptyState
+            title={empty}
+            description={emptyDescription}
+            icon={emptyIcon}
+          >
             {emptyAction}
           </EmptyState>
         )

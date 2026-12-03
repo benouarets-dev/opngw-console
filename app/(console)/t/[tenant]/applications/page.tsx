@@ -1,19 +1,20 @@
-import { GitBranchIcon, LayersIcon, SearchXIcon } from "lucide-react"
+import { GitBranchIcon, LayersIcon } from "lucide-react"
 import Link from "next/link"
 
 import { DeploymentBadge } from "@/components/apps/deployment-status"
-import { DataTable, SearchField } from "@/components/page/data-table"
-import { EmptyState } from "@/components/page/empty-state"
-import { FilterMenu } from "@/components/page/filter-menu"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
 import { NewButton } from "@/components/page/new-button"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
-import { ResourceCard, ResourceGrid } from "@/components/page/resource-grid"
-import { type View, ViewToggle } from "@/components/page/view-toggle"
+import { ResourceCard } from "@/components/page/resource-grid"
+import { ResourceList } from "@/components/page/resource-list"
+import type { View } from "@/components/page/view-toggle"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { listUrl, oneOf } from "@/lib/list"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
 import type {
@@ -52,26 +53,18 @@ export default async function ApplicationsPage({
   const { entry } = await getTenant(tenant)
   const page = pageOf(query.page)
   const view: View = query.view === "list" ? "list" : "grid"
-  const status = STATUSES.find((s) => s === query.status)
-  const sort = query.sort === "activity" ? "activity" : "name"
-  // The URL with some parameters changed (`undefined` removes one); paging starts over.
-  const url = (change: Record<string, string | undefined>) => {
-    const next = new URLSearchParams()
-    const state = {
-      q: query.q,
-      view: query.view,
-      status,
-      sort: query.sort,
-      ...change,
-    }
-    for (const [k, v] of Object.entries(state)) if (v) next.set(k, v)
-    const s = next.toString()
-    return s ? `?${s}` : "?"
+  const status = oneOf(STATUSES, query.status)
+  const sort = oneOf(["activity"] as const, query.sort)
+  const state = {
+    q: query.q,
+    sort,
+    status,
+    view: view === "list" ? view : undefined,
   }
-  const viewHref = (v: View) => url({ view: v === "list" ? "list" : undefined })
+  const url = listUrl(state)
   // Status and activity are not filters of the API: then all applications are loaded and
   // filtered, sorted and paged here.
-  const local = !!status || sort === "activity"
+  const local = !!status || !!sort
   const search = new URLSearchParams({
     q: query.q ?? "",
     offset: local ? "0" : String((page - 1) * PAGE_SIZE),
@@ -106,10 +99,27 @@ export default async function ApplicationsPage({
           `/tenants/${tenant}/github/repositories`
         ).catch(() => [])
       : []
-  const dateTime = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  })
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+  const href = (app: Application) => `/t/${tenant}/applications/${app.id}`
+  const hostsOf = (app: Application) => [
+    ...new Set(
+      app.components.flatMap((c) => c.routes.map((r) => r.split("/")[0]))
+    ),
+  ]
+  const lastDeployment = (app: Application) =>
+    app.latest_deployment
+      ? `${app.latest_deployment.environment} · ${date.format(new Date(app.latest_deployment.created_at))}`
+      : undefined
+  const badge = (app: Application) => (
+    <DeploymentBadge
+      status={app.latest_deployment?.status ?? null}
+      label={
+        app.latest_deployment
+          ? t(`apps.status.${app.latest_deployment.status}`)
+          : t("apps.notDeployed")
+      }
+    />
+  )
   return (
     <>
       <PageHeader title={t("apps.title")} description={t("apps.hint")}>
@@ -142,208 +152,119 @@ export default async function ApplicationsPage({
           </>
         )}
       </PageHeader>
-      <div className="flex items-center gap-2">
-        <SearchField
-          placeholder={t("apps.search")}
-          value={query.q}
-          keep={{
-            view: view === "list" ? "list" : undefined,
-            status,
-            sort: query.sort,
-          }}
-        />
-        <FilterMenu
-          label={t("filter.title")}
-          active={!!status || sort !== "name"}
-          groups={[
-            {
-              label: t("filter.by"),
-              items: [
-                {
-                  label: t("filter.all"),
-                  href: url({ status: undefined }),
-                  checked: !status,
-                },
-                ...STATUSES.map((s) => ({
+      <ResourceList
+        view={view}
+        id="applications"
+        toolbar={
+          <ListToolbar
+            state={state}
+            view={view}
+            defaultView="grid"
+            placeholder={t("apps.search")}
+            filters={[
+              {
+                param: "status",
+                options: STATUSES.map((s) => ({
+                  value: s,
                   label: t(`apps.filter.${s}`),
-                  href: url({ status: s }),
-                  checked: status === s,
                 })),
-              ],
-            },
-            {
-              label: t("filter.sortBy"),
-              items: [
-                {
-                  label: t("filter.activity"),
-                  href: url({ sort: "activity" }),
-                  checked: sort === "activity",
-                },
-                {
-                  label: t("common.name"),
-                  href: url({ sort: undefined }),
-                  checked: sort === "name",
-                },
-              ],
-            },
-          ]}
-        />
-        <ViewToggle
-          view={view}
-          href={viewHref}
-          labels={{ grid: t("view.grid"), list: t("view.list") }}
-        />
-      </div>
-      {list.applications.length === 0 ? (
-        query.q ? (
-          <EmptyState icon={SearchXIcon} title={t("search.empty")} />
-        ) : (
-          <EmptyState
-            icon={LayersIcon}
-            title={t("apps.emptyTitle")}
-            description={t("apps.emptyHint")}
-          >
-            {github.installations.length === 0 && github.install_url && (
-              <Button
-                variant="outline"
-                nativeButton={false}
-                render={<Link href={`/t/${tenant}/github`} />}
-              >
-                <GitBranchIcon data-icon="inline-start" />
-                {t("apps.connectGitHub")}
-              </Button>
-            )}
-          </EmptyState>
-        )
-      ) : view === "list" ? (
-        <DataTable
-          id="applications"
-          columns={[
-            {
-              id: "name",
-              header: t("common.name"),
-              sortHref: url({ sort: undefined }),
-              sorted: sort === "name" ? "asc" : undefined,
-            },
-            { id: "state", header: t("apps.state") },
-            { id: "domains", header: t("apps.domains") },
-            { id: "components", header: t("apps.components") },
-            {
-              id: "lastDeployment",
-              header: t("apps.lastDeployment"),
-              sortHref: url({ sort: "activity" }),
-              sorted: sort === "activity" ? "desc" : undefined,
-            },
-          ]}
-          empty={t("search.empty")}
-          rows={list.applications.map((app) => {
-            const latest = app.latest_deployment
-            const hosts = [
-              ...new Set(
-                app.components.flatMap((c) =>
-                  c.routes.map((r) => r.split("/")[0])
-                )
-              ),
-            ]
-            return {
-              id: app.id,
-              cells: {
-                name: (
-                  <Link
-                    href={`/t/${tenant}/applications/${app.id}`}
-                    className="font-medium hover:underline"
-                  >
-                    {app.name}
-                  </Link>
-                ),
-                state: (
-                  <DeploymentBadge
-                    status={latest?.status ?? null}
-                    label={
-                      latest
-                        ? t(`apps.status.${latest.status}`)
-                        : t("apps.notDeployed")
-                    }
-                  />
-                ),
-                domains: (
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {hosts.join(" · ") || "–"}
-                  </span>
-                ),
-                components: app.components.map((c) => c.name).join(", ") || "–",
-                lastDeployment: latest
-                  ? `${latest.environment} · ${dateTime.format(new Date(latest.created_at))}`
-                  : "–",
               },
-            }
-          })}
-        />
-      ) : (
-        <ResourceGrid>
-          {list.applications.map((app) => {
-            const hosts = [
-              ...new Set(
-                app.components.flatMap((c) =>
-                  c.routes.map((r) => r.split("/")[0])
+            ]}
+            sorts={[
+              { label: t("common.name") },
+              { value: "activity", label: t("filter.activity") },
+            ]}
+          />
+        }
+        filtered={!!query.q || !!status}
+        columns={[
+          {
+            id: "name",
+            header: t("common.name"),
+            sortHref: url({ sort: undefined }),
+            sorted: !sort ? "asc" : undefined,
+          },
+          { id: "state", header: t("apps.state") },
+          { id: "domains", header: t("apps.domains") },
+          { id: "components", header: t("apps.components") },
+          {
+            id: "lastDeployment",
+            header: t("apps.lastDeployment"),
+            sortHref: url({ sort: "activity" }),
+            sorted: sort === "activity" ? "desc" : undefined,
+          },
+        ]}
+        empty={t("apps.emptyTitle")}
+        emptyIcon={LayersIcon}
+        emptyDescription={t("apps.emptyHint")}
+        emptyAction={
+          canWrite(entry) && (
+            <>
+              <NewButton href={`/t/${tenant}/applications/new`}>
+                {t("apps.new")}
+              </NewButton>
+              {github.installations.length === 0 && github.install_url && (
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href={`/t/${tenant}/github`} />}
+                >
+                  <GitBranchIcon data-icon="inline-start" />
+                  {t("apps.connectGitHub")}
+                </Button>
+              )}
+            </>
+          )
+        }
+        rows={list.applications.map((app) => ({
+          id: app.id,
+          cells: {
+            name: (
+              <NameCell icon={LayersIcon} href={href(app)}>
+                {app.name}
+              </NameCell>
+            ),
+            state: badge(app),
+            domains: (
+              <span className="font-mono text-xs text-muted-foreground">
+                {hostsOf(app).join(" · ") || "–"}
+              </span>
+            ),
+            components: app.components.map((c) => c.name).join(", ") || "–",
+            lastDeployment: lastDeployment(app) ?? "–",
+          },
+        }))}
+        cards={list.applications.map((app) => {
+          const hosts = hostsOf(app)
+          return (
+            <ResourceCard
+              key={app.id}
+              href={href(app)}
+              icon={LayersIcon}
+              title={app.name}
+              status={badge(app)}
+              meta={
+                hosts.length > 0 ? (
+                  <span className="font-mono text-xs">{hosts.join(" · ")}</span>
+                ) : (
+                  t("apps.noDomains")
                 )
-              ),
-            ]
-            const latest = app.latest_deployment
-            return (
-              <ResourceCard
-                key={app.id}
-                href={`/t/${tenant}/applications/${app.id}`}
-                icon={LayersIcon}
-                title={app.name}
-                status={
-                  <DeploymentBadge
-                    status={latest?.status ?? null}
-                    label={
-                      latest
-                        ? t(`apps.status.${latest.status}`)
-                        : t("apps.notDeployed")
-                    }
-                  />
-                }
-                meta={
-                  hosts.length > 0 ? (
-                    <span className="font-mono text-xs">
-                      {hosts.join(" · ")}
-                    </span>
-                  ) : (
-                    t("apps.noDomains")
-                  )
-                }
-                footer={
-                  latest
-                    ? `${latest.environment} · ${dateTime.format(new Date(latest.created_at))}`
-                    : app.environments.join(", ")
-                }
-              >
-                {app.components.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {app.components.map((component) => (
-                      <Badge key={component.name} variant="secondary">
-                        {component.name}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </ResourceCard>
-            )
-          })}
-        </ResourceGrid>
-      )}
-      <Pager
-        page={page}
-        total={list.total}
-        params={{
-          q: query.q,
-          view: view === "list" ? "list" : undefined,
-          status,
-          sort: query.sort,
-        }}
+              }
+              footer={lastDeployment(app) ?? app.environments.join(", ")}
+            >
+              {app.components.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {app.components.map((component) => (
+                    <Badge key={component.name} variant="secondary">
+                      {component.name}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </ResourceCard>
+          )
+        })}
+        footer={<Pager page={page} total={list.total} params={state} />}
       />
     </>
   )
