@@ -1073,12 +1073,13 @@ export interface RegistryTag {
 export interface RegistryDevice {
   user_code: string
   client: string
+  /** `account`: the console's functions and the registry (opngw login); `registry`: only that. */
+  access: "account" | "registry"
   created_at: string
   expires_at: string
   status: "pending" | "approved" | "denied"
 }
 
-/** A docker CLI login (refresh token) of the signed-in user. */
 /** A sign-in of the mobile app (ADR-0078). */
 export interface AppLogin {
   id: string
@@ -1090,9 +1091,11 @@ export interface AppLogin {
   current: boolean
 }
 
+/** A login of the command line tool or docker (ADR-0077, ADR-0089). */
 export interface RegistryLogin {
   id: string
   label: string
+  access: "account" | "registry"
   management_token_id: string | null
   created_at: string
   last_used_at: string | null

@@ -1,4 +1,4 @@
-import { BanIcon, ContainerIcon, KeyRoundIcon } from "lucide-react"
+import { BanIcon, KeyRoundIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
@@ -11,9 +11,9 @@ import { Badge } from "@/components/ui/badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
-import type { ManagementToken, RegistryLogin } from "@/lib/types"
+import type { ManagementToken } from "@/lib/types"
 
-import { revokeRegistryLogin, revokeToken } from "../actions"
+import { revokeToken } from "../actions"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -28,7 +28,6 @@ export default async function TokenSettings() {
     getLocale(),
     load<ManagementToken[]>("/me/tokens"),
   ])
-  const logins = await load<RegistryLogin[]>("/me/registry-logins")
   const tenants = me.organizations.flatMap((o) =>
     o.tenants.map((m) => ({
       id: m.tenant.id,
@@ -91,48 +90,6 @@ export default async function TokenSettings() {
                   action={revokeToken.bind(null, k.id)}
                   submit={t("tokens.revoke")}
                   confirm={t("tokens.revokeConfirm")}
-                  icon={<BanIcon />}
-                  variant="destructive"
-                />
-              ),
-            },
-          }))}
-        />
-      </SectionCard>
-      <SectionCard
-        title={t("registry.logins")}
-        description={t("registry.loginsHint")}
-
-        flush
-      >
-        <DataTable
-          bare
-          id="registry-logins"
-          columns={[
-            { id: "name", header: t("common.name"), sortable: true },
-            { id: "lastUsed", header: t("registry.lastUsed"), sortable: true },
-            { id: "expires", header: t("registry.expires"), sortable: true },
-            { id: "actions", header: "", align: "right", className: "w-0" },
-          ]}
-          empty={t("registry.noLogins")}
-          rows={logins.map((l) => ({
-            id: l.id,
-            sortValues: {
-              name: l.label,
-              lastUsed: l.last_used_at,
-              expires: l.expires_at,
-            },
-            cells: {
-              name: <NameCell icon={ContainerIcon}>{l.label}</NameCell>,
-              lastUsed: l.last_used_at
-                ? date.format(new Date(l.last_used_at))
-                : t("tokens.never"),
-              expires: date.format(new Date(l.expires_at)),
-              actions: (
-                <ActionForm
-                  action={revokeRegistryLogin.bind(null, l.id)}
-                  submit={t("registry.revoke")}
-                  confirm={t("registry.revokeConfirm")}
                   icon={<BanIcon />}
                   variant="destructive"
                 />

@@ -1,4 +1,10 @@
-import { BanIcon, MonitorIcon, SmartphoneIcon } from "lucide-react"
+import {
+  BanIcon,
+  ContainerIcon,
+  MonitorIcon,
+  SmartphoneIcon,
+  TerminalIcon,
+} from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
@@ -10,9 +16,9 @@ import { PageHeader } from "@/components/page/page-header"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
-import type { AppLogin } from "@/lib/types"
+import type { AppLogin, RegistryLogin } from "@/lib/types"
 
-import { revokeSession } from "../actions"
+import { revokeRegistryLogin, revokeSession } from "../actions"
 import { revokeAppLogin, signOutEverywhereAction } from "./actions"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,9 +38,10 @@ interface SessionInfo {
 export default async function SessionSettings() {
   const me = await getMe()
   const [t, locale] = await Promise.all([getT(), getLocale()])
-  const [sessions, apps] = await Promise.all([
+  const [sessions, apps, logins] = await Promise.all([
     load<SessionInfo[]>("/account/sessions"),
     load<AppLogin[]>("/me/app-logins"),
+    load<RegistryLogin[]>("/me/registry-logins"),
   ])
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
@@ -143,6 +150,58 @@ export default async function SessionSettings() {
           />
         </SectionCard>
       )}
+      <SectionCard
+        title={t("registry.logins")}
+        description={t("registry.loginsHint")}
+        flush
+      >
+        <DataTable
+          id="registry-logins"
+          bare
+          columns={[
+            { id: "name", header: t("device.client"), sortable: true },
+            { id: "access", header: t("registry.loginAccess") },
+            { id: "lastUsed", header: t("registry.lastUsed"), sortable: true },
+            { id: "expires", header: t("registry.expires"), sortable: true },
+            { id: "actions", header: "", align: "right", className: "w-0" },
+          ]}
+          empty={t("registry.noLogins")}
+          rows={logins.map((l) => ({
+            id: l.id,
+            sortValues: {
+              name: l.label,
+              lastUsed: l.last_used_at,
+              expires: l.expires_at,
+            },
+            cells: {
+              name: (
+                <NameCell
+                  icon={l.access === "account" ? TerminalIcon : ContainerIcon}
+                >
+                  {l.label}
+                </NameCell>
+              ),
+              access:
+                l.access === "account"
+                  ? t("registry.loginAccount")
+                  : t("registry.loginRegistry"),
+              lastUsed: l.last_used_at
+                ? date.format(new Date(l.last_used_at))
+                : t("tokens.never"),
+              expires: date.format(new Date(l.expires_at)),
+              actions: (
+                <ActionForm
+                  action={revokeRegistryLogin.bind(null, l.id)}
+                  submit={t("registry.revoke")}
+                  confirm={t("registry.revokeConfirm")}
+                  icon={<BanIcon />}
+                  variant="destructive"
+                />
+              ),
+            },
+          }))}
+        />
+      </SectionCard>
       <ActionForm
         title={t("nav.signOutEverywhere")}
         description={t("sessions.signOutEverywhereHint")}

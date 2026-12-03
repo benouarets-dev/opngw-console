@@ -43,7 +43,8 @@ const SIZE = new Intl.NumberFormat("en", {
 
 /**
  * The organization's image registry (ADR-0077): repositories, or the tags of one
- * (`?repository=`), with how to sign in and push in the rail.
+ * (`?repository=`), with how to sign in and push in the rail: the browser way through the opngw
+ * credential helper first, a management token only for pipelines (ADR-0089).
  */
 export default async function RegistryPage({
   params,
@@ -157,16 +158,11 @@ export default async function RegistryPage({
       <SectionCard title={t("registry.signIn")}>
         <div className="flex flex-col gap-3">
           <p className="text-muted-foreground">{t("registry.signInBrowser")}</p>
+          <p className="text-muted-foreground">{t("registry.install")}</p>
           <Code
             size="sm"
             language="bash"
-            value={`opngw registry login ${loginTarget}`}
-          />
-          <p className="text-muted-foreground">{t("registry.signInToken")}</p>
-          <Code
-            size="sm"
-            language="bash"
-            value={`echo "$OPNGW_TOKEN" | docker login ${host} -u token --password-stdin`}
+            value={`opngw registry setup ${loginTarget}\ndocker push ${example}:1.0`}
           />
         </div>
       </SectionCard>
@@ -179,6 +175,16 @@ export default async function RegistryPage({
           />
         </SectionCard>
       )}
+      <SectionCard title={t("registry.ci")}>
+        <div className="flex flex-col gap-3">
+          <p className="text-muted-foreground">{t("registry.ciHint")}</p>
+          <Code
+            size="sm"
+            language="bash"
+            value={`printf %s "$OPNGW_TOKEN" | docker login ${host} -u ci --password-stdin`}
+          />
+        </div>
+      </SectionCard>
     </>
   )
 

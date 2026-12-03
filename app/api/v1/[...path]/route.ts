@@ -1,10 +1,13 @@
-// The management API for the mobile app (ADR-0078): the app knows only the console's address, so
-// the console passes `/api/v1/*` to opngw-control. Only bearer requests and the app's code exchange
-// are passed on; cookies are not, so the browser never reaches the API with its session (ADR-0009).
+// The management API for the mobile app (ADR-0078) and the opngw command line tool (ADR-0089): both
+// know only the console's address, so the console passes `/api/v1/*` to opngw-control. Only bearer
+// requests, the app's code exchange and the command line tool's device login are passed on; cookies
+// are not, so the browser never reaches the API with its session (ADR-0009).
 
 const CONTROL_URL = process.env.OPNGW_CONTROL_URL ?? "http://127.0.0.1:8080"
 const MAX_BYTES = 1024 * 1024
 const FORWARDED = ["authorization", "content-type", "accept"]
+/** Endpoints reachable without a token: they hand out or end sign-ins. */
+const PUBLIC = new Set(["app/token", "cli/device", "cli/token", "cli/revoke"])
 
 async function forward(
   request: Request,
@@ -13,8 +16,8 @@ async function forward(
   const { path } = await params
   const joined = path.map(encodeURIComponent).join("/")
   const bearer = request.headers.get("authorization")?.startsWith("Bearer ")
-  // Without a token only the code exchange is reachable.
-  if (!bearer && !(joined === "app/token" && request.method === "POST")) {
+  // Without a token only the sign-in exchanges are reachable.
+  if (!bearer && !(PUBLIC.has(joined) && request.method === "POST")) {
     return Response.json(
       { error: "unauthorized", message: "sign-in required" },
       { status: 401 }
