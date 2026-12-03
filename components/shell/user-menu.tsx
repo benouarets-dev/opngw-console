@@ -130,7 +130,7 @@ export function UserMenu({ user }: { user: User }) {
                 <DropdownMenuSubTrigger>
                   <SunMoonIcon />
                   {t("nav.themeLabel")}
-                  <span className="ml-auto text-xs opacity-60">
+                  <span className="ml-auto w-14 text-left text-xs opacity-60">
                     {themes.find((option) => option.value === theme)?.label ??
                       t("settings.themeSystem")}
                   </span>
@@ -153,7 +153,7 @@ export function UserMenu({ user }: { user: User }) {
                 <DropdownMenuSubTrigger>
                   <LanguagesIcon />
                   {t("nav.language")}
-                  <span className="ml-auto text-xs opacity-60">
+                  <span className="ml-auto w-14 text-left text-xs opacity-60">
                     {LANGUAGES.find((l) => l.value === locale)?.label}
                   </span>
                 </DropdownMenuSubTrigger>
