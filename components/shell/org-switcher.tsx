@@ -48,10 +48,10 @@ export function OrgSwitcher({ me, current }: { me: Me; current?: string }) {
             }
           >
             <span className={dot(Math.max(0, orgs.indexOf(active)))} />
-            <span className="truncate font-medium">
+            <span className="truncate font-medium group-data-[collapsible=icon]:hidden">
               {active?.organization.name ?? "opngw"}
             </span>
-            <ChevronsUpDownIcon className="ml-auto" />
+            <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-64" align="start">
             <DropdownMenuGroup>
