@@ -81,6 +81,8 @@ function ConfirmSubmit({
   form,
   variant,
   size,
+  className,
+  destructive = variant === "destructive",
 }: {
   children: React.ReactNode
   confirm: string
@@ -88,6 +90,9 @@ function ConfirmSubmit({
   form: React.RefObject<HTMLFormElement | null>
   variant?: ButtonProps["variant"]
   size?: ButtonProps["size"]
+  className?: string
+  /** A destructive confirmation, also when the trigger itself is a plain icon. */
+  destructive?: boolean
 }) {
   const { t } = useI18n()
   const { pending } = useFormStatus()
@@ -100,6 +105,7 @@ function ConfirmSubmit({
             disabled={pending}
             variant={variant}
             size={size}
+            className={className}
           />
         }
       >
@@ -114,7 +120,7 @@ function ConfirmSubmit({
         <AlertDialogFooter>
           <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
-            variant={variant === "destructive" ? "destructive" : "default"}
+            variant={destructive ? "destructive" : "default"}
             onClick={() => form.current?.requestSubmit()}
           >
             {confirmLabel ?? children}
@@ -242,7 +248,16 @@ export function ActionForm({
   ) : (
     submit
   )
-  const buttonVariant = icon ? (variant ?? "ghost") : variant
+  // Icon actions have no background; a destructive one shows only a red icon.
+  const quietDanger = Boolean(icon) && variant === "destructive"
+  const buttonVariant = quietDanger
+    ? "ghost"
+    : icon
+      ? (variant ?? "ghost")
+      : variant
+  const buttonClass = quietDanger
+    ? "text-destructive hover:bg-transparent hover:text-destructive/70 dark:hover:bg-transparent"
+    : undefined
   const buttonSize = icon ? (size ?? "icon-sm") : size
   const control = hideSubmit ? null : confirm ? (
     <ConfirmSubmit
@@ -251,6 +266,8 @@ export function ActionForm({
       form={form}
       variant={buttonVariant}
       size={buttonSize}
+      className={buttonClass}
+      destructive={variant === "destructive"}
     >
       {label}
     </ConfirmSubmit>
@@ -259,6 +276,7 @@ export function ActionForm({
       pendingLabel={icon ? undefined : pendingLabel}
       variant={buttonVariant}
       size={buttonSize}
+      className={buttonClass}
     >
       {label}
     </SubmitButton>
