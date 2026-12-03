@@ -14,29 +14,37 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { Kbd } from "@/components/ui/kbd"
-import { Button } from "@/components/ui/button"
+import { SidebarMenuButton } from "@/components/ui/sidebar"
 import { useI18n } from "@/lib/i18n/client"
 
 /** A destination of the quick search. */
 export type SearchItem = { title: string; href: string; section: string }
 
-const noSubscribe = () => () => {}
-const isMac = () =>
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-
-/** "Quick search" in the top bar: a command dialog (also ⌘K / Ctrl+K) to jump to pages and tenants. */
+/** "Find" in the sidebar: a command dialog (also `F` or ⌘K / Ctrl+K) to jump to pages and tenants. */
 export function SearchCommand({ items }: { items: SearchItem[] }) {
   const { t } = useI18n()
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
-  const mac = React.useSyncExternalStore(noSubscribe, isMac, () => false)
 
   const shortcut = React.useCallback((node: HTMLButtonElement | null) => {
     if (!node) return
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      const target = event.target as HTMLElement | null
+      const typing =
+        !!target &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      const commandK =
+        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"
+      const f =
+        event.key === "f" &&
+        !typing &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      if (commandK || f) {
         event.preventDefault()
-        setOpen((o) => !o)
+        setOpen((o) => (commandK ? !o : true))
       }
     }
     document.addEventListener("keydown", onKey)
@@ -46,20 +54,17 @@ export function SearchCommand({ items }: { items: SearchItem[] }) {
   const sections = [...new Set(items.map((i) => i.section))]
   return (
     <>
-      <Button
+      <SidebarMenuButton
         ref={shortcut}
         variant="outline"
-        size="sm"
+        tooltip={t("search.find")}
         onClick={() => setOpen(true)}
-        className="w-9 justify-start gap-2 px-2 text-muted-foreground sm:w-56"
-        aria-label={t("search.placeholder")}
+        className="text-muted-foreground"
       >
         <SearchIcon />
-        <span className="hidden flex-1 text-left sm:inline">
-          {t("search.placeholder")}
-        </span>
-        <Kbd className="hidden sm:inline-flex">{mac ? "⌘K" : "Ctrl K"}</Kbd>
-      </Button>
+        <span className="flex-1">{t("search.find")}</span>
+        <Kbd className="group-data-[collapsible=icon]:hidden">F</Kbd>
+      </SidebarMenuButton>
       <CommandDialog
         open={open}
         onOpenChange={setOpen}

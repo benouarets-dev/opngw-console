@@ -57,6 +57,8 @@ export const de: Messages = {
   "nav.observability": "Observability",
   "nav.home": "Start",
   "nav.docs": "Doku",
+  "nav.createNew": "Neu erstellen",
+  "search.find": "Suchen",
   "nav.settings": "Einstellungen",
   "nav.tenant": "Tenant",
   "tenants.search": "Tenants nach Name oder ID suchen…",

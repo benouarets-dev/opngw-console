@@ -54,6 +54,8 @@ export const en = {
   "nav.observability": "Observability",
   "nav.home": "Home",
   "nav.docs": "Docs",
+  "nav.createNew": "Create new",
+  "search.find": "Find",
   "nav.settings": "Settings",
   "nav.tenant": "Tenant",
   "tenants.search": "Search tenants by name or ID…",

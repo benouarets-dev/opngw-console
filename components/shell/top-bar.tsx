@@ -1,0 +1,82 @@
+"use client"
+
+import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
+import Link from "next/link"
+import { useParams, usePathname } from "next/navigation"
+
+import { ScopeSwitcher } from "@/components/shell/scope-switcher"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useI18n } from "@/lib/i18n/client"
+import { accountItem, activeLink, tenantNav } from "@/lib/nav"
+import type { Me } from "@/lib/types"
+
+/**
+ * The bar above the page: sidebar toggle and the tenant on the left, the page's name in the
+ * middle, "Create new" on the right.
+ */
+export function TopBar({ me }: { me: Me }) {
+  const { tenant } = useParams<{ tenant?: string }>()
+  const { t } = useI18n()
+  const pathname = usePathname()
+  const entry = me.organizations
+    .flatMap((o) => o.tenants)
+    .find((e) => e.tenant.id === tenant)
+  const base = entry ? `/t/${entry.tenant.id}` : undefined
+  const groups = [
+    ...(entry && base ? tenantNav(base, entry.role === "admin") : []),
+    [accountItem(true)],
+  ]
+  const active = activeLink(groups, pathname)
+  const title = active ? t(active.link.label) : undefined
+  return (
+    <header className="sticky top-0 z-20 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 lg:px-4">
+      <div className="flex min-w-0 items-center gap-1">
+        <SidebarTrigger />
+        {entry && <ScopeSwitcher me={me} current={entry.tenant.id} />}
+        {!entry && (
+          <span className="flex items-center gap-1 px-2 text-sm font-medium">
+            {t("nav.account")}
+            <ChevronsUpDownIcon className="size-4 text-muted-foreground" />
+          </span>
+        )}
+      </div>
+      <div className="truncate text-sm font-medium">{title}</div>
+      <div className="flex items-center justify-end gap-2">
+        {base && (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+              <PlusIcon data-icon="inline-start" />
+              <span className="hidden sm:inline">{t("nav.createNew")}</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-52">
+              <DropdownMenuItem render={<Link href={`${base}/applications`} />}>
+                {t("apps.new")}
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={`${base}/databases`} />}>
+                {t("databases.newSqlite")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                render={<Link href={`${base}/databases?tab=postgres`} />}
+              >
+                {t("databases.newPostgres")}
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={`${base}/storage`} />}>
+                {t("storage.newBucket")}
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={`${base}/api-keys`} />}>
+                {t("apiKeys.new")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </header>
+  )
+}

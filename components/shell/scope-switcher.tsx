@@ -70,7 +70,10 @@ export function ScopeSwitcher({ me, current }: { me: Me; current?: string }) {
           <CommandList>
             <CommandEmpty>{t("search.empty")}</CommandEmpty>
             {me.organizations.map((o) => (
-              <CommandGroup key={o.organization.id} heading={o.organization.name}>
+              <CommandGroup
+                key={o.organization.id}
+                heading={o.organization.name}
+              >
                 {o.tenants.map((e) => (
                   <CommandItem
                     key={e.tenant.id}
@@ -78,7 +81,9 @@ export function ScopeSwitcher({ me, current }: { me: Me; current?: string }) {
                     onSelect={() => go(`/t/${e.tenant.id}`)}
                   >
                     <span className="truncate">{e.tenant.name}</span>
-                    {e.tenant.id === current && <CheckIcon className="ml-auto" />}
+                    {e.tenant.id === current && (
+                      <CheckIcon className="ml-auto" />
+                    )}
                   </CommandItem>
                 ))}
               </CommandGroup>
