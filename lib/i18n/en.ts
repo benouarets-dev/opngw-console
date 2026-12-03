@@ -1651,6 +1651,7 @@ export const en = {
   "logs.trafficSearch": "Filter by route prefix, e.g. api.example.com/orders",
   "logs.eventsSearch": "Filter by rule prefix, e.g. managed:sqli",
   "logs.auditSearch": "Filter the loaded records by action, object or actor",
+  "storage.bucketKind": "S3 bucket",
 } as const
 
 export type MessageKey = keyof typeof en

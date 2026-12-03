@@ -1674,4 +1674,5 @@ export const de: Messages = {
   "logs.eventsSearch": "Nach Regel-Präfix filtern, z. B. managed:sqli",
   "logs.auditSearch":
     "Geladene Einträge nach Aktion, Objekt oder Akteur filtern",
+  "storage.bucketKind": "S3-Bucket",
 }

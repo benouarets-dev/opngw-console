@@ -2,16 +2,18 @@ import { DatabaseIcon, Trash2Icon } from "lucide-react"
 import Link from "next/link"
 
 import { ActionForm } from "@/components/page/action-form"
-import { NewButton } from "@/components/page/new-button"
-import { DataTable, SearchField } from "@/components/page/data-table"
-import { FilterMenu } from "@/components/page/filter-menu"
-import { ResourceCard, ResourceGrid } from "@/components/page/resource-grid"
-import { type View, ViewToggle } from "@/components/page/view-toggle"
 import { LinkTabs } from "@/components/page/link-tabs"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
+import { NewButton } from "@/components/page/new-button"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
+import { ResourceCard } from "@/components/page/resource-grid"
+import { ResourceList } from "@/components/page/resource-list"
+import type { View } from "@/components/page/view-toggle"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { listUrl, newestFirst, oneOf } from "@/lib/list"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
 import type { HostedDatabase, PostgresInstance } from "@/lib/types"
@@ -38,36 +40,29 @@ export default async function DatabasesPage({
   }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
-  const tab =
-    (["sqlite", "postgres"] as const).find((t) => t === query.tab) ?? "sqlite"
+  const tab = oneOf(["sqlite", "postgres"] as const, query.tab) ?? "sqlite"
   const { entry } = await getTenant(tenant)
   const page = pageOf(query.page)
   const view: View = query.view === "grid" ? "grid" : "list"
   const sort =
-    (tab === "sqlite"
-      ? (["newest", "size"] as const)
-      : (["version"] as const)
-    ).find((s) => s === query.sort) ?? "name"
-  const kind = (["application", "standalone"] as const).find(
-    (k) => k === query.kind && tab === "postgres"
-  )
-  // The URL with some parameters changed (`undefined` removes one); paging starts over.
-  const url = (change: Record<string, string | undefined>) => {
-    const next = new URLSearchParams()
-    const state = {
-      tab,
-      q: query.q,
-      view: query.view,
-      sort: sort === "name" ? undefined : sort,
-      kind,
-      ...change,
-    }
-    for (const [k, v] of Object.entries(state)) if (v) next.set(k, v)
-    return `?${next}`
+    tab === "sqlite"
+      ? oneOf(["newest", "size"] as const, query.sort)
+      : oneOf(["version"] as const, query.sort)
+  const kind =
+    tab === "postgres"
+      ? oneOf(["application", "standalone"] as const, query.kind)
+      : undefined
+  const state = {
+    tab,
+    q: query.q,
+    sort,
+    kind,
+    view: view === "grid" ? view : undefined,
   }
+  const url = listUrl(state)
   // Sorting and the kind are not parameters of the API: then up to 200 entries are loaded and
   // sorted, filtered and paged here.
-  const local = sort !== "name" || !!kind
+  const local = !!sort || !!kind
   const search = new URLSearchParams({
     q: query.q ?? "",
     offset: local ? "0" : String((page - 1) * PAGE_SIZE),
@@ -80,13 +75,6 @@ export default async function DatabasesPage({
           total: rows.length,
         }
       : { rows, total }
-  const pagerParams = {
-    tab,
-    q: query.q,
-    view: query.view,
-    sort: sort === "name" ? undefined : sort,
-    kind,
-  }
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const writable = canWrite(entry)
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
@@ -96,84 +84,44 @@ export default async function DatabasesPage({
   })
   const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const base = `/t/${tenant}/databases`
+  const newSqlite = writable && (
+    <NewButton href={`${base}/new`}>{t("databases.newSqlite")}</NewButton>
+  )
+  const newPostgres = writable && (
+    <NewButton href={`${base}/postgres/new`}>
+      {t("databases.newPostgres")}
+    </NewButton>
+  )
   const toolbar = (
-    <>
-      <SearchField
-        placeholder={t("search.table")}
-        value={query.q}
-        keep={{
-          tab,
-          view: query.view,
-          sort: sort === "name" ? undefined : sort,
-          kind,
-        }}
-      />
-      <FilterMenu
-        label={t("filter.title")}
-        active={sort !== "name" || !!kind}
-        groups={[
-          ...(tab === "postgres"
-            ? [
-                {
-                  label: t("filter.by"),
-                  items: [
-                    {
-                      label: t("filter.all"),
-                      href: url({ kind: undefined }),
-                      checked: !kind,
-                    },
-                    {
-                      label: t("databases.fromApplications"),
-                      href: url({ kind: "application" }),
-                      checked: kind === "application",
-                    },
-                    {
-                      label: t("databases.standalone"),
-                      href: url({ kind: "standalone" }),
-                      checked: kind === "standalone",
-                    },
-                  ],
-                },
-              ]
-            : []),
-          {
-            label: t("filter.sortBy"),
-            items: [
+    <ListToolbar
+      state={state}
+      view={view}
+      filters={
+        tab === "postgres"
+          ? [
               {
-                label: t("common.name"),
-                href: url({ sort: undefined }),
-                checked: sort === "name",
+                param: "kind",
+                options: [
+                  {
+                    value: "application",
+                    label: t("databases.fromApplications"),
+                  },
+                  { value: "standalone", label: t("databases.standalone") },
+                ],
               },
-              ...(tab === "sqlite"
-                ? [
-                    {
-                      label: t("filter.newest"),
-                      href: url({ sort: "newest" }),
-                      checked: sort === "newest",
-                    },
-                    {
-                      label: t("databases.maxSize"),
-                      href: url({ sort: "size" }),
-                      checked: sort === "size",
-                    },
-                  ]
-                : [
-                    {
-                      label: t("databases.version"),
-                      href: url({ sort: "version" }),
-                      checked: sort === "version",
-                    },
-                  ]),
-            ],
-          },
-        ]}
-      />
-      <ViewToggle
-        view={view}
-        href={(v) => url({ view: v === "grid" ? "grid" : undefined })}
-        labels={{ grid: t("view.grid"), list: t("view.list") }}
-      />
-    </>
+            ]
+          : []
+      }
+      sorts={[
+        { label: t("common.name") },
+        ...(tab === "sqlite"
+          ? [
+              { value: "newest", label: t("filter.newest") },
+              { value: "size", label: t("databases.maxSize") },
+            ]
+          : [{ value: "version", label: t("databases.version") }]),
+      ]}
+    />
   )
 
   return (
@@ -182,16 +130,7 @@ export default async function DatabasesPage({
         title={t("databases.title")}
         description={t("databases.hint")}
       >
-        {writable && tab === "sqlite" && (
-          <NewButton href={`/t/${tenant}/databases/new`}>
-            {t("databases.newSqlite")}
-          </NewButton>
-        )}
-        {writable && tab === "postgres" && (
-          <NewButton href={`/t/${tenant}/databases/postgres/new`}>
-            {t("databases.newPostgres")}
-          </NewButton>
-        )}
+        {tab === "sqlite" ? newSqlite : newPostgres}
       </PageHeader>
       <LinkTabs
         value={tab}
@@ -219,52 +158,26 @@ export default async function DatabasesPage({
     )
     const sorted = [...loaded.databases].sort((a, b) =>
       sort === "newest"
-        ? b.created_at.localeCompare(a.created_at)
+        ? newestFirst(a.created_at, b.created_at)
         : sort === "size"
           ? b.max_bytes - a.max_bytes
           : a.name.localeCompare(b.name)
     )
     const { rows: databases, total } = slice(sorted, loaded.total)
-    const list = { databases, total }
-    if (view === "grid") {
-      return (
-        <>
-          <div className="flex items-center gap-2">{toolbar}</div>
-          {databases.length === 0 ? (
-            <DataTable
-              columns={[]}
-              rows={[]}
-              empty={t("databases.empty")}
-              emptyIcon={DatabaseIcon}
-            />
-          ) : (
-            <ResourceGrid>
-              {databases.map((d) => (
-                <ResourceCard
-                  key={d.id}
-                  href={`${base}/${d.id}`}
-                  icon={DatabaseIcon}
-                  title={d.name}
-                  meta={<span className="font-mono text-xs">{d.id}</span>}
-                  footer={`${size.format(d.max_bytes / 1024 / 1024)} MiB · ${date.format(new Date(d.created_at))}`}
-                />
-              ))}
-            </ResourceGrid>
-          )}
-          <Pager page={page} total={total} params={pagerParams} />
-        </>
-      )
-    }
+    const mib = (d: HostedDatabase) =>
+      `${size.format(d.max_bytes / 1024 / 1024)} MiB`
     return (
-      <DataTable
-        toolbar={toolbar}
+      <ResourceList
+        view={view}
         id="databases"
+        toolbar={toolbar}
+        filtered={!!query.q}
         columns={[
           {
             id: "name",
             header: t("common.name"),
             sortHref: url({ sort: undefined }),
-            sorted: sort === "name" ? "asc" : undefined,
+            sorted: !sort ? "asc" : undefined,
           },
           { id: "id", header: "ID" },
           {
@@ -284,23 +197,21 @@ export default async function DatabasesPage({
         ]}
         empty={t("databases.empty")}
         emptyIcon={DatabaseIcon}
-        rows={list.databases.map((d) => ({
+        emptyAction={newSqlite}
+        rows={databases.map((d) => ({
           id: d.id,
           cells: {
             name: (
-              <Link
-                href={`${base}/${d.id}`}
-                className="font-medium underline-offset-4 hover:underline"
-              >
+              <NameCell icon={DatabaseIcon} href={`${base}/${d.id}`}>
                 {d.name}
-              </Link>
+              </NameCell>
             ),
             id: (
               <code className="font-mono text-xs text-muted-foreground">
                 {d.id}
               </code>
             ),
-            size: `${size.format(d.max_bytes / 1024 / 1024)} MiB`,
+            size: mib(d),
             created: date.format(new Date(d.created_at)),
             actions: writable ? (
               <ActionForm
@@ -313,7 +224,17 @@ export default async function DatabasesPage({
             ) : null,
           },
         }))}
-        footer={<Pager page={page} total={list.total} params={pagerParams} />}
+        cards={databases.map((d) => (
+          <ResourceCard
+            key={d.id}
+            href={`${base}/${d.id}`}
+            icon={DatabaseIcon}
+            title={d.name}
+            meta={<span className="font-mono text-xs">{d.id}</span>}
+            footer={`${mib(d)} · ${date.format(new Date(d.created_at))}`}
+          />
+        ))}
+        footer={<Pager page={page} total={total} params={state} />}
       />
     )
   }
@@ -330,60 +251,30 @@ export default async function DatabasesPage({
           : a.resource.localeCompare(b.resource)
       )
     const { rows: instances, total } = slice(sorted, loaded.total)
-    const list = { instances, total }
-    if (view === "grid") {
-      return (
-        <>
-          <div className="flex items-center gap-2">{toolbar}</div>
-          {instances.length === 0 ? (
-            <DataTable
-              columns={[]}
-              rows={[]}
-              empty={t("databases.emptyPostgres")}
-              emptyIcon={DatabaseIcon}
-            />
-          ) : (
-            <ResourceGrid>
-              {instances.map((p) => (
-                <ResourceCard
-                  key={p.id}
-                  href={`${base}/postgres/${encodeURIComponent(p.id)}`}
-                  icon={DatabaseIcon}
-                  title={p.resource}
-                  status={
-                    <InstanceStatus
-                      instance={p}
-                      labels={{
-                        notDeployed: t("databases.notDeployed"),
-                        running: t("databases.running"),
-                        unknown: t("databases.unknown"),
-                      }}
-                    />
-                  }
-                  meta={
-                    p.application
-                      ? `${p.application.name} · ${p.environment}`
-                      : t("databases.standalone")
-                  }
-                  footer={`PostgreSQL ${p.version}`}
-                />
-              ))}
-            </ResourceGrid>
-          )}
-          <Pager page={page} total={total} params={pagerParams} />
-        </>
-      )
-    }
+    const status = (p: PostgresInstance) => (
+      <InstanceStatus
+        instance={p}
+        labels={{
+          notDeployed: t("databases.notDeployed"),
+          running: t("databases.running"),
+          unknown: t("databases.unknown"),
+        }}
+      />
+    )
+    const href = (p: PostgresInstance) =>
+      `${base}/postgres/${encodeURIComponent(p.id)}`
     return (
-      <DataTable
-        toolbar={toolbar}
+      <ResourceList
+        view={view}
         id="postgres"
+        toolbar={toolbar}
+        filtered={!!query.q || !!kind}
         columns={[
           {
             id: "name",
             header: t("common.name"),
             sortHref: url({ sort: undefined }),
-            sorted: sort === "name" ? "asc" : undefined,
+            sorted: !sort ? "asc" : undefined,
           },
           { id: "usedBy", header: t("databases.usedBy") },
           {
@@ -397,16 +288,14 @@ export default async function DatabasesPage({
         ]}
         empty={t("databases.emptyPostgres")}
         emptyIcon={DatabaseIcon}
-        rows={list.instances.map((p) => ({
+        emptyAction={newPostgres}
+        rows={instances.map((p) => ({
           id: p.id,
           cells: {
             name: (
-              <Link
-                href={`${base}/postgres/${encodeURIComponent(p.id)}`}
-                className="font-medium underline-offset-4 hover:underline"
-              >
+              <NameCell icon={DatabaseIcon} href={href(p)}>
                 {p.resource}
-              </Link>
+              </NameCell>
             ),
             usedBy: p.application ? (
               <span className="flex flex-col">
@@ -426,16 +315,7 @@ export default async function DatabasesPage({
               </span>
             ),
             version: p.version,
-            status: (
-              <InstanceStatus
-                instance={p}
-                labels={{
-                  notDeployed: t("databases.notDeployed"),
-                  running: t("databases.running"),
-                  unknown: t("databases.unknown"),
-                }}
-              />
-            ),
+            status: status(p),
             backup: p.backups.latest_base_backup_at ? (
               time.format(new Date(p.backups.latest_base_backup_at))
             ) : (
@@ -443,7 +323,22 @@ export default async function DatabasesPage({
             ),
           },
         }))}
-        footer={<Pager page={page} total={list.total} params={pagerParams} />}
+        cards={instances.map((p) => (
+          <ResourceCard
+            key={p.id}
+            href={href(p)}
+            icon={DatabaseIcon}
+            title={p.resource}
+            status={status(p)}
+            meta={
+              p.application
+                ? `${p.application.name} · ${p.environment}`
+                : t("databases.standalone")
+            }
+            footer={`PostgreSQL ${p.version}`}
+          />
+        ))}
+        footer={<Pager page={page} total={total} params={state} />}
       />
     )
   }

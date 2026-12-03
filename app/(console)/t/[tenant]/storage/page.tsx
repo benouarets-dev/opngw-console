@@ -1,12 +1,17 @@
 import { HardDriveIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
 import { NewButton } from "@/components/page/new-button"
-import { DataTable, SearchField } from "@/components/page/data-table"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
+import { ResourceCard } from "@/components/page/resource-grid"
+import { ResourceList } from "@/components/page/resource-list"
+import type { View } from "@/components/page/view-toggle"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { listUrl, newestFirst, oneOf } from "@/lib/list"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
 import type { StorageBucket } from "@/lib/types"
@@ -19,57 +24,90 @@ export default async function StoragePage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ q?: string; page?: string }>
+  searchParams: Promise<{
+    q?: string
+    page?: string
+    sort?: string
+    view?: string
+  }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
   const { entry } = await getTenant(tenant)
   const page = pageOf(query.page)
+  const view: View = query.view === "grid" ? "grid" : "list"
+  const sort = oneOf(["newest"] as const, query.sort)
+  const state = { q: query.q, sort, view: view === "grid" ? view : undefined }
+  const url = listUrl(state)
+  // The API sorts by name only: another sort loads up to 200 buckets and sorts and pages here.
+  const local = !!sort
   const search = new URLSearchParams({
     q: query.q ?? "",
-    offset: String((page - 1) * PAGE_SIZE),
-    limit: String(PAGE_SIZE),
+    offset: local ? "0" : String((page - 1) * PAGE_SIZE),
+    limit: local ? "200" : String(PAGE_SIZE),
   })
-  const [t, locale, list] = await Promise.all([
+  const [t, locale, loaded] = await Promise.all([
     getT(),
     getLocale(),
     load<{ buckets: StorageBucket[]; total: number }>(
       `/tenants/${tenant}/storage/buckets?${search}`
     ),
   ])
+  const list = local
+    ? {
+        buckets: [...loaded.buckets]
+          .sort((a, b) => newestFirst(a.created_at, b.created_at))
+          .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+        total: loaded.buckets.length,
+      }
+    : loaded
   const writable = canWrite(entry)
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+  const newBucket = writable && (
+    <NewButton href={`/t/${tenant}/storage/new`}>
+      {t("storage.newBucket")}
+    </NewButton>
+  )
   return (
     <>
       <PageHeader title={t("storage.title")} description={t("storage.hint")}>
-        {writable && (
-          <NewButton href={`/t/${tenant}/storage/new`}>
-            {t("storage.newBucket")}
-          </NewButton>
-        )}
+        {newBucket}
       </PageHeader>
-      <DataTable
-        toolbar={
-          <SearchField placeholder={t("search.table")} value={query.q} />
-        }
+      <ResourceList
+        view={view}
         id="storage-buckets"
-        // The API has no sort: these headers sort only the loaded page in the browser.
+        toolbar={
+          <ListToolbar
+            state={state}
+            view={view}
+            sorts={[
+              { label: t("common.name") },
+              { value: "newest", label: t("filter.newest") },
+            ]}
+          />
+        }
+        filtered={!!query.q}
         columns={[
-          { id: "name", header: t("common.name"), sortable: true },
-          { id: "created", header: t("storage.created"), sortable: true },
+          {
+            id: "name",
+            header: t("common.name"),
+            sortHref: url({ sort: undefined }),
+            sorted: !sort ? "asc" : undefined,
+          },
+          {
+            id: "created",
+            header: t("storage.created"),
+            sortHref: url({ sort: "newest" }),
+            sorted: sort === "newest" ? "desc" : undefined,
+          },
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("storage.emptyBuckets")}
         emptyIcon={HardDriveIcon}
+        emptyAction={newBucket}
         rows={list.buckets.map((b) => ({
           id: b.id,
-          sortValues: { name: b.name, created: b.created_at },
           cells: {
-            name: (
-              <span className="flex items-center gap-2">
-                <HardDriveIcon className="size-4 text-muted-foreground" />
-                <code className="font-mono font-medium">{b.name}</code>
-              </span>
-            ),
+            name: <NameCell icon={HardDriveIcon}>{b.name}</NameCell>,
             created: date.format(new Date(b.created_at)),
             actions: writable ? (
               <ActionForm
@@ -82,9 +120,16 @@ export default async function StoragePage({
             ) : null,
           },
         }))}
-        footer={
-          <Pager page={page} total={list.total} params={{ q: query.q }} />
-        }
+        cards={list.buckets.map((b) => (
+          <ResourceCard
+            key={b.id}
+            icon={HardDriveIcon}
+            title={b.name}
+            meta={t("storage.bucketKind")}
+            footer={date.format(new Date(b.created_at))}
+          />
+        ))}
+        footer={<Pager page={page} total={list.total} params={state} />}
       />
     </>
   )
