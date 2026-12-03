@@ -1325,23 +1325,37 @@ export const en = {
   "nav.github": "GitHub",
   "github.title": "GitHub",
   "github.hint":
-    "Connect GitHub accounts or organizations: pick repositories instead of pasting tokens, and deploy on every push.",
+    "Connect GitHub accounts and organizations: pick repositories instead of pasting tokens, and deploy on every push.",
   "github.install": "Install the GitHub App",
   "github.notConfigured":
     "GitHub is not connected to this installation yet; a platform administrator creates the GitHub App in the admin console.",
   "github.confirm": "Finish connecting",
   "github.confirmHint":
-    "GitHub installation {installation} was installed. Connect it to this tenant; GitHub confirms that your account can access it.",
+    "GitHub installation {installation} was installed. Choose whether it is yours or an organization's; GitHub confirms that your account can access it.",
   "github.connect": "Connect",
-  "github.installations": "Connected accounts",
-  "github.installationsHint":
-    "Repositories of these accounts can be imported, built and deployed on push.",
   "github.account": "Account",
   "github.connectedAt": "Connected",
   "github.none": "No GitHub account connected yet.",
   "github.disconnect": "Disconnect",
   "github.disconnectConfirm":
     "Disconnect this account? Applications from its repositories stop building until they are connected again.",
+  "github.disconnectInUse":
+    "{count} application(s) build from this connection. Disconnect anyway? They stop building and stop deploying on push until they are connected again.",
+  "github.sources": "Applications",
+  "github.target": "Connect to",
+  "github.targetHint":
+    "Your own connection works in every tenant you work in; an organization's in all of its tenants.",
+  "github.targetPersonal": "Your GitHub",
+  "github.invalidTarget": "Choose your account or an organization you manage.",
+  "github.personal": "Your GitHub",
+  "github.personalHint":
+    "Your own GitHub accounts. Their repositories appear in the repository picker of every tenant you work in; deployments through them stop when you leave a tenant.",
+  "github.organizationHint":
+    "Connected for the whole organization: every tenant of it can pick these repositories.",
+  "github.organizationReadOnly":
+    "Connected for the whole organization. Owners and admins of the organization manage these connections.",
+  "github.sourceOrganization": "{organization} (organization)",
+  "github.sourcePersonal": "Your GitHub",
   "apps.autoDeploy": "Deploy on every push to the branch",
   "apps.fromInstallation": "Repository",
   "deploy.title": "Deploy a repository",
@@ -1353,7 +1367,7 @@ export const en = {
   "deploy.pickTenant": "Choose the tenant to deploy into.",
   "apps.fromRepository": "From a connected repository",
   "apps.fromRepositoryHint":
-    "Repositories of the GitHub accounts connected to this tenant. Every push to the default branch can deploy.",
+    "Repositories of your organization's GitHub connections and of your own. Every push to the default branch can deploy.",
   "apps.emptyTitle": "Deploy your first application",
   "apps.emptyHint":
     "Import a repository with an opngw.yaml, start from a template, or paste a manifest.",

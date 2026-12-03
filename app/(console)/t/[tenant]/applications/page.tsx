@@ -203,11 +203,11 @@ export default async function ApplicationsPage({
               <NewButton href={`/t/${tenant}/applications/new`}>
                 {t("apps.new")}
               </NewButton>
-              {github.installations.length === 0 && github.install_url && (
+              {github.installations.length === 0 && github.configured && (
                 <Button
                   variant="outline"
                   nativeButton={false}
-                  render={<Link href={`/t/${tenant}/github`} />}
+                  render={<Link href="/settings/github" />}
                 >
                   <GitBranchIcon data-icon="inline-start" />
                   {t("apps.connectGitHub")}

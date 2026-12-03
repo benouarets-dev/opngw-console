@@ -49,7 +49,7 @@ export function AppSidebar({ me }: { me: Me }) {
     ...(entry
       ? tenantNav(`/t/${entry.tenant.id}`, entry.role === "admin")
       : []),
-    [accountItem(orgAdmin, entry && `/t/${entry.tenant.id}`)],
+    [accountItem(orgAdmin)],
   ]
   const active = activeLink(groups, pathname)
 

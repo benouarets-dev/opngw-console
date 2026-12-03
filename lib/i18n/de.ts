@@ -1342,23 +1342,38 @@ export const de: Messages = {
   "nav.github": "GitHub",
   "github.title": "GitHub",
   "github.hint":
-    "GitHub-Konten oder -Organisationen verbinden: Repositories auswählen statt Tokens einfügen und bei jedem Push deployen.",
+    "GitHub-Konten und -Organisationen verbinden: Repositories auswählen statt Tokens einfügen und bei jedem Push deployen.",
   "github.install": "GitHub-App installieren",
   "github.notConfigured":
     "GitHub ist mit dieser Installation noch nicht verbunden; ein Plattform-Admin legt die GitHub-App in der Admin-Konsole an.",
   "github.confirm": "Verbindung abschließen",
   "github.confirmHint":
-    "Die GitHub-Installation {installation} wurde installiert. Verbinde sie mit diesem Mandanten; GitHub bestätigt, dass dein Konto Zugriff darauf hat.",
+    "Die GitHub-Installation {installation} wurde installiert. Wähle, ob sie dir oder einer Organisation gehört; GitHub bestätigt, dass dein Konto Zugriff darauf hat.",
   "github.connect": "Verbinden",
-  "github.installations": "Verbundene Konten",
-  "github.installationsHint":
-    "Repositories dieser Konten lassen sich importieren, bauen und bei Push deployen.",
   "github.account": "Konto",
   "github.connectedAt": "Verbunden",
   "github.none": "Noch kein GitHub-Konto verbunden.",
   "github.disconnect": "Trennen",
   "github.disconnectConfirm":
     "Dieses Konto trennen? Anwendungen aus seinen Repositories werden erst wieder gebaut, wenn sie neu verbunden sind.",
+  "github.disconnectInUse":
+    "{count} Anwendung(en) bauen aus dieser Verbindung. Trotzdem trennen? Sie werden nicht mehr gebaut und deployen nicht mehr bei Push, bis sie neu verbunden sind.",
+  "github.sources": "Anwendungen",
+  "github.target": "Verbinden mit",
+  "github.targetHint":
+    "Deine eigene Verbindung gilt in jedem Mandanten, in dem du arbeitest; die einer Organisation in all ihren Mandanten.",
+  "github.targetPersonal": "Dein GitHub",
+  "github.invalidTarget":
+    "Wähle dein Konto oder eine Organisation, die du verwaltest.",
+  "github.personal": "Dein GitHub",
+  "github.personalHint":
+    "Deine eigenen GitHub-Konten. Ihre Repositories erscheinen in der Repository-Auswahl jedes Mandanten, in dem du arbeitest; Deployments darüber enden, wenn du einen Mandanten verlässt.",
+  "github.organizationHint":
+    "Für die ganze Organisation verbunden: Jeder ihrer Mandanten kann diese Repositories wählen.",
+  "github.organizationReadOnly":
+    "Für die ganze Organisation verbunden. Inhaber und Admins der Organisation verwalten diese Verbindungen.",
+  "github.sourceOrganization": "{organization} (Organisation)",
+  "github.sourcePersonal": "Dein GitHub",
   "apps.autoDeploy": "Bei jedem Push auf den Branch deployen",
   "apps.fromInstallation": "Repository",
   "deploy.title": "Repository deployen",
@@ -1371,7 +1386,7 @@ export const de: Messages = {
   "deploy.pickTenant": "Wähle den Mandanten, in den deployt werden soll.",
   "apps.fromRepository": "Aus verbundenem Repository",
   "apps.fromRepositoryHint":
-    "Repositories der mit diesem Mandanten verbundenen GitHub-Konten. Jeder Push auf den Standard-Branch kann deployen.",
+    "Repositories der GitHub-Verbindungen deiner Organisation und deiner eigenen. Jeder Push auf den Standard-Branch kann deployen.",
   "apps.emptyTitle": "Deploye deine erste Anwendung",
   "apps.emptyHint":
     "Importiere ein Repository mit opngw.yaml, starte mit einer Vorlage oder füge ein Manifest ein.",

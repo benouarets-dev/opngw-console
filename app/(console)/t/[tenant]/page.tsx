@@ -92,7 +92,7 @@ export default async function Overview({
       title: t("start.github"),
       done: github.installations.length > 0,
       hint: t("start.githubHint"),
-      href: `${base}/github`,
+      href: "/settings/github",
     },
     {
       id: "app",

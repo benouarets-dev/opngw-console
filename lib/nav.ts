@@ -113,9 +113,10 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
 
 /**
  * Everything of the person and the organization, folded under one entry at the end: profile,
- * sign-in, sessions, then API tokens, members, domains and tenants (Settings is the tenant's).
+ * sign-in, sessions, GitHub, then API tokens, members, domains and tenants (Settings is the
+ * tenant's).
  */
-export function accountItem(orgAdmin: boolean, base?: string): NavItem {
+export function accountItem(orgAdmin: boolean): NavItem {
   return {
     href: "/settings",
     label: "nav.account",
@@ -124,10 +125,8 @@ export function accountItem(orgAdmin: boolean, base?: string): NavItem {
       { href: "/settings", label: "settings.general" },
       { href: "/settings/security", label: "settings.security" },
       { href: "/settings/sessions", label: "sessions.title" },
-      // The GitHub connection is the person's; the control plane still binds it to a tenant.
-      ...(base
-        ? [{ href: `${base}/github`, label: "nav.github" } as const]
-        : []),
+      // The person's own GitHub connections and those of their organizations (ADR-0084).
+      { href: "/settings/github", label: "nav.github" },
       ...organizationSettings(orgAdmin),
     ],
   }

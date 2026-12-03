@@ -39,7 +39,7 @@ export function TopBar({ me }: { me: Me }) {
   )
   const groups = [
     ...(entry && base ? tenantNav(base, entry.role === "admin") : []),
-    [accountItem(true, base)],
+    [accountItem(true)],
   ]
   const active = activeLink(groups, pathname)
   const tenants = me.organizations.flatMap((o) =>
@@ -48,7 +48,7 @@ export function TopBar({ me }: { me: Me }) {
   const search: SearchItem[] = [
     ...[
       ...(entry && base ? tenantNav(base, entry.role === "admin") : []),
-      [accountItem(orgAdmin, base)],
+      [accountItem(orgAdmin)],
     ]
       .flat()
       .flatMap((item) =>
@@ -89,7 +89,7 @@ export function TopBar({ me }: { me: Me }) {
               <ChevronsUpDownIcon className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-52">
-              {(accountItem(orgAdmin, base).children ?? []).map((link) => (
+              {(accountItem(orgAdmin).children ?? []).map((link) => (
                 <DropdownMenuItem
                   key={link.href}
                   render={<Link href={link.href} />}

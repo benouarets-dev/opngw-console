@@ -47,10 +47,22 @@ export default async function FromRepositoryPage({
                 name="pick"
                 label={t("apps.repository")}
                 required
-                options={repositories.map((r) => ({
-                  value: `${r.installation_id} ${r.html_url} ${r.default_branch}`,
-                  label: r.full_name,
-                }))}
+                options={(["organization", "personal"] as const)
+                  .map((source) => ({
+                    group:
+                      source === "organization"
+                        ? t("github.sourceOrganization", {
+                            organization: organization.name,
+                          })
+                        : t("github.sourcePersonal"),
+                    options: repositories
+                      .filter((r) => r.source === source)
+                      .map((r) => ({
+                        value: `${r.installation_id} ${r.html_url} ${r.default_branch}`,
+                        label: r.full_name,
+                      })),
+                  }))
+                  .filter((g) => g.options.length > 0)}
               />
               <TextField
                 id="pick-path"

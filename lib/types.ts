@@ -795,21 +795,44 @@ export interface ApplicationDeployment {
   }[]
 }
 
-/** The tenant's GitHub connection (ADR-0059). */
+/** Whose GitHub connection an installation is: the organization's or the person's own. */
+export type GitHubSource = "organization" | "personal"
+
+/** GitHub in a tenant: whether the app exists and the installations the caller can use there. */
 export interface GitHubConnection {
-  /** Absent while the platform has not created the GitHub App. */
-  install_url: string | null
+  /** False while the platform has not created the GitHub App. */
+  configured: boolean
   slug: string | null
   installations: {
     installation_id: number
     account: string
+    source: GitHubSource
     created_at: string
+  }[]
+}
+
+/** The GitHub connections of an organization or of the signed-in person (ADR-0084). */
+export interface GitHubOwnerConnection {
+  /** Absent while the platform has not created the GitHub App. */
+  install_url: string | null
+  slug: string | null
+  /** Whether the caller may connect and disconnect installations here. */
+  can_manage: boolean
+  installations: {
+    installation_id: number
+    account: string
+    created_at: string
+    /** Application sources that read through the installation. */
+    sources: number
   }[]
 }
 
 /** A repository a connected installation can read. */
 export interface GitHubRepository {
   installation_id: number
+  source: GitHubSource
+  /** GitHub account of the installation. */
+  account: string
   full_name: string
   html_url: string
   default_branch: string
