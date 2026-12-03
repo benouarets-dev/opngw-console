@@ -3,7 +3,7 @@ import { FingerprintIcon, PencilIcon, TagsIcon, Trash2Icon } from "lucide-react"
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { DataTable } from "@/components/page/data-table"
-import { CheckboxField, SelectField, TextField } from "@/components/page/fields"
+import { SelectField, TextField } from "@/components/page/fields"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
@@ -14,7 +14,6 @@ import type {
 } from "@/lib/types"
 
 import {
-  createRealmProvider,
   linkRealmProvider,
   removeProfileAttribute,
   removeRealmProvider,
@@ -24,33 +23,6 @@ import {
 } from "../actions"
 
 type Directory = { tenant: string; realm: string }
-
-export async function CreateProfileAttribute({ tenant, realm }: Directory) {
-  const t = await getT()
-  return (
-    <CreateDialog
-      trigger={t("realms.attribute.new")}
-      title={t("realms.attribute.new")}
-      action={saveProfileAttribute.bind(null, tenant, realm, null)}
-      submit={t("common.save")}
-    >
-      <TextField name="key" label={t("realms.attribute.key")} required />
-      <TextField
-        name="label"
-        label={t("common.name")}
-        maxLength={80}
-        required
-      />
-      <SelectField name="kind" label={t("realms.attribute.kind")}>
-        {(["text", "integer", "boolean"] as const).map((kind) => (
-          <option key={kind} value={kind}>
-            {t(`realms.attribute.${kind}`)}
-          </option>
-        ))}
-      </SelectField>
-    </CreateDialog>
-  )
-}
 
 export async function ProfileSchema({ tenant, realm }: Directory) {
   const [t, fields] = await Promise.all([
@@ -96,48 +68,6 @@ export async function ProfileSchema({ tenant, realm }: Directory) {
         </div>,
       ])}
     />
-  )
-}
-
-export async function CreateIdentityProvider({
-  tenant,
-  realm,
-  issuer,
-}: Directory & { issuer: string }) {
-  const t = await getT()
-  return (
-    <CreateDialog
-      trigger={t("realms.provider.new")}
-      title={t("realms.provider.new")}
-      description={t("realms.provider.callback", {
-        url: `${issuer}/federation/callback`,
-      })}
-      action={createRealmProvider.bind(null, tenant, realm)}
-      submit={t("common.save")}
-    >
-      <TextField name="name" label={t("common.name")} maxLength={60} required />
-      <TextField
-        name="issuer"
-        type="url"
-        label={t("realms.provider.issuer")}
-        maxLength={1024}
-        required
-      />
-      <TextField
-        name="client_id"
-        label={t("realms.provider.clientId")}
-        maxLength={255}
-        required
-      />
-      <TextField
-        name="client_secret"
-        type="password"
-        autoComplete="off"
-        label={t("realms.provider.clientSecret")}
-        maxLength={2048}
-      />
-      <CheckboxField name="sign_up" label={t("realms.provider.signup")} />
-    </CreateDialog>
   )
 }
 

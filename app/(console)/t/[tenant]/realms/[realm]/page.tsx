@@ -20,6 +20,7 @@ import { ActionForm } from "@/components/page/action-form"
 import { BrandingForm } from "@/components/realms/branding-form"
 import { CopyValue } from "@/components/page/copy-button"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import {
   CheckboxField,
@@ -54,16 +55,12 @@ import type {
 } from "@/lib/types"
 
 import {
-  createClient,
-  createGroup,
-  createOrganization,
   deleteClient,
   deleteGroup,
   deleteRealm,
   deleteRealmUser,
   deleteRole,
   exportRealmUser,
-  inviteToRealm,
   newClientSecret,
   recoverRealmUser,
   removeRealmUserTotp,
@@ -81,11 +78,9 @@ import {
 } from "../actions"
 import {
   ExternalProviders,
-  CreateIdentityProvider,
   PersonProfile,
   PersonProviders,
   ProfileSchema,
-  CreateProfileAttribute,
 } from "./directory-profile"
 
 const KINDS = ["web", "spa", "native", "service"] as const
@@ -166,79 +161,41 @@ export default async function RealmPage({
           </Button>
         )}
         {tab === "applications" && writable && (
-          <CreateDialog
-            trigger={t("realms.client.new")}
-            title={t("realms.client.new")}
-            action={createClient.bind(null, tenant, realm.id)}
-            submit={t("common.create")}
-          >
-            <ClientFields />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/clients/new`}>
+            {t("realms.client.new")}
+          </NewButton>
         )}
         {tab === "organizations" && (
-          <CreateDialog
-            trigger={t("realms.org.new")}
-            title={t("realms.org.new")}
-            action={createOrganization.bind(null, tenant, realm.id)}
-            submit={t("common.create")}
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              placeholder="Muster GmbH"
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/organizations/new`}>
+            {t("realms.org.new")}
+          </NewButton>
         )}
         {tab === "roles" && (
-          <CreateDialog
-            trigger={t("realms.role.new")}
-            title={t("realms.role.new")}
-            action={saveRole.bind(null, tenant, realm.id, null)}
-            submit={t("common.create")}
-          >
-            <RoleForm />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/roles/new`}>
+            {t("realms.role.new")}
+          </NewButton>
         )}
         {tab === "groups" && (
-          <CreateDialog
-            trigger={t("realms.group.new")}
-            title={t("realms.group.new")}
-            action={createGroup.bind(null, tenant, realm.id)}
-            submit={t("common.create")}
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              description={t("realms.group.nameHint")}
-              required
-              maxLength={63}
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/groups/new`}>
+            {t("realms.group.new")}
+          </NewButton>
         )}
         {tab === "attributes" && (
-          <CreateProfileAttribute tenant={tenant} realm={realm.id} />
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/attributes/new`}>
+            {t("realms.attribute.new")}
+          </NewButton>
         )}
         {tab === "providers" && (
-          <CreateIdentityProvider
-            tenant={tenant}
-            realm={realm.id}
-            issuer={realm.issuer}
-          />
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/providers/new`}>
+            {t("realms.provider.new")}
+          </NewButton>
         )}
         {(tab === "people" || tab === "invitations") && (
-          <CreateDialog
-            trigger={t("realms.invite")}
-            title={t("realms.invite")}
-            description={t(
-              realm.mail ? "realms.inviteMailHint" : "realms.inviteHint"
-            )}
-            action={inviteToRealm.bind(null, tenant, realm.id, null)}
-            submit={t("realms.invite")}
+          <NewButton
+            href={`/t/${tenant}/realms/${realm.id}/invitations/new?tab=${tab}`}
           >
-            <InviteFields tenant={tenant} realm={realm} />
-          </CreateDialog>
+            {t("realms.invite")}
+          </NewButton>
         )}
       </PageHeader>
       <LinkTabs
@@ -464,41 +421,6 @@ async function Applications({
         ) : null,
       ])}
     />
-  )
-}
-
-async function InviteFields({
-  tenant,
-  realm,
-}: {
-  tenant: string
-  realm: Realm
-}) {
-  const [t, clients] = await Promise.all([
-    getT(),
-    load<RealmClient[]>(`/tenants/${tenant}/realms/${realm.id}/clients`),
-  ])
-  return (
-    <>
-      <TextField
-        id="invite-email"
-        name="email"
-        type="email"
-        label={t("common.email")}
-        required
-      />
-      <SelectField name="client_id" label={t("realms.inviteTo")}>
-        <option value="">–</option>
-        {clients
-          .filter((c) => c.kind !== "service")
-          .map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-      </SelectField>
-      <MailFields realm={realm} id="invite" />
-    </>
   )
 }
 

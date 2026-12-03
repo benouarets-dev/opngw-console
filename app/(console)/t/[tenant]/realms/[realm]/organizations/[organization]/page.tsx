@@ -4,11 +4,12 @@ import { notFound } from "next/navigation"
 import { ActionForm } from "@/components/page/action-form"
 import { CopyValue } from "@/components/page/copy-button"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { CheckboxField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
-import { MailFields, RoleFields } from "@/components/realms/realm-fields"
+import { RoleFields } from "@/components/realms/realm-fields"
 import { SearchField } from "@/components/page/data-table"
 import { DangerZone } from "@/components/page/danger-zone"
 import { SectionCard } from "@/components/page/section-card"
@@ -27,7 +28,6 @@ import type {
 
 import {
   deleteOrganization,
-  inviteToRealm,
   removeMember,
   setMember,
   updateOrganization,
@@ -94,25 +94,11 @@ export default async function OrganizationPage({
           <CopyValue value={organization.id} label={t("realms.org.copyId")} />
         }
       >
-        <CreateDialog
-          trigger={t("realms.invite")}
-          title={t("realms.invite")}
-          description={t(
-            realm.mail ? "realms.inviteMailHint" : "realms.inviteHint"
-          )}
-          action={inviteToRealm.bind(null, tenant, realm.id, id)}
-          submit={t("realms.invite")}
+        <NewButton
+          href={`/t/${tenant}/realms/${realmId}/organizations/${id}/invitations/new`}
         >
-          <TextField
-            id="invite-email"
-            name="email"
-            type="email"
-            label={t("common.email")}
-            required
-          />
-          <RoleFields roles={roles} id="invite" />
-          <MailFields realm={realm} id="invite" />
-        </CreateDialog>
+          {t("realms.invite")}
+        </NewButton>
       </PageHeader>
       <DataTable
         toolbar={
