@@ -137,7 +137,7 @@ export function CreateFlow({
           onSuccess={() => router.push(doneHref)}
           layout={({ outcome, button, done }) => (
             <div className="grid lg:grid-cols-[1fr_40rem_1fr]">
-              <div className="px-4 pt-2 lg:px-10 lg:pt-15 lg:text-right">
+              <div className="px-4 pt-2 lg:px-10 lg:pt-10 lg:text-right">
                 <h1 className="text-sm font-medium">{title}</h1>
                 {description && (
                   <p className="mt-1 text-sm text-muted-foreground lg:ml-auto lg:max-w-64">
