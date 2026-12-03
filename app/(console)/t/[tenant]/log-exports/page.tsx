@@ -53,6 +53,41 @@ export default async function LogExportsPage({
     <>
       <PageHeader title={t("exports.title")} description={t("exports.hint")}>
         <CreateDialog
+          sections={[
+            {
+              value: "streams",
+              label: t("exports.streams"),
+              content: (
+                <>
+                  {STREAMS.map((s) => (
+                    <CheckboxField
+                      key={s}
+                      id={`stream-${s}`}
+                      name="streams"
+                      value={s}
+                      defaultChecked={s === "traffic"}
+                      label={t(`exports.stream.${s}`)}
+                    />
+                  ))}
+                </>
+              ),
+            },
+            {
+              value: "token",
+              label: t("exports.token"),
+              content: (
+                <>
+                  <TextField
+                    name="token"
+                    type="password"
+                    label={t("exports.token")}
+                    description={t("exports.tokenHint")}
+                    autoComplete="off"
+                  />
+                </>
+              ),
+            },
+          ]}
           trigger={t("exports.new")}
           title={t("exports.new")}
           description={t("exports.newHint")}
@@ -84,23 +119,6 @@ export default async function LogExportsPage({
             description={t("exports.endpointHint")}
             required
             placeholder="https://logs.example.com/opngw"
-          />
-          {STREAMS.map((s) => (
-            <CheckboxField
-              key={s}
-              id={`stream-${s}`}
-              name="streams"
-              value={s}
-              defaultChecked={s === "traffic"}
-              label={t(`exports.stream.${s}`)}
-            />
-          ))}
-          <TextField
-            name="token"
-            type="password"
-            label={t("exports.token")}
-            description={t("exports.tokenHint")}
-            autoComplete="off"
           />
         </CreateDialog>
       </PageHeader>

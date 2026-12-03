@@ -7,7 +7,7 @@ import { CheckboxField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
 import { StatusBadge } from "@/components/page/status-badge"
-import { FieldLegend, FieldSet } from "@/components/ui/field"
+import { FieldSet } from "@/components/ui/field"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
@@ -53,6 +53,35 @@ export default async function StorageKeysPage({
       >
         {writable && (
           <CreateDialog
+            sections={
+              buckets.buckets.length === 0
+                ? undefined
+                : [
+                    {
+                      value: "buckets",
+                      label: t("storage.buckets"),
+                      content: (
+                        <>
+                          {buckets.buckets.length > 0 && (
+                            <FieldSet className="gap-3">
+                              {buckets.buckets.map((b) => (
+                                <CheckboxField
+                                  key={b.id}
+                                  id={`bucket-${b.id}`}
+                                  name="buckets"
+                                  value={b.name}
+                                  label={
+                                    <code className="font-mono">{b.name}</code>
+                                  }
+                                />
+                              ))}
+                            </FieldSet>
+                          )}
+                        </>
+                      ),
+                    },
+                  ]
+            }
             trigger={t("storage.newKey")}
             title={t("storage.newKey")}
             description={t("storage.newKeyHint")}
@@ -71,22 +100,6 @@ export default async function StorageKeysPage({
               label={t("storage.write")}
               description={t("storage.writeHint")}
             />
-            {buckets.buckets.length > 0 && (
-              <FieldSet className="gap-3">
-                <FieldLegend variant="label">
-                  {t("storage.buckets")}
-                </FieldLegend>
-                {buckets.buckets.map((b) => (
-                  <CheckboxField
-                    key={b.id}
-                    id={`bucket-${b.id}`}
-                    name="buckets"
-                    value={b.name}
-                    label={<code className="font-mono">{b.name}</code>}
-                  />
-                ))}
-              </FieldSet>
-            )}
           </CreateDialog>
         )}
       </PageHeader>

@@ -54,6 +54,46 @@ export default async function TokenSettings() {
       <PageHeader title={t("tokens.title")} description={me.user.email}>
         {tenants.length > 0 && (
           <CreateDialog
+            sections={[
+              {
+                value: "scopes",
+                label: t("tokens.scopes"),
+                content: (
+                  <>
+                    {SCOPES.map((s) => (
+                      <CheckboxField
+                        key={s}
+                        id={`scope-${s}`}
+                        name="scopes"
+                        value={s}
+                        defaultChecked={s === "config:read"}
+                        label={<code>{s}</code>}
+                        description={t(`tokens.scope.${s}`)}
+                      />
+                    ))}
+                  </>
+                ),
+              },
+              {
+                value: "expiry",
+                label: t("tokens.validFor"),
+                content: (
+                  <>
+                    <SelectField
+                      name="expires_in_days"
+                      label={t("tokens.validFor")}
+                      defaultValue="90"
+                    >
+                      {[30, 90, 180, 365].map((d) => (
+                        <option key={d} value={d}>
+                          {t("tokens.days").replace("{days}", String(d))}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </>
+                ),
+              },
+            ]}
             trigger={t("tokens.new")}
             title={t("tokens.new")}
             description={t("tokens.hint")}
@@ -71,28 +111,6 @@ export default async function TokenSettings() {
               {tenants.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.label}
-                </option>
-              ))}
-            </SelectField>
-            {SCOPES.map((s) => (
-              <CheckboxField
-                key={s}
-                id={`scope-${s}`}
-                name="scopes"
-                value={s}
-                defaultChecked={s === "config:read"}
-                label={<code>{s}</code>}
-                description={t(`tokens.scope.${s}`)}
-              />
-            ))}
-            <SelectField
-              name="expires_in_days"
-              label={t("tokens.validFor")}
-              defaultValue="90"
-            >
-              {[30, 90, 180, 365].map((d) => (
-                <option key={d} value={d}>
-                  {t("tokens.days").replace("{days}", String(d))}
                 </option>
               ))}
             </SelectField>

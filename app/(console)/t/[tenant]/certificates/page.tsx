@@ -97,6 +97,38 @@ export default async function CertificatesPage({
       <PageHeader title={t("certs.title")} description={t("certs.hint")}>
         {tab === "internal" && ready && writable && (
           <CreateDialog
+            sections={[
+              {
+                value: "csr",
+                label: t("certs.csr"),
+                content: (
+                  <>
+                    <TextAreaField
+                      name="csr"
+                      label={t("certs.csr")}
+                      description={t("certs.csrHint")}
+                      rows={6}
+                      className="font-mono text-xs"
+                    />
+                  </>
+                ),
+              },
+              {
+                value: "p12",
+                label: t("certs.p12"),
+                content: (
+                  <>
+                    <TextField
+                      name="pkcs12_password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      label={t("certs.p12")}
+                    />
+                  </>
+                ),
+              },
+            ]}
             trigger={t("certs.issue")}
             title={t("certs.issue")}
             action={issueCertificate.bind(null, tenant)}
@@ -133,20 +165,6 @@ export default async function CertificatesPage({
               max={397}
               defaultValue={90}
               label={t("certs.validity")}
-            />
-            <TextAreaField
-              name="csr"
-              label={t("certs.csr")}
-              description={t("certs.csrHint")}
-              rows={6}
-              className="font-mono text-xs"
-            />
-            <TextField
-              name="pkcs12_password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              label={t("certs.p12")}
             />
           </CreateDialog>
         )}

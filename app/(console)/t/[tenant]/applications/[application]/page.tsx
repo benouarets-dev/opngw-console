@@ -203,6 +203,30 @@ export default async function ApplicationPage({
             description={t("apps.deployHint")}
             action={deploy.bind(null, tenant, app.id)}
             submit={t("apps.deploy")}
+            sections={[
+              {
+                value: "images",
+                label: t("apps.images"),
+                content: (
+                  <>
+                    {app.components
+                      .filter((component) => component.kind !== "workflow")
+                      .map((component) => (
+                        <TextField
+                          key={component.name}
+                          name={`image.${component.name}`}
+                          label={t("apps.imageOf", {
+                            component: component.name,
+                          })}
+                          placeholder="ghcr.io/acme/app@sha256:…"
+                          spellCheck={false}
+                          className="font-mono text-xs"
+                        />
+                      ))}
+                  </>
+                ),
+              },
+            ]}
           >
             <SelectField
               id="deploy-environment"
@@ -214,18 +238,6 @@ export default async function ApplicationPage({
                 label: env,
               }))}
             />
-            {app.components
-              .filter((component) => component.kind !== "workflow")
-              .map((component) => (
-                <TextField
-                  key={component.name}
-                  name={`image.${component.name}`}
-                  label={t("apps.imageOf", { component: component.name })}
-                  placeholder="ghcr.io/acme/app@sha256:…"
-                  spellCheck={false}
-                  className="font-mono text-xs"
-                />
-              ))}
           </CreateDialog>
         )}
       </PageHeader>
