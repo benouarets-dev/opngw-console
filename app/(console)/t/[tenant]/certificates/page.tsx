@@ -3,15 +3,15 @@ import { BanIcon, FileBadgeIcon, Trash2Icon } from "lucide-react"
 import { ActionForm } from "@/components/page/action-form"
 import { CopyButton, CopyValue } from "@/components/page/copy-button"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable, SearchField } from "@/components/page/data-table"
-import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
+import { SelectField, TextField } from "@/components/page/fields"
 import { FilterMenu } from "@/components/page/filter-menu"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
 import { PagedTable } from "@/components/page/paged-table"
 import { SectionCard } from "@/components/page/section-card"
 import { StatusBadge } from "@/components/page/status-badge"
-import { NativeSelectOption } from "@/components/ui/native-select"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { matches } from "@/lib/search"
@@ -26,12 +26,9 @@ import type {
 
 import {
   createDnsProvider,
-  createEabKey,
   deleteDnsProvider,
   deleteEabKey,
   deletePublicCertificate,
-  issueCertificate,
-  requestPublicCertificate,
   revokeCertificate,
 } from "../actions"
 
@@ -96,141 +93,19 @@ export default async function CertificatesPage({
     <>
       <PageHeader title={t("certs.title")} description={t("certs.hint")}>
         {tab === "internal" && ready && writable && (
-          <CreateDialog
-            sections={[
-              {
-                value: "csr",
-                label: t("certs.csr"),
-                content: (
-                  <>
-                    <TextAreaField
-                      name="csr"
-                      label={t("certs.csr")}
-                      description={t("certs.csrHint")}
-                      rows={6}
-                      className="font-mono text-xs"
-                    />
-                  </>
-                ),
-              },
-              {
-                value: "p12",
-                label: t("certs.p12"),
-                content: (
-                  <>
-                    <TextField
-                      name="pkcs12_password"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={8}
-                      label={t("certs.p12")}
-                    />
-                  </>
-                ),
-              },
-            ]}
-            trigger={t("certs.issue")}
-            title={t("certs.issue")}
-            action={issueCertificate.bind(null, tenant)}
-            submit={t("certs.issue")}
-            wide
-          >
-            <SelectField
-              name="profile"
-              label={t("certs.profile")}
-              defaultValue="server"
-              options={[
-                { value: "server", label: t("certs.server") },
-                { value: "client", label: t("certs.client") },
-              ]}
-            />
-            <TextField
-              name="common_name"
-              label={t("certs.commonName")}
-              required
-              maxLength={64}
-              placeholder="orders"
-            />
-            <TextField
-              name="names"
-              label={t("certs.names")}
-              description={t("certs.namesHint")}
-              placeholder="orders.internal 10.0.0.7"
-              className="font-mono"
-            />
-            <TextField
-              name="validity_days"
-              type="number"
-              min={1}
-              max={397}
-              defaultValue={90}
-              label={t("certs.validity")}
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/certificates/new`}>
+            {t("certs.issue")}
+          </NewButton>
         )}
         {tab === "public" && pki.acme && writable && (
-          <CreateDialog
-            trigger={t("public.request")}
-            title={t("public.request")}
-            description={t("public.challengeHint")}
-            action={requestPublicCertificate.bind(null, tenant)}
-            submit={t("public.request")}
-          >
-            <TextField
-              name="hosts"
-              label={t("public.hosts")}
-              description={t("certs.namesHint")}
-              required
-              placeholder="api.example.com *.apps.example.com"
-              className="font-mono"
-            />
-            <SelectField
-              name="challenge"
-              label={t("public.challenge")}
-              defaultValue="http-01"
-            >
-              <NativeSelectOption value="http-01">
-                {t("public.http01")}
-              </NativeSelectOption>
-              <NativeSelectOption value="tls-alpn-01">
-                {t("public.tlsAlpn01")}
-              </NativeSelectOption>
-              <NativeSelectOption
-                value="dns-01"
-                disabled={dnsProviders.length === 0}
-              >
-                {t("public.dns01")}
-              </NativeSelectOption>
-            </SelectField>
-            {dnsProviders.length > 0 && (
-              <SelectField
-                name="dns_provider_id"
-                label={t("public.dnsProvider")}
-                defaultValue=""
-                options={[
-                  { value: "", label: t("public.none") },
-                  ...dnsProviders.map((p) => ({ value: p.id, label: p.name })),
-                ]}
-              />
-            )}
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/certificates/public/new`}>
+            {t("public.request")}
+          </NewButton>
         )}
         {tab === "acme-server" && writable && acmeServer.directory && (
-          <CreateDialog
-            trigger={t("acmeServer.create")}
-            title={t("acmeServer.create")}
-            description={t("acmeServer.hint")}
-            action={createEabKey.bind(null, tenant)}
-            submit={t("acmeServer.create")}
-          >
-            <TextField
-              name="name"
-              label={t("acmeServer.keyName")}
-              required
-              maxLength={64}
-              placeholder="orders team"
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/certificates/acme-server/keys/new`}>
+            {t("acmeServer.create")}
+          </NewButton>
         )}
       </PageHeader>
       <LinkTabs

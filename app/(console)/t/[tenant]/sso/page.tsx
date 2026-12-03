@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { CreateDialog } from "@/components/page/create-dialog"
-import { SelectField, TextField } from "@/components/page/fields"
+import { NewButton } from "@/components/page/new-button"
 import { GroupRoles } from "@/components/sso/group-roles"
 import { IdpForm } from "@/components/sso/idp-form"
 import { PageHeader } from "@/components/page/page-header"
@@ -9,13 +8,7 @@ import { ScimProvisioning } from "@/components/sso/scim-provisioning"
 import { SsoMembers } from "@/components/sso/sso-members"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
-import { TENANT_ROLES } from "@/lib/roles"
-import {
-  addGroupRole,
-  createScimToken,
-  deleteIdp,
-  saveIdp,
-} from "@/lib/sso-actions"
+import { deleteIdp, saveIdp } from "@/lib/sso-actions"
 import { getTenant } from "@/lib/session"
 import type {
   GroupRole,
@@ -59,61 +52,14 @@ export default async function TenantSsoPage({
         description={t("sso.tenantHint")}
       >
         {view.idp && (
-          <CreateDialog
-            trigger={t("groups.add")}
-            title={t("groups.add")}
-            action={addGroupRole.bind(null, base)}
-            submit={t("groups.add")}
-          >
-            <TextField
-              name="group"
-              label={t("groups.group")}
-              description={t("groups.groupHint")}
-              required
-              maxLength={256}
-            />
-            <SelectField
-              name="role"
-              label={t("settings.tenantRole")}
-              defaultValue="viewer"
-            >
-              {TENANT_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {t(`roles.tenant.${r}`)}
-                </option>
-              ))}
-            </SelectField>
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/sso/groups/new`}>
+            {t("groups.add")}
+          </NewButton>
         )}
         {scim?.base_url && (
-          <CreateDialog
-            variant="outline"
-            trigger={t("scim.new")}
-            title={t("scim.new")}
-            description={t("scim.newHint")}
-            action={createScimToken.bind(null, base)}
-            submit={t("common.create")}
-          >
-            <TextField
-              id="scim-name"
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              defaultValue={view.idp?.name}
-            />
-            <SelectField
-              name="expires_in_days"
-              label={t("tokens.validFor")}
-              defaultValue="365"
-            >
-              {[90, 180, 365].map((d) => (
-                <option key={d} value={d}>
-                  {t("tokens.days").replace("{days}", String(d))}
-                </option>
-              ))}
-            </SelectField>
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/sso/scim/new`} variant="outline">
+            {t("scim.new")}
+          </NewButton>
         )}
       </PageHeader>
       <IdpForm
