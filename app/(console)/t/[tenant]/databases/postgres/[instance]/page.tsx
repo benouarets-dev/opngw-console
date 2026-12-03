@@ -4,6 +4,7 @@ import {
   HistoryIcon,
   InfoIcon,
   Trash2Icon,
+  UploadIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -17,6 +18,7 @@ import { DataTable } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
 import { TextAreaField, TextField } from "@/components/page/fields"
 import { DetailLayout } from "@/components/page/layouts"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
 import { SectionCard } from "@/components/page/section-card"
@@ -368,6 +370,7 @@ export default async function PostgresPage({
               { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("postgres.noJobs")}
+            emptyIcon={DownloadIcon}
             rows={jobs.jobs.map((job) => ({
               id: job.id,
               sortValues: {
@@ -377,14 +380,18 @@ export default async function PostgresPage({
               },
               cells: {
                 job: (
-                  <span className="font-medium">
+                  <NameCell
+                    icon={job.kind === "export" ? DownloadIcon : UploadIcon}
+                    extra={
+                      <span className="text-xs text-muted-foreground">
+                        {job.format === "sql" ? "SQL" : "custom"}
+                      </span>
+                    }
+                  >
                     {job.kind === "export"
                       ? t("postgres.kindExport")
                       : t("postgres.kindImport")}
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                      {job.format === "sql" ? "SQL" : "custom"}
-                    </span>
-                  </span>
+                  </NameCell>
                 ),
                 status: (
                   <span className="flex flex-col items-start gap-1">
@@ -432,9 +439,10 @@ export default async function PostgresPage({
                 actions:
                   deploy && job.downloadable ? (
                     <Button
-                      size="sm"
-                      variant="outline"
+                      size="icon-sm"
+                      variant="ghost"
                       nativeButton={false}
+                      aria-label={t("postgres.download")}
                       render={
                         <a
                           href={`${base}/download/${job.id}`}
@@ -443,13 +451,12 @@ export default async function PostgresPage({
                               ? t("postgres.expires", {
                                   date: date.format(new Date(job.expires_at)),
                                 })
-                              : undefined
+                              : t("postgres.download")
                           }
                         />
                       }
                     >
-                      <DownloadIcon data-icon="inline-start" />
-                      {t("postgres.download")}
+                      <DownloadIcon />
                     </Button>
                   ) : null,
               },

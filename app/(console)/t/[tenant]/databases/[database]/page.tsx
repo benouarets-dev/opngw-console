@@ -1,4 +1,4 @@
-import { BanIcon, HistoryIcon } from "lucide-react"
+import { BanIcon, HistoryIcon, KeyRoundIcon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
@@ -9,6 +9,7 @@ import { DataTable } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
 import { TextField } from "@/components/page/fields"
 import { DetailLayout } from "@/components/page/layouts"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
 import { ApiError, control, load } from "@/lib/control"
@@ -45,14 +46,16 @@ export default async function DatabasePage({
     dateStyle: "medium",
     timeStyle: "short",
   })
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+  const newToken = writable && (
+    <NewButton href={`/t/${tenant}/databases/${id}/tokens/new`}>
+      {t("databases.newToken")}
+    </NewButton>
+  )
   return (
     <>
       <PageHeader title={database.name} description={t("databases.queryHint")}>
-        {writable && (
-          <NewButton href={`/t/${tenant}/databases/${id}/tokens/new`}>
-            {t("databases.newToken")}
-          </NewButton>
-        )}
+        {newToken}
       </PageHeader>
       <DetailLayout
         rail={
@@ -68,7 +71,7 @@ export default async function DatabasePage({
                 },
                 {
                   label: t("databases.created"),
-                  value: date.format(new Date(database.created_at)),
+                  value: day.format(new Date(database.created_at)),
                 },
               ]}
             />
@@ -112,21 +115,24 @@ export default async function DatabasePage({
             id="database-tokens"
             columns={[
               { id: "name", header: t("common.name"), sortable: true },
-              { id: "created", header: t("databases.created"), sortable: true },
+              { id: "created", header: t("common.created"), sortable: true },
               { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("databases.noTokens")}
+            emptyIcon={KeyRoundIcon}
+            emptyAction={newToken}
             rows={tokens.map((token) => ({
               id: token.id,
               sortValues: { name: token.name, created: token.created_at },
               cells: {
-                name: <span className="font-medium">{token.name}</span>,
-                created: date.format(new Date(token.created_at)),
+                name: <NameCell icon={KeyRoundIcon}>{token.name}</NameCell>,
+                created: day.format(new Date(token.created_at)),
                 actions: writable ? (
                   <ActionForm
                     action={deleteToken.bind(null, tenant, id, token.id)}
                     submit={t("databases.revokeToken")}
                     confirm={t("databases.revokeConfirm")}
+                    variant="destructive"
                     icon={<BanIcon />}
                   />
                 ) : null,
