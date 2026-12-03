@@ -62,6 +62,10 @@ export default async function RegistryPage({
     )
   }
   const host = info.host
+  // The command line tool speaks plain HTTP only to a local development registry.
+  const loginTarget = /^(localhost|127\.0\.0\.1)(:|$)/.test(host)
+    ? `http://${host}`
+    : host
   const page = pageOf(query.page)
   const paging = {
     q: query.q ?? "",
@@ -115,7 +119,7 @@ export default async function RegistryPage({
       <Panel title={t("registry.signIn")}>
         <div className="flex flex-col gap-3 p-4 text-sm">
           <p className="text-muted-foreground">{t("registry.signInBrowser")}</p>
-          <Command value={`opngw registry login ${host}`} />
+          <Command value={`opngw registry login ${loginTarget}`} />
           <p className="text-muted-foreground">{t("registry.signInToken")}</p>
           <Command
             value={`echo "$OPNGW_TOKEN" | docker login ${host} -u token --password-stdin`}
