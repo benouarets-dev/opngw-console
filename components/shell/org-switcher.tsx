@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRightIcon, CheckIcon, ChevronsUpDownIcon } from "lucide-react"
+import { ArrowRightIcon, ChevronsUpDownIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
@@ -13,6 +13,7 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
+  CommandShortcut,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -96,7 +97,7 @@ export function OrgSwitcher({
       >
         {label}
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0" align="start">
+      <PopoverContent className="w-(--anchor-width) min-w-64 p-0" align="start">
         <Command
           filter={(value, search) =>
             value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
@@ -105,30 +106,26 @@ export function OrgSwitcher({
           <CommandInput placeholder={t("tenants.search")} autoFocus />
           <CommandList>
             <CommandEmpty>{t("search.empty")}</CommandEmpty>
-            {orgs.map((o, index) => (
-              <CommandGroup
-                key={o.organization.id}
-                heading={
-                  <span className="flex items-center gap-2">
-                    <span className={dot(index, "size-3")} />
-                    {o.organization.name}
-                  </span>
-                }
-              >
-                {o.tenants.map((e) => (
+            <CommandGroup>
+              {orgs.flatMap((o, index) =>
+                o.tenants.map((e) => (
                   <CommandItem
                     key={e.tenant.id}
                     value={`${e.tenant.name} ${o.organization.name} ${e.tenant.id}`}
+                    data-checked={e.tenant.id === current}
                     onSelect={() => go(`/t/${e.tenant.id}`)}
                   >
+                    <span className={dot(index, "size-3")} />
                     <span className="truncate">{e.tenant.name}</span>
-                    {e.tenant.id === current && (
-                      <CheckIcon className="ml-auto" />
+                    {orgs.length > 1 && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {o.organization.name}
+                      </span>
                     )}
                   </CommandItem>
-                ))}
-              </CommandGroup>
-            ))}
+                ))
+              )}
+            </CommandGroup>
             <CommandSeparator />
             <CommandGroup>
               <CommandItem
@@ -136,7 +133,9 @@ export function OrgSwitcher({
                 onSelect={() => go("/settings/tenants")}
               >
                 {t("tenants.all")}
-                <ArrowRightIcon className="ml-auto" />
+                <CommandShortcut>
+                  <ArrowRightIcon className="size-4" />
+                </CommandShortcut>
               </CommandItem>
             </CommandGroup>
           </CommandList>
