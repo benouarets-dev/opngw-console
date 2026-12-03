@@ -25,7 +25,7 @@ export function EmptyState({
   children?: React.ReactNode
 }) {
   return (
-    <Empty className={cn("border", className)}>
+    <Empty className={cn("border border-dashed", className)}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon />
