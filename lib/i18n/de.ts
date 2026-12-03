@@ -1690,4 +1690,10 @@ export const de: Messages = {
   "acmeServer.deleteConfirm":
     "Diesen Schlüssel löschen? ACME-Clients, die ihn nutzen, können sich nicht mehr registrieren.",
   "certs.serial": "Seriennummer",
+  "apiKeys.revokeConfirm":
+    "Diesen API-Schlüssel widerrufen? Anfragen damit werden sofort abgelehnt.",
+  "filter.active": "Aktiv",
+  "filter.expired": "Abgelaufen",
+  "members.removeConfirm":
+    "Dieses Mitglied entfernen? Der Zugriff endet sofort.",
 }

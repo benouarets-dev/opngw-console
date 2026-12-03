@@ -1666,6 +1666,11 @@ export const en = {
   "acmeServer.deleteConfirm":
     "Delete this key? ACME clients that use it can no longer register.",
   "certs.serial": "Serial number",
+  "apiKeys.revokeConfirm":
+    "Revoke this API key? Requests with it are rejected at once.",
+  "filter.active": "Active",
+  "filter.expired": "Expired",
+  "members.removeConfirm": "Remove this member? They lose access at once.",
 } as const
 
 export type MessageKey = keyof typeof en

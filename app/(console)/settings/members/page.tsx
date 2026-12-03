@@ -1,15 +1,18 @@
+import { UserIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { NewButton } from "@/components/page/new-button"
 import { PagedTable } from "@/components/page/paged-table"
 import { SelectField } from "@/components/page/fields"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { RowActions } from "@/components/page/row-actions"
-import { SearchField } from "@/components/page/data-table"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
+import { listUrl, oneOf } from "@/lib/list"
 import { matches } from "@/lib/search"
 import { getMe } from "@/lib/session"
 import { ORG_ROLES, TENANT_ROLES } from "@/lib/roles"
@@ -26,6 +29,10 @@ export default async function MembersSettings({
 }) {
   const [me, t, query] = await Promise.all([getMe(), getT(), searchParams])
   const { q } = query
+  const sort = oneOf(["role"] as const, query.sort)
+  const role = oneOf(ORG_ROLES, query.role)
+  const state = { q, sort, role }
+  const url = listUrl(state)
   const managed = me.organizations.filter(
     (o) => o.role === "owner" || o.role === "admin"
   )
@@ -71,7 +78,25 @@ export default async function MembersSettings({
           </NewButton>
         )}
       </PageHeader>
-      <SearchField placeholder={t("settings.searchEmail")} value={q} />
+      <div className="flex items-center gap-2">
+        <ListToolbar
+          state={state}
+          placeholder={t("settings.searchEmail")}
+          filters={[
+            {
+              param: "role",
+              options: ORG_ROLES.map((r) => ({
+                value: r,
+                label: t(`roles.org.${r}`),
+              })),
+            },
+          ]}
+          sorts={[
+            { label: t("common.name") },
+            { value: "role", label: t("common.role") },
+          ]}
+        />
+      </div>
       {managed.map((o, i) => {
         const access = (user: string) =>
           o.tenants.map((e, j) => ({
@@ -90,21 +115,33 @@ export default async function MembersSettings({
               bare
               page={query[`page-${o.organization.slug}`]}
               name={`page-${o.organization.slug}`}
-              params={query}
+              params={state}
               id="members"
-              sort={{
-                value: query[`sort-${o.organization.slug}`],
-                name: `sort-${o.organization.slug}`,
-              }}
               columns={[
-                { id: "name", header: t("common.name"), sortable: true },
-                { id: "role", header: t("common.role"), sortable: true },
+                {
+                  id: "name",
+                  header: t("common.name"),
+                  sortHref: url({ sort: undefined }),
+                  sorted: !sort ? "asc" : undefined,
+                },
+                {
+                  id: "role",
+                  header: t("common.role"),
+                  sortHref: url({ sort: "role" }),
+                  sorted: sort === "role" ? "asc" : undefined,
+                },
                 { id: "access", header: t("settings.tenantAccess") },
                 { id: "actions", header: "", align: "right", className: "w-0" },
               ]}
-              empty="–"
+              empty={q || role ? t("search.empty") : "–"}
               rows={members[i]
                 .filter((m) => matches(q, m.user.email, m.user.display_name))
+                .filter((m) => !role || m.role === role)
+                .sort((a, b) =>
+                  sort === "role"
+                    ? ORG_ROLES.indexOf(a.role) - ORG_ROLES.indexOf(b.role)
+                    : a.user.display_name.localeCompare(b.user.display_name)
+                )
                 .map((m) => {
                   const self = m.user.id === me.user.id
                   const implicit = m.role === "owner" || m.role === "admin"
@@ -116,20 +153,11 @@ export default async function MembersSettings({
                     !self && (m.role !== "owner" || o.role === "owner")
                   return {
                     id: m.user.id,
-                    sortValues: {
-                      name: m.user.display_name,
-                      role: ORG_ROLES.indexOf(m.role),
-                    },
                     cells: {
                       name: (
-                        <span className="flex flex-col">
-                          <span className="font-medium">
-                            {m.user.display_name}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {m.user.email}
-                          </span>
-                        </span>
+                        <NameCell icon={UserIcon} description={m.user.email}>
+                          {m.user.display_name}
+                        </NameCell>
                       ),
                       role: (
                         <Badge
@@ -219,6 +247,7 @@ export default async function MembersSettings({
                                 o.organization.id,
                                 m.user.id
                               ),
+                              confirm: t("members.removeConfirm"),
                               destructive: true,
                             },
                           ]}
