@@ -2,7 +2,7 @@ import { SmartphoneIcon } from "lucide-react"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -83,25 +83,25 @@ export default async function AppAuthorize({
           {Object.entries(hidden).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <button
+          {/* Button, not buttonVariants(): the variants live in a client module, which the server
+              cannot call. */}
+          <Button
             type="submit"
             name="decision"
             value="allow"
-            className={buttonVariants({ className: "h-10 w-full" })}
+            className="h-10 w-full"
           >
             {t("appAuth.allow")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             name="decision"
             value="deny"
-            className={buttonVariants({
-              variant: "outline",
-              className: "h-10 w-full",
-            })}
+            variant="outline"
+            className="h-10 w-full"
           >
             {t("appAuth.deny")}
-          </button>
+          </Button>
         </form>
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
           {t("appAuth.hint")}
