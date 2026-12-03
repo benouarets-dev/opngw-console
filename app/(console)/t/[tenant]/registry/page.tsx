@@ -2,6 +2,7 @@ import {
   AlertCircleIcon,
   ArrowLeftIcon,
   ContainerIcon,
+  TagIcon,
   Trash2Icon,
 } from "lucide-react"
 import Link from "next/link"
@@ -9,18 +10,24 @@ import Link from "next/link"
 import { ActionForm } from "@/components/page/action-form"
 import { Code } from "@/components/page/code"
 import { CopyButton } from "@/components/page/copy-button"
-import { DataTable, SearchField } from "@/components/page/data-table"
+import { DataTable } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
 import { EmptyState } from "@/components/page/empty-state"
 import { DetailLayout } from "@/components/page/layouts"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
+import { ResourceCard } from "@/components/page/resource-grid"
+import { ResourceList } from "@/components/page/resource-list"
 import { SectionCard } from "@/components/page/section-card"
 import { StatusBadge } from "@/components/page/status-badge"
+import type { View } from "@/components/page/view-toggle"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { listUrl } from "@/lib/list"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { getTenant } from "@/lib/session"
 import type { RegistryRepository, RegistryTag } from "@/lib/types"
@@ -43,7 +50,12 @@ export default async function RegistryPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ q?: string; page?: string; repository?: string }>
+  searchParams: Promise<{
+    q?: string
+    page?: string
+    view?: string
+    repository?: string
+  }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
   const [{ organization }, t, locale, info] = await Promise.all([
@@ -76,6 +88,8 @@ export default async function RegistryPage({
     ? `http://${host}`
     : host
   const page = pageOf(query.page)
+  const view: View = query.view === "grid" ? "grid" : "list"
+  const state = { q: query.q, view: view === "grid" ? view : undefined }
   const paging = {
     q: query.q ?? "",
     offset: String((page - 1) * PAGE_SIZE),
@@ -103,10 +117,9 @@ export default async function RegistryPage({
           throw error
         })
       : null
-  const date = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  })
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+  const repositoryHref = (r: RegistryRepository) =>
+    `?${new URLSearchParams({ repository: r.path })}`
   const example = `${host}/${organization.slug}/${query.repository ?? "shop/api"}`
 
   const rail = (
@@ -226,9 +239,7 @@ export default async function RegistryPage({
                     created: tag.created,
                   },
                   cells: {
-                    tag: (
-                      <code className="font-mono font-medium">{tag.tag}</code>
-                    ),
+                    tag: <NameCell icon={TagIcon}>{tag.tag}</NameCell>,
                     digest: (
                       <span className="flex items-center gap-1">
                         <code className="font-mono text-xs text-muted-foreground">
@@ -269,41 +280,38 @@ export default async function RegistryPage({
               params={{ repository: query.repository }}
             />
           </>
-        ) : list.repositories.length === 0 && !query.q ? (
-          <EmptyState
-            icon={ContainerIcon}
-            title={t("registry.empty")}
-            description={t("registry.emptyHint")}
-          />
         ) : (
-          <DataTable
-            toolbar={
-              <SearchField placeholder={t("registry.search")} value={query.q} />
-            }
+          <ResourceList
+            view={view}
             id="registry-repositories"
-            // The API has no sort: these headers sort only the loaded page in the browser.
+            toolbar={
+              <ListToolbar
+                state={state}
+                view={view}
+                placeholder={t("registry.search")}
+                sorts={[{ label: t("common.name") }]}
+              />
+            }
+            filtered={!!query.q}
             columns={[
               {
                 id: "repository",
                 header: t("registry.repository"),
-                sortable: true,
+                sortHref: listUrl(state)({ sort: undefined }),
+                sorted: "asc",
               },
               { id: "image", header: t("registry.image") },
             ]}
             empty={t("registry.empty")}
             emptyIcon={ContainerIcon}
+            emptyDescription={t("registry.emptyHint")}
             rows={list.repositories.map((r) => ({
               id: r.path,
-              sortValues: { repository: r.path },
               cells: {
                 repository: (
-                  <Link
-                    href={`?${new URLSearchParams({ repository: r.path })}`}
-                    className="flex items-center gap-2 font-medium underline-offset-4 hover:underline"
-                  >
-                    <ContainerIcon className="size-4 text-muted-foreground" />
+                  <NameCell icon={ContainerIcon} href={repositoryHref(r)}>
                     {r.path}
-                  </Link>
+                  </NameCell>
                 ),
                 image: (
                   <code className="font-mono text-xs text-muted-foreground">
@@ -312,9 +320,16 @@ export default async function RegistryPage({
                 ),
               },
             }))}
-            footer={
-              <Pager page={page} total={list.total} params={{ q: query.q }} />
-            }
+            cards={list.repositories.map((r) => (
+              <ResourceCard
+                key={r.path}
+                href={repositoryHref(r)}
+                icon={ContainerIcon}
+                title={r.path}
+                meta={<span className="font-mono text-xs">{r.image}</span>}
+              />
+            ))}
+            footer={<Pager page={page} total={list.total} params={state} />}
           />
         )}
       </DetailLayout>
