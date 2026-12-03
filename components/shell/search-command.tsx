@@ -14,7 +14,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import { Kbd } from "@/components/ui/kbd"
-import { SidebarMenuButton } from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
 import { useI18n } from "@/lib/i18n/client"
 
 /** A destination of the quick search. */
@@ -24,7 +24,7 @@ const noSubscribe = () => () => {}
 const isMac = () =>
   typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
-/** "Quick search" in the sidebar: a command dialog (also ⌘K / Ctrl+K) to jump to pages and tenants. */
+/** "Quick search" in the top bar: a command dialog (also ⌘K / Ctrl+K) to jump to pages and tenants. */
 export function SearchCommand({ items }: { items: SearchItem[] }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -46,19 +46,20 @@ export function SearchCommand({ items }: { items: SearchItem[] }) {
   const sections = [...new Set(items.map((i) => i.section))]
   return (
     <>
-      <SidebarMenuButton
+      <Button
         ref={shortcut}
         variant="outline"
-        tooltip={t("search.placeholder")}
+        size="sm"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground"
+        className="w-9 justify-start gap-2 px-2 text-muted-foreground sm:w-56"
+        aria-label={t("search.placeholder")}
       >
         <SearchIcon />
-        <span className="flex-1">{t("search.placeholder")}</span>
-        <Kbd className="group-data-[collapsible=icon]:hidden">
-          {mac ? "⌘K" : "Ctrl K"}
-        </Kbd>
-      </SidebarMenuButton>
+        <span className="hidden flex-1 text-left sm:inline">
+          {t("search.placeholder")}
+        </span>
+        <Kbd className="hidden sm:inline-flex">{mac ? "⌘K" : "Ctrl K"}</Kbd>
+      </Button>
       <CommandDialog
         open={open}
         onOpenChange={setOpen}

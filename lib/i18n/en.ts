@@ -50,6 +50,10 @@ export const en = {
   "nav.overview": "Overview",
   "nav.deployments": "Deployments",
   "nav.audit": "Audit log",
+  "nav.data": "Data",
+  "nav.observability": "Observability",
+  "nav.home": "Home",
+  "nav.docs": "Docs",
   "nav.settings": "Settings",
   "nav.tenant": "Tenant",
   "tenants.search": "Search tenants by name or ID…",
@@ -1565,6 +1569,10 @@ export const en = {
   "deploy.stepInputs": "Add variables and secrets",
   "deploy.stepDeploy": "Deploy",
   "deploy.installedHint": "A connected GitHub account can read this repository.",
+  "apps.createdAt": "Created",
+  "apps.copyId": "Copy application ID",
+  "apps.autoDeployShort": "Deploy on push",
+  "apps.deleteType": "Type {name} to confirm",
 } as const
 
 export type MessageKey = keyof typeof en

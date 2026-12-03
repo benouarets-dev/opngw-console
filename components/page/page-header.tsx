@@ -27,7 +27,7 @@ export function PageHeader({
     <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">
+          <h1 className="text-3xl font-semibold tracking-tight text-balance">
             {title}
           </h1>
           {badge}
