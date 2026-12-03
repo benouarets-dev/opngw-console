@@ -7,7 +7,6 @@ import {
   LanguagesIcon,
   LogOutIcon,
   MonitorIcon,
-  MonitorSmartphoneIcon,
   MoonIcon,
   SettingsIcon,
   SunIcon,
@@ -17,7 +16,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 
-import { setLocale, signOut, signOutEverywhere } from "@/app/actions"
+import { setLocale, signOut } from "@/app/actions"
 import { DOCS_URL } from "@/components/shell/help-buttons"
 import { UserAvatar } from "@/components/shell/user-avatar"
 import {
@@ -41,6 +40,11 @@ import {
 } from "@/components/ui/sidebar"
 import { useI18n } from "@/lib/i18n/client"
 import type { User } from "@/lib/types"
+
+const LANGUAGES = [
+  { value: "en", label: "English", flag: "🇬🇧" },
+  { value: "de", label: "Deutsch", flag: "🇩🇪" },
+] as const
 
 /**
  * The person at the bottom of the sidebar (avatar, name, email): account, docs, theme as a
@@ -126,7 +130,7 @@ export function UserMenu({ user }: { user: User }) {
                 <DropdownMenuSubTrigger>
                   <SunMoonIcon />
                   {t("nav.themeLabel")}
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ml-auto text-xs opacity-60">
                     {themes.find((option) => option.value === theme)?.label ??
                       t("settings.themeSystem")}
                   </span>
@@ -149,8 +153,8 @@ export function UserMenu({ user }: { user: User }) {
                 <DropdownMenuSubTrigger>
                   <LanguagesIcon />
                   {t("nav.language")}
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {locale === "de" ? "Deutsch" : "English"}
+                  <span className="ml-auto text-xs opacity-60">
+                    {LANGUAGES.find((l) => l.value === locale)?.label}
                   </span>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
@@ -158,12 +162,14 @@ export function UserMenu({ user }: { user: User }) {
                     value={locale}
                     onValueChange={(v) => void language(String(v))}
                   >
-                    <DropdownMenuRadioItem value="en">
-                      English
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="de">
-                      Deutsch
-                    </DropdownMenuRadioItem>
+                    {LANGUAGES.map((l) => (
+                      <DropdownMenuRadioItem key={l.value} value={l.value}>
+                        <span aria-hidden className="text-base leading-none">
+                          {l.flag}
+                        </span>
+                        {l.label}
+                      </DropdownMenuRadioItem>
+                    ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
@@ -173,10 +179,6 @@ export function UserMenu({ user }: { user: User }) {
               <DropdownMenuItem onClick={() => void signOut()}>
                 <LogOutIcon />
                 {t("nav.signOut")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void signOutEverywhere()}>
-                <MonitorSmartphoneIcon />
-                {t("nav.signOutEverywhere")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
