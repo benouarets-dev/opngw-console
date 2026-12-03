@@ -22,13 +22,17 @@ import {
 
 import type { MessageKey } from "@/lib/i18n"
 
-/** A page in the navigation; `?tab=` links select a tab of their page. */
+// The tenant console's navigation: the one source for the sidebar, the breadcrumb and the quick
+// search. Applications route themselves (ADR-0054); there are no hand-made routes, pools or APIs
+// in the console (ADR-0082).
+
+/** A page; links with `?tab=` select a tab of their page. */
 export interface NavLink {
   href: string
   label: MessageKey
 }
 
-/** A sidebar entry: a page, or a sub menu of pages (`children`). */
+/** A sidebar entry: a page, or a group of pages or tabs (`children`). */
 export interface NavItem extends NavLink {
   icon: LucideIcon
   children?: NavLink[]
@@ -39,10 +43,6 @@ export interface NavSection {
   items: NavItem[]
 }
 
-/**
- * The tenant console's navigation: the single source for the sidebar, the breadcrumb and the
- * quick search, so all three always name a page the same way.
- */
 export function tenantNav(base: string, admin: boolean): NavSection[] {
   return [
     {
@@ -90,8 +90,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
         { href: `${base}/github`, label: "nav.github", icon: GitBranchIcon },
       ],
     },
-    // Applications route themselves (ADR-0054); APIs are application components, so there are no
-    // hand-made routes, pools or APIs in the console (ADR-0082).
     {
       label: "nav.gateway",
       items: [
@@ -185,6 +183,14 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
   ]
 }
 
+/** Navigation without a tenant: only the account settings. */
+export const NO_TENANT_NAV: NavSection[] = [
+  {
+    label: "nav.manage",
+    items: [{ href: "/settings", label: "nav.settings", icon: SettingsIcon }],
+  },
+]
+
 /** Pages reached from elsewhere (wizards), named in the breadcrumb but not in the sidebar. */
 export const EXTRA_PAGES: Record<string, MessageKey> = {
   deploy: "deploy.title",
@@ -193,60 +199,97 @@ export const EXTRA_PAGES: Record<string, MessageKey> = {
 /** Where a path sits in the navigation. */
 export interface Place {
   section?: MessageKey
-  /** The sub menu, when the page is one of its children. */
   group?: NavItem
   page: NavLink
-  /** The selected tab, when the page's children are tabs (`?tab=`). */
   tab?: NavLink
   /** Path segments below the page (detail pages). */
   rest: string[]
 }
 
-/** Finds the page of `pathname` (and its `?tab=`): the navigation entry with the longest path. */
+const pathOf = (href: string) => href.split("?")[0]
+const tabOf = (href: string) =>
+  new URLSearchParams(href.split("?")[1] ?? "").get("tab")
+
+/** Whether all children of an item are tabs of one page (`?tab=`). */
+export function isTabGroup(item: NavItem): boolean {
+  return !!item.children?.every((c) => tabOf(c.href) !== null)
+}
+
+/**
+ * The page of `pathname` (and its `?tab=`): the link with the longest matching path. The tenant
+ * home matches only exactly. Detail pages of a tab group live below the tab's name
+ * (`/databases/postgres/<id>`).
+ */
 export function locate(
   sections: NavSection[],
   pathname: string,
   tab: string | null
 ): Place | undefined {
   let best: (Place & { length: number }) | undefined
-  const consider = (
-    link: NavLink,
-    section: MessageKey | undefined,
-    group?: NavItem
-  ) => {
-    const path = link.href.split("?")[0]
-    const inside = pathname === path || pathname.startsWith(`${path}/`)
-    // The overview matches its own path only, not every page of the tenant.
-    if (!inside || (best && best.length >= path.length)) return
-    if (inside && path.split("/").length === 3 && pathname !== path) return
-    const rest = pathname.slice(path.length).split("/").filter(Boolean)
-    best = { section, group, page: link, rest, length: path.length }
-  }
   for (const section of sections) {
     for (const item of section.items) {
-      if (!item.children) {
-        consider(item, section.label)
-        continue
-      }
-      const tabs = item.children.every((c) => c.href.includes("?tab="))
-      if (tabs) {
-        consider(item, section.label)
-        if (best?.page === item) {
-          const query = (c: NavLink) =>
-            new URLSearchParams(c.href.split("?")[1]).get("tab")
-          if (best.rest.length === 0) {
-            best.tab =
-              item.children.find((c) => query(c) === tab) ?? item.children[0]
-          } else {
-            // Detail pages of a tab live below the tab's name (`/databases/postgres/<id>`).
-            best.tab = item.children.find((c) => query(c) === best?.rest[0])
-            if (best.tab) best.rest = best.rest.slice(1)
-          }
+      const tabs = isTabGroup(item)
+      const links = item.children && !tabs ? item.children : [item]
+      for (const link of links) {
+        const path = pathOf(link.href)
+        const home = path.split("/").length === 3
+        const matches = home
+          ? pathname === path
+          : pathname === path || pathname.startsWith(`${path}/`)
+        if (!matches || (best && best.length >= path.length)) continue
+        const rest = pathname.slice(path.length).split("/").filter(Boolean)
+        let selected: NavLink | undefined
+        if (tabs && item.children) {
+          const name = rest.length > 0 ? rest[0] : tab
+          selected =
+            item.children.find((c) => tabOf(c.href) === name) ??
+            (rest.length === 0 ? item.children[0] : undefined)
+          if (rest.length > 0 && selected) rest.shift()
         }
-      } else {
-        for (const child of item.children) consider(child, section.label, item)
+        best = {
+          section: section.label,
+          group: item.children && !tabs ? item : undefined,
+          page: tabs ? item : link,
+          tab: selected,
+          rest,
+          length: path.length,
+        }
       }
     }
   }
-  return best
+  if (!best) return undefined
+  return {
+    section: best.section,
+    group: best.group,
+    page: best.page,
+    tab: best.tab,
+    rest: best.rest,
+  }
+}
+
+/** Whether a nav link is the current page (and tab). */
+export function isActive(
+  href: string,
+  pathname: string,
+  tab: string | null,
+  siblings: NavLink[] = []
+): boolean {
+  const path = pathOf(href)
+  const linkTab = tabOf(href)
+  const home = path.split("/").length === 3
+  const exact =
+    home ||
+    path === "/settings" ||
+    siblings.some(
+      (s) => pathOf(s.href) !== path && pathOf(s.href).startsWith(`${path}/`)
+    )
+  const onPage = exact
+    ? pathname === path
+    : pathname === path || pathname.startsWith(`${path}/`)
+  if (!onPage && !(linkTab && pathname.startsWith(`${path}/`))) return false
+  if (!linkTab) return onPage
+  const tabs = siblings.map((s) => tabOf(s.href))
+  const below = pathname.slice(path.length + 1).split("/")[0]
+  const current = tab ?? (tabs.includes(below) ? below : tabs[0])
+  return current === linkTab
 }

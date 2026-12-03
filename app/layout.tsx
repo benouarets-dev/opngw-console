@@ -1,10 +1,9 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { headers } from "next/headers"
-
-// Sonner injects its CSS with an inline <style> at runtime, which the CSP blocks; ship it as a file.
+// Sonner's styles as a file: its runtime <style> injection is blocked by the CSP.
 import "sonner/dist/styles.css"
-import "./globals.css"
+
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -12,16 +11,11 @@ import { I18nProvider } from "@/lib/i18n/client"
 import { getLocale } from "@/lib/i18n/server"
 import { cn } from "@/lib/utils"
 
-// Geist for text and code (shadcn/ui's default). next/font downloads them at build time and serves
-// them from this origin (no runtime calls).
-const fontSans = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-sans",
-})
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-})
+import "./globals.css"
+
+// Fonts are downloaded at build time and served from this origin (no runtime calls).
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
   title: { default: "opngw console", template: "%s · opngw" },
@@ -43,18 +37,15 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined
-  const locale = await getLocale()
+  const [nonce, locale] = await Promise.all([
+    headers().then((h) => h.get("x-nonce") ?? undefined),
+    getLocale(),
+  ])
   return (
     <html
       lang={locale}
       suppressHydrationWarning
-      className={cn(
-        "antialiased",
-        fontSans.variable,
-        fontMono.variable,
-        "font-sans"
-      )}
+      className={cn("font-sans antialiased", sans.variable, mono.variable)}
     >
       <body>
         <ThemeProvider nonce={nonce}>

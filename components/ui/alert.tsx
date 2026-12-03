@@ -10,10 +10,6 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
-        // opngw: notes and warnings.
-        info: "border-info/30 bg-info/5 text-foreground *:[svg]:text-info",
-        warning:
-          "border-warning/30 bg-warning/5 text-foreground *:[svg]:text-warning",
       },
     },
     defaultVariants: {

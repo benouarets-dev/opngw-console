@@ -58,31 +58,14 @@ function Carousel({
     },
     plugins
   )
-  // Scroll state read from embla's events with `useSyncExternalStore` instead of effects; the
-  // subscription also hands the API to `setApi` once it exists.
-  const subscribe = React.useCallback(
-    (notify: () => void) => {
-      if (!api) return () => {}
-      setApi?.(api)
-      api.on("reInit", notify)
-      api.on("select", notify)
-      return () => {
-        api.off("reInit", notify)
-        api.off("select", notify)
-      }
-    },
-    [api, setApi]
-  )
-  const canScrollPrev = React.useSyncExternalStore(
-    subscribe,
-    () => api?.canScrollPrev() ?? false,
-    () => false
-  )
-  const canScrollNext = React.useSyncExternalStore(
-    subscribe,
-    () => api?.canScrollNext() ?? false,
-    () => false
-  )
+  const [canScrollPrev, setCanScrollPrev] = React.useState(false)
+  const [canScrollNext, setCanScrollNext] = React.useState(false)
+
+  const onSelect = React.useCallback((api: CarouselApi) => {
+    if (!api) return
+    setCanScrollPrev(api.canScrollPrev())
+    setCanScrollNext(api.canScrollNext())
+  }, [])
 
   const scrollPrev = React.useCallback(() => {
     api?.scrollPrev()
@@ -104,6 +87,22 @@ function Carousel({
     },
     [scrollPrev, scrollNext]
   )
+
+  React.useEffect(() => {
+    if (!api || !setApi) return
+    setApi(api)
+  }, [api, setApi])
+
+  React.useEffect(() => {
+    if (!api) return
+    onSelect(api)
+    api.on("reInit", onSelect)
+    api.on("select", onSelect)
+
+    return () => {
+      api?.off("select", onSelect)
+    }
+  }, [api, onSelect])
 
   return (
     <CarouselContext.Provider

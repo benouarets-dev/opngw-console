@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 
 import { getMe } from "@/lib/session"
 
-/** Opens the first tenant the user can access. */
+/** The console's start: the first tenant, else the account settings. */
 export default async function Home() {
   const me = await getMe()
   const first = me.organizations.flatMap((o) => o.tenants)[0]

@@ -2,44 +2,30 @@ import * as React from "react"
 
 import { loadHighlighter } from "@/lib/highlighter"
 
-type Highlighter = Awaited<ReturnType<typeof loadHighlighter>>
-
-// Highlighters per language, loaded once and shared; components subscribe to the cache with
-// `useSyncExternalStore` instead of loading in an effect.
-const highlighters = new Map<string, Highlighter>()
-const loading = new Set<string>()
-const listeners = new Set<() => void>()
-
-function request(language: string) {
-  if (highlighters.has(language) || loading.has(language)) return
-  loading.add(language)
-  loadHighlighter(language)
-    .then((highlighter) => {
-      highlighters.set(language, highlighter)
-      listeners.forEach((notify) => notify())
-    })
-    .catch(() => {})
-    .finally(() => loading.delete(language))
-}
-
 export function useHighlightedCode(value: string, language: string) {
   // A trailing newline would render as an extra empty line.
   const code = value.endsWith("\n") ? value.slice(0, -1) : value
-  const subscribe = React.useCallback(
-    (notify: () => void) => {
-      listeners.add(notify)
-      request(language)
-      return () => {
-        listeners.delete(notify)
-      }
-    },
-    [language]
-  )
-  const highlighter = React.useSyncExternalStore(
-    subscribe,
-    () => highlighters.get(language) ?? null,
-    () => null
-  )
+  const [loaded, setLoaded] = React.useState<{
+    language: string
+    highlighter: Awaited<ReturnType<typeof loadHighlighter>>
+  } | null>(null)
+  const highlighter = loaded?.language === language ? loaded.highlighter : null
+
+  React.useEffect(() => {
+    let cancelled = false
+
+    loadHighlighter(language)
+      .then((next) => {
+        if (!cancelled) {
+          setLoaded({ language, highlighter: next })
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [language])
 
   // The complete lines, highlighted. While the code streams, only the new
   // lines are tokenized, starting from the grammar state of the last one.

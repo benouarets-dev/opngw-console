@@ -1,15 +1,16 @@
 "use client"
 
-import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
+import * as React from "react"
 
-function ThemeProvider({
+/** next-themes with the system default and the `d` hotkey to toggle light and dark. */
+export function ThemeProvider({
   children,
   ...props
 }: React.ComponentProps<typeof NextThemesProvider>) {
   return (
     <NextThemesProvider
-      attribute={["class", "data-mode"]}
+      attribute="class"
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
@@ -21,53 +22,37 @@ function ThemeProvider({
   )
 }
 
-function isTypingTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) {
-    return false
-  }
-
+function editable(target: EventTarget | null) {
   return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
   )
 }
 
+/** Presses of `d` outside inputs toggle the theme (listener attached by a ref callback). */
 function ThemeHotkey() {
   const { resolvedTheme, setTheme } = useTheme()
-
-  // "d" toggles light/dark. The window listener is attached by a ref callback with cleanup
-  // (React 19) instead of an effect.
-  const attach = React.useCallback(
+  const listen = React.useCallback(
     (node: HTMLSpanElement | null) => {
       if (!node) return
-      function onKeyDown(event: KeyboardEvent) {
-        if (event.defaultPrevented || event.repeat) {
+      const onKey = (event: KeyboardEvent) => {
+        if (
+          event.key !== "d" ||
+          event.repeat ||
+          event.defaultPrevented ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey ||
+          editable(event.target)
+        )
           return
-        }
-
-        if (event.metaKey || event.ctrlKey || event.altKey) {
-          return
-        }
-
-        if (event.key?.toLowerCase() !== "d") {
-          return
-        }
-
-        if (isTypingTarget(event.target)) {
-          return
-        }
-
         setTheme(resolvedTheme === "dark" ? "light" : "dark")
       }
-      window.addEventListener("keydown", onKeyDown)
-      return () => window.removeEventListener("keydown", onKeyDown)
+      document.addEventListener("keydown", onKey)
+      return () => document.removeEventListener("keydown", onKey)
     },
     [resolvedTheme, setTheme]
   )
-
-  return <span ref={attach} hidden />
+  return <span ref={listen} hidden />
 }
-
-export { ThemeProvider }

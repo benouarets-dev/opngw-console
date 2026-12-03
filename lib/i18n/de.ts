@@ -344,6 +344,10 @@ export const de: Messages = {
     "Ein anderer Export oder Import läuft. Versuche es gleich noch einmal.",
   "transfer.wrongPassphrase": "Die Passphrase hat mindestens 12 Zeichen.",
   "settings.slug": "Slug",
+  "common.retry": "Erneut versuchen",
+  "error.notFoundHint":
+    "Sie existiert nicht oder du hast keinen Zugriff darauf.",
+  "error.home": "Zurück zur Console",
   "error.title": "Etwas ist schiefgelaufen",
   "error.notFound": "Nicht gefunden",
   "nav.apiKeys": "API-Keys",
