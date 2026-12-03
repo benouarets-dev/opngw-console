@@ -3,12 +3,9 @@ import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
-import {
-  OrganizationField,
-  SelectField,
-  TextField,
-} from "@/components/page/fields"
+import { SelectField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { StatusBadge } from "@/components/page/status-badge"
 import { SecretValue } from "@/components/page/secret-value"
@@ -19,12 +16,7 @@ import { TENANT_ROLES } from "@/lib/roles"
 import { getMe } from "@/lib/session"
 import type { OrgDomain } from "@/lib/types"
 
-import {
-  addDomain,
-  removeDomain,
-  setDomainHome,
-  verifyDomain,
-} from "../actions"
+import { removeDomain, setDomainHome, verifyDomain } from "../actions"
 
 export const metadata: Metadata = { title: "Domains" }
 
@@ -47,24 +39,7 @@ export default async function DomainsSettings() {
     <div className="flex max-w-5xl flex-col gap-8">
       <PageHeader title={t("domains.title")} description={t("domains.hint")}>
         {managed.length > 0 && (
-          <CreateDialog
-            trigger={t("domains.add")}
-            title={t("domains.add")}
-            description={t("domains.addHint")}
-            action={addDomain}
-            submit={t("domains.add")}
-          >
-            <OrganizationField
-              label={t("settings.organization")}
-              organizations={managed.map((o) => o.organization)}
-            />
-            <TextField
-              name="domain"
-              label={t("domains.domain")}
-              required
-              placeholder="example.com"
-            />
-          </CreateDialog>
+          <NewButton href="/settings/domains/new">{t("domains.add")}</NewButton>
         )}
       </PageHeader>
       {managed.map((o, i) => (

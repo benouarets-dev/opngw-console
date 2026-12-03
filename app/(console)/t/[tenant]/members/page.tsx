@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { PagedTable } from "@/components/page/paged-table"
 import { SelectField } from "@/components/page/fields"
@@ -16,11 +17,7 @@ import { TENANT_ROLES } from "@/lib/roles"
 import { getMe, getTenant } from "@/lib/session"
 import type { Member, OrgRole, TenantRole } from "@/lib/types"
 
-import {
-  addTenantMember,
-  removeTenantMember,
-  setTenantRole,
-} from "../../../settings/actions"
+import { removeTenantMember, setTenantRole } from "../../../settings/actions"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -86,28 +83,9 @@ export default async function TenantMembersPage({
     <>
       <PageHeader title={t("members.title")} description={t("members.hint")}>
         {candidates.length > 0 && (
-          <CreateDialog
-            trigger={t("members.add")}
-            title={t("members.add")}
-            description={t("members.addHint")}
-            action={addTenantMember.bind(null, tenant)}
-            submit={t("members.add")}
-          >
-            <SelectField name="user" label={t("members.person")} required>
-              {candidates.map((m) => (
-                <option key={m.user.id} value={m.user.id}>
-                  {`${m.user.display_name} (${m.user.email})`}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              name="role"
-              label={t("common.role")}
-              defaultValue="viewer"
-            >
-              {roleOptions}
-            </SelectField>
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/members/new`}>
+            {t("members.add")}
+          </NewButton>
         )}
       </PageHeader>
       <PagedTable

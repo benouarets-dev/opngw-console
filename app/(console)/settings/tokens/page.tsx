@@ -2,34 +2,22 @@ import { BanIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
-import { CheckboxField, SelectField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
-import type { ManagementToken, RegistryLogin, TokenScope } from "@/lib/types"
+import type { ManagementToken, RegistryLogin } from "@/lib/types"
 
-import { createToken, revokeRegistryLogin, revokeToken } from "../actions"
+import { revokeRegistryLogin, revokeToken } from "../actions"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
   return { title: t("settings.title") }
 }
-
-const SCOPES: TokenScope[] = [
-  "config:read",
-  "config:write",
-  "config:deploy",
-  "audit:read",
-  "people:read",
-  "people:manage",
-  "registry:pull",
-  "registry:push",
-]
 
 /** Management API tokens of the signed-in user, for the command line tool and pipelines. */
 export default async function TokenSettings() {
@@ -53,68 +41,7 @@ export default async function TokenSettings() {
     <div className="flex max-w-5xl flex-col gap-8">
       <PageHeader title={t("tokens.title")} description={me.user.email}>
         {tenants.length > 0 && (
-          <CreateDialog
-            sections={[
-              {
-                value: "scopes",
-                label: t("tokens.scopes"),
-                content: (
-                  <>
-                    {SCOPES.map((s) => (
-                      <CheckboxField
-                        key={s}
-                        id={`scope-${s}`}
-                        name="scopes"
-                        value={s}
-                        defaultChecked={s === "config:read"}
-                        label={<code>{s}</code>}
-                        description={t(`tokens.scope.${s}`)}
-                      />
-                    ))}
-                  </>
-                ),
-              },
-              {
-                value: "expiry",
-                label: t("tokens.validFor"),
-                content: (
-                  <>
-                    <SelectField
-                      name="expires_in_days"
-                      label={t("tokens.validFor")}
-                      defaultValue="90"
-                    >
-                      {[30, 90, 180, 365].map((d) => (
-                        <option key={d} value={d}>
-                          {t("tokens.days").replace("{days}", String(d))}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </>
-                ),
-              },
-            ]}
-            trigger={t("tokens.new")}
-            title={t("tokens.new")}
-            description={t("tokens.hint")}
-            action={createToken}
-            submit={t("common.create")}
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              placeholder="deploy pipeline"
-            />
-            <SelectField name="tenant_id" label={t("tokens.tenant")} required>
-              {tenants.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.label}
-                </option>
-              ))}
-            </SelectField>
-          </CreateDialog>
+          <NewButton href="/settings/tokens/new">{t("tokens.new")}</NewButton>
         )}
       </PageHeader>
       <SectionCard

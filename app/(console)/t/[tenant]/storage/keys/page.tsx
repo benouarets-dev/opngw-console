@@ -1,20 +1,18 @@
 import { KeyRoundIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable, SearchField } from "@/components/page/data-table"
-import { CheckboxField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
 import { StatusBadge } from "@/components/page/status-badge"
-import { FieldSet } from "@/components/ui/field"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
-import type { StorageBucket, StorageKey } from "@/lib/types"
+import type { StorageKey } from "@/lib/types"
 
-import { createKey, deleteKey } from "../actions"
+import { deleteKey } from "../actions"
 
 /** S3 access keys of the object storage; the secret is shown once. */
 export default async function StorageKeysPage({
@@ -32,15 +30,11 @@ export default async function StorageKeysPage({
     offset: String((page - 1) * PAGE_SIZE),
     limit: String(PAGE_SIZE),
   })
-  const [t, locale, list, buckets] = await Promise.all([
+  const [t, locale, list] = await Promise.all([
     getT(),
     getLocale(),
     load<{ keys: StorageKey[]; total: number }>(
       `/tenants/${tenant}/storage/keys?${search}`
-    ),
-    // For the choice of buckets of a new key (an access key lists at most 100).
-    load<{ buckets: StorageBucket[]; total: number }>(
-      `/tenants/${tenant}/storage/buckets?limit=100`
     ),
   ])
   const writable = canWrite(entry)
@@ -52,55 +46,9 @@ export default async function StorageKeysPage({
         description={t("storage.keysHint")}
       >
         {writable && (
-          <CreateDialog
-            sections={
-              buckets.buckets.length === 0
-                ? undefined
-                : [
-                    {
-                      value: "buckets",
-                      label: t("storage.buckets"),
-                      content: (
-                        <>
-                          {buckets.buckets.length > 0 && (
-                            <FieldSet className="gap-3">
-                              {buckets.buckets.map((b) => (
-                                <CheckboxField
-                                  key={b.id}
-                                  id={`bucket-${b.id}`}
-                                  name="buckets"
-                                  value={b.name}
-                                  label={
-                                    <code className="font-mono">{b.name}</code>
-                                  }
-                                />
-                              ))}
-                            </FieldSet>
-                          )}
-                        </>
-                      ),
-                    },
-                  ]
-            }
-            trigger={t("storage.newKey")}
-            title={t("storage.newKey")}
-            description={t("storage.newKeyHint")}
-            action={createKey.bind(null, tenant)}
-            submit={t("common.create")}
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              placeholder="uploads"
-            />
-            <CheckboxField
-              name="write"
-              label={t("storage.write")}
-              description={t("storage.writeHint")}
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/storage/keys/new`}>
+            {t("storage.newKey")}
+          </NewButton>
         )}
       </PageHeader>
       <DataTable

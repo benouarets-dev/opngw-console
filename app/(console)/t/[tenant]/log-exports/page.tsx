@@ -3,9 +3,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
-import { CheckboxField, SelectField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { StatusBadge } from "@/components/page/status-badge"
 import { Badge } from "@/components/ui/badge"
@@ -14,19 +13,12 @@ import { getLocale, getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
 import type { LogExport } from "@/lib/types"
 
-import {
-  createLogExport,
-  deleteLogExport,
-  setLogExportEnabled,
-} from "../actions"
+import { deleteLogExport, setLogExportEnabled } from "../actions"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
   return { title: t("exports.title") }
 }
-
-const KINDS = ["webhook", "syslog", "otlp"] as const
-const STREAMS = ["traffic", "security_events", "audit"] as const
 
 /**
  * Destinations that receive the tenant's logs (ADR-0040): webhooks, syslog and OpenTelemetry
@@ -52,75 +44,9 @@ export default async function LogExportsPage({
   return (
     <>
       <PageHeader title={t("exports.title")} description={t("exports.hint")}>
-        <CreateDialog
-          sections={[
-            {
-              value: "streams",
-              label: t("exports.streams"),
-              content: (
-                <>
-                  {STREAMS.map((s) => (
-                    <CheckboxField
-                      key={s}
-                      id={`stream-${s}`}
-                      name="streams"
-                      value={s}
-                      defaultChecked={s === "traffic"}
-                      label={t(`exports.stream.${s}`)}
-                    />
-                  ))}
-                </>
-              ),
-            },
-            {
-              value: "token",
-              label: t("exports.token"),
-              content: (
-                <>
-                  <TextField
-                    name="token"
-                    type="password"
-                    label={t("exports.token")}
-                    description={t("exports.tokenHint")}
-                    autoComplete="off"
-                  />
-                </>
-              ),
-            },
-          ]}
-          trigger={t("exports.new")}
-          title={t("exports.new")}
-          description={t("exports.newHint")}
-          action={createLogExport.bind(null, tenant)}
-          submit={t("common.create")}
-        >
-          <TextField
-            name="name"
-            label={t("common.name")}
-            required
-            maxLength={100}
-            placeholder="SIEM"
-          />
-          <SelectField
-            name="kind"
-            label={t("exports.kind")}
-            description={t("exports.kindHint")}
-            defaultValue="webhook"
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t(`exports.kind.${k}`)}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            name="endpoint"
-            label={t("exports.endpoint")}
-            description={t("exports.endpointHint")}
-            required
-            placeholder="https://logs.example.com/opngw"
-          />
-        </CreateDialog>
+        <NewButton href={`/t/${tenant}/log-exports/new`}>
+          {t("exports.new")}
+        </NewButton>
       </PageHeader>
       <DataTable
         columns={[

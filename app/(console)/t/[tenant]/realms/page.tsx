@@ -1,7 +1,6 @@
 import { UsersRoundIcon } from "lucide-react"
 
-import { CreateDialog } from "@/components/page/create-dialog"
-import { CheckboxField, TextField } from "@/components/page/fields"
+import { NewButton } from "@/components/page/new-button"
 import { PageHeader } from "@/components/page/page-header"
 import { ResourceCard, ResourceGrid } from "@/components/page/resource-grid"
 import { EmptyState } from "@/components/page/empty-state"
@@ -10,8 +9,6 @@ import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
 import type { Realm } from "@/lib/types"
-
-import { createRealm } from "./actions"
 
 /** User directories: people of the tenant's applications and their sign-in pages (ADR-0048). */
 export default async function RealmsPage({
@@ -29,34 +26,9 @@ export default async function RealmsPage({
     <>
       <PageHeader title={t("realms.title")} description={t("realms.hint")}>
         {canWrite(entry) && (
-          <CreateDialog
-            trigger={t("realms.new")}
-            title={t("realms.new")}
-            description={t("realms.newHint")}
-            action={createRealm.bind(null, tenant)}
-            submit={t("common.create")}
-          >
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-              placeholder="customers"
-            />
-            <TextField
-              name="domain"
-              label={t("realms.domain")}
-              description={t("realms.domainHint")}
-              required
-              placeholder="id.example.com"
-              className="font-mono"
-            />
-            <CheckboxField
-              name="passwords"
-              label={t("realms.passwords")}
-              defaultChecked
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/realms/new`}>
+            {t("realms.new")}
+          </NewButton>
         )}
       </PageHeader>
       {realms.length === 0 ? (

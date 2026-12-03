@@ -3,17 +3,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import {
   TenantExport,
   TenantImport,
 } from "@/components/settings/tenant-transfer"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { DataTable } from "@/components/page/data-table"
-import {
-  OrganizationField,
-  SelectField,
-  TextField,
-} from "@/components/page/fields"
+import { SelectField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +18,7 @@ import { getT } from "@/lib/i18n/server"
 import { load } from "@/lib/control"
 import { getMe } from "@/lib/session"
 
-import { createTenant, setTenantRegion } from "../actions"
+import { setTenantRegion } from "../actions"
 
 export const metadata: Metadata = { title: "Tenants" }
 
@@ -61,29 +58,9 @@ export default async function TenantSettings({
           />
         )}
         {managed.length > 0 && (
-          <CreateDialog
-            trigger={t("settings.newTenant")}
-            title={t("settings.newTenant")}
-            action={createTenant}
-            submit={t("common.create")}
-          >
-            <OrganizationField
-              label={t("settings.organization")}
-              organizations={managed}
-            />
-            <TextField
-              name="name"
-              label={t("common.name")}
-              required
-              maxLength={100}
-            />
-            <TextField
-              name="slug"
-              label={t("settings.slug")}
-              required
-              pattern="[a-z0-9-]{1,63}"
-            />
-          </CreateDialog>
+          <NewButton href="/settings/tenants/new">
+            {t("settings.newTenant")}
+          </NewButton>
         )}
       </PageHeader>
       {transferError && (

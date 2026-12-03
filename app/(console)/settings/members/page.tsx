@@ -3,12 +3,9 @@ import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { PagedTable } from "@/components/page/paged-table"
-import {
-  OrganizationField,
-  SelectField,
-  TextField,
-} from "@/components/page/fields"
+import { SelectField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { SearchField } from "@/components/page/data-table"
 import { SectionCard } from "@/components/page/section-card"
@@ -20,7 +17,7 @@ import { getMe } from "@/lib/session"
 import { ORG_ROLES, TENANT_ROLES } from "@/lib/roles"
 import type { Member, OrgRole, TenantRole } from "@/lib/types"
 
-import { invite, removeMember, setOrgRole, setTenantAccess } from "../actions"
+import { removeMember, setOrgRole, setTenantAccess } from "../actions"
 
 export const metadata: Metadata = { title: "Members" }
 
@@ -71,55 +68,9 @@ export default async function MembersSettings({
         description={t("settings.membersHint")}
       >
         {managed.length > 0 && (
-          <CreateDialog
-            trigger={t("settings.inviteMembers")}
-            title={t("settings.inviteMembers")}
-            action={invite}
-            submit={t("settings.invite")}
-          >
-            <TextField
-              name="email"
-              type="email"
-              label={t("common.email")}
-              required
-            />
-            <OrganizationField
-              label={t("settings.organization")}
-              organizations={managed.map((o) => o.organization)}
-            />
-            <SelectField
-              label={t("common.role")}
-              name="org_role"
-              defaultValue="member"
-            >
-              {orgOptions(
-                assignable(managed.length === 1 ? managed[0].role : "owner")
-              )}
-            </SelectField>
-            <SelectField
-              label={t("nav.tenant")}
-              name="tenant_id"
-              defaultValue=""
-            >
-              <option value="">{t("common.none")}</option>
-              {managed.map((o) => (
-                <optgroup key={o.organization.id} label={o.organization.name}>
-                  {o.tenants.map((e) => (
-                    <option key={e.tenant.id} value={e.tenant.id}>
-                      {e.tenant.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </SelectField>
-            <SelectField
-              label={t("settings.tenantRole")}
-              name="tenant_role"
-              defaultValue="viewer"
-            >
-              {tenantOptions}
-            </SelectField>
-          </CreateDialog>
+          <NewButton href="/settings/members/new">
+            {t("settings.inviteMembers")}
+          </NewButton>
         )}
       </PageHeader>
       <SearchField placeholder={t("settings.searchEmail")} value={q} />
