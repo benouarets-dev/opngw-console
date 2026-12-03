@@ -1525,6 +1525,7 @@ export const de: Messages = {
   "databases.notDeployed": "Nicht deployt",
   "databases.running": "Läuft",
   "databases.unknown": "Unbekannt",
+  "databases.boundBy": "Bindings: {count}",
   "postgres.hintApp": "PostgreSQL {version} von {application} ({environment}).",
   "postgres.hintStandalone": "PostgreSQL {version}, eigenständig.",
   "postgres.export": "Exportieren",
@@ -1573,17 +1574,17 @@ export const de: Messages = {
   "postgres.status.failed": "Fehlgeschlagen",
   "postgres.download": "Herunterladen",
   "postgres.expires": "Verfügbar bis {date}",
-  "postgres.noDomain":
-    "Noch nicht erreichbar: Für diese Installation ist keine PostgreSQL-Domain eingerichtet.",
   "postgres.standaloneHint":
-    "Verbindung mit TLS (sslmode=verify-full) über das Gateway. Anwendungen nutzen die URL als externe Ressource (provider: external, Secret <name>-url).",
-  "postgres.revealApp": "URL der Anwendungsrolle anzeigen",
-  "postgres.revealOwner": "Owner-URL anzeigen",
-  "postgres.allow": "Erlaubte Netze",
-  "postgres.allowAny": "Jede Adresse darf sich verbinden (mit Passwort).",
-  "postgres.allowLabel": "Netze (CIDR)",
-  "postgres.allowHint":
-    "Eines pro Zeile, z. B. 203.0.113.0/24. Leer erlaubt jede Adresse.",
+    "Anwendungen erreichen die Datenbank nur über ein Binding in ihrer opngw.yaml; sie hat keine öffentliche Adresse. Sie bekommen die Variablen <binding>-host, -database, -user und die Secrets <binding>-url und <binding>-owner-url.",
+  "postgres.bindings": "Bindings",
+  "postgres.bindingsHint":
+    "Anwendungsumgebungen, die diese Datenbank bei ihrem letzten Deployment binden.",
+  "postgres.noBindings": "Noch keine Umgebung bindet diese Datenbank.",
+  "postgres.environment": "Umgebung",
+  "postgres.bindingName": "Binding",
+  "postgres.bindingAs": "{application} ({environment}) als {resource}",
+  "postgres.inUse":
+    "Noch gebunden von {bindings}. Entferne das Binding aus dem Manifest und deploye, bevor du die Datenbank löschst.",
   "postgres.delete": "Datenbank löschen",
   "postgres.deleteHint":
     "Der Server wird gestoppt und die Datenbank ist nicht mehr erreichbar. Backups bleiben sieben Tage erhalten.",

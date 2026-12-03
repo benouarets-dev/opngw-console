@@ -1505,6 +1505,7 @@ export const en = {
   "databases.notDeployed": "Not deployed",
   "databases.running": "Running",
   "databases.unknown": "Unknown",
+  "databases.boundBy": "Bindings: {count}",
   "postgres.hintApp": "PostgreSQL {version} of {application} ({environment}).",
   "postgres.hintStandalone": "PostgreSQL {version}, standalone.",
   "postgres.export": "Export",
@@ -1553,17 +1554,17 @@ export const en = {
   "postgres.status.failed": "Failed",
   "postgres.download": "Download",
   "postgres.expires": "Available until {date}",
-  "postgres.noDomain":
-    "Not reachable yet: no PostgreSQL domain is configured for this installation.",
   "postgres.standaloneHint":
-    "Connect with TLS (sslmode=verify-full) through the gateway. Applications use the URL as an external resource (provider: external, secret <name>-url).",
-  "postgres.revealApp": "Show application URL",
-  "postgres.revealOwner": "Show owner URL",
-  "postgres.allow": "Allowed networks",
-  "postgres.allowAny": "Every address may connect (with the password).",
-  "postgres.allowLabel": "Networks (CIDR)",
-  "postgres.allowHint":
-    "One per line, e.g. 203.0.113.0/24. Empty allows every address.",
+    "Applications reach the database only through a binding in their opngw.yaml; it has no public address. They get the variables <binding>-host, -database, -user and the secrets <binding>-url and <binding>-owner-url.",
+  "postgres.bindings": "Bindings",
+  "postgres.bindingsHint":
+    "Application environments that bind this database at their latest deployment.",
+  "postgres.noBindings": "No environment binds this database yet.",
+  "postgres.environment": "Environment",
+  "postgres.bindingName": "Binding",
+  "postgres.bindingAs": "{application} ({environment}) as {resource}",
+  "postgres.inUse":
+    "Still bound by {bindings}. Remove the binding from the manifest and deploy before deleting the database.",
   "postgres.delete": "Delete database",
   "postgres.deleteHint":
     "The server stops and the database can no longer be reached. Backups are kept for seven days.",

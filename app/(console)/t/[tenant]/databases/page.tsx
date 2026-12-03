@@ -310,8 +310,15 @@ export default async function DatabasesPage({
                 </span>
               </span>
             ) : (
-              <span className="text-muted-foreground">
-                {t("databases.standalone")}
+              <span className="flex flex-col">
+                <span className="text-muted-foreground">
+                  {t("databases.standalone")}
+                </span>
+                {p.bindings.length > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("databases.boundBy", { count: p.bindings.length })}
+                  </span>
+                )}
               </span>
             ),
             version: p.version,

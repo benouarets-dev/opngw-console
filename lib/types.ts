@@ -957,28 +957,18 @@ export interface PostgresInstance {
   }
   last_export: PostgresJob | null
   last_import: PostgresJob | null
-  /** Standalone only: where the gateway accepts TLS connections (ADR-0081). */
-  endpoint: {
-    /** `null` while no `postgres_domain` is configured. */
-    host: string | null
-    port: number
-    /** Allowed client networks (CIDR); empty allows every address. */
-    allow: string[]
-    created_at: string
-  } | null
+  /** Environments that bind a standalone database (ADR-0083); empty for application instances. */
+  bindings: PostgresBinding[]
+  /** When a standalone database was created; `null` for application instances. */
+  created_at: string | null
 }
 
-/** Credentials of a standalone PostgreSQL database, revealed on request (ADR-0081). */
-export interface PostgresConnection {
-  host: string | null
-  port: number
-  database: string
-  owner_user: string
-  owner_password: string
-  user: string
-  password: string
-  owner_url: string | null
-  url: string | null
+/** An application environment that binds a standalone PostgreSQL database (ADR-0083). */
+export interface PostgresBinding {
+  application: { id: string; name: string }
+  environment: string
+  /** The binding's name in the application's manifest. */
+  resource: string
 }
 
 /** A token of a database without its secret. */

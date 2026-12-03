@@ -3,6 +3,7 @@ import {
   DownloadIcon,
   HistoryIcon,
   InfoIcon,
+  LayersIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react"
@@ -11,12 +12,13 @@ import { notFound } from "next/navigation"
 
 import { PostgresImport } from "@/components/data/postgres-import"
 import { ActionForm } from "@/components/page/action-form"
+import { Code as CodeBlock } from "@/components/page/code"
 import { CopyValue } from "@/components/page/copy-button"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { DangerZone } from "@/components/page/danger-zone"
 import { DataTable } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
-import { TextAreaField, TextField } from "@/components/page/fields"
+import { TextField } from "@/components/page/fields"
 import { DetailLayout } from "@/components/page/layouts"
 import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
@@ -35,8 +37,6 @@ import {
   deletePostgres,
   restorePostgresInstance,
   restoreStandalone,
-  revealPostgresUrl,
-  setPostgresAllow,
   startExport,
 } from "../../actions"
 import { InstanceStatus } from "../../instance-status"
@@ -97,7 +97,9 @@ export default async function PostgresPage({
     (j) => j.status === "pending" || j.status === "running"
   )
   const app = instance.application
-  const endpoint = instance.endpoint
+  const standalone = instance.kind === "standalone"
+  const bound = instance.bindings.length > 0
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   const environment = instance.environment ?? ""
 
   return (
@@ -195,6 +197,14 @@ export default async function PostgresPage({
                       ? t("postgres.grantsExplicit")
                       : t("postgres.grantsDefault"),
                 },
+                ...(instance.created_at
+                  ? [
+                      {
+                        label: t("databases.created"),
+                        value: day.format(new Date(instance.created_at)),
+                      },
+                    ]
+                  : []),
                 { label: "ID", value: <CopyValue value={instance.id} /> },
               ]}
             />
@@ -264,28 +274,20 @@ export default async function PostgresPage({
           description={
             app
               ? t("postgres.connectionHint", { name: instance.resource })
-              : endpoint
-                ? t("postgres.standaloneHint")
-                : undefined
+              : t("postgres.standaloneHint")
           }
         >
           <div className="flex flex-col gap-4">
             <dl className="grid gap-4 sm:grid-cols-2">
               {[
-                [
-                  t("postgres.host"),
-                  endpoint ? (
-                    endpoint.host ? (
-                      <CopyValue value={`${endpoint.host}:${endpoint.port}`} />
-                    ) : (
-                      <span className="font-normal text-muted-foreground">
-                        {t("postgres.noDomain")}
-                      </span>
-                    )
-                  ) : (
-                    <Code>{instance.resource}:5432</Code>
-                  ),
-                ],
+                ...(app
+                  ? [
+                      [
+                        t("postgres.host"),
+                        <Code key="h">{instance.resource}:5432</Code>,
+                      ],
+                    ]
+                  : []),
                 [
                   t("postgres.database"),
                   <CopyValue key="d" value={instance.database} />,
@@ -305,54 +307,60 @@ export default async function PostgresPage({
                 </div>
               ))}
             </dl>
-            {endpoint && deploy && endpoint.host && (
-              <div className="flex flex-wrap gap-2 border-t pt-4">
-                <ActionForm
-                  action={revealPostgresUrl.bind(null, tenant, id, "app")}
-                  submit={t("postgres.revealApp")}
-                  variant="outline"
-                  size="sm"
-                />
-                <ActionForm
-                  action={revealPostgresUrl.bind(null, tenant, id, "owner")}
-                  submit={t("postgres.revealOwner")}
-                  variant="outline"
-                  size="sm"
-                />
-              </div>
+            {standalone && (
+              <CodeBlock
+                language="yaml"
+                title="opngw.yaml"
+                value={`resources:\n  ${instance.resource}: { kind: postgres, database: ${instance.resource} }\n`}
+              />
             )}
           </div>
         </SectionCard>
-        {endpoint &&
-          (writable ? (
-            <ActionForm
-              title={t("postgres.allow")}
-              description={
-                endpoint.allow.length > 0
-                  ? endpoint.allow.join(", ")
-                  : t("postgres.allowAny")
-              }
-              action={setPostgresAllow.bind(null, tenant, id)}
-              submit={t("common.save")}
-            >
-              <TextAreaField
-                name="allow"
-                label={t("postgres.allowLabel")}
-                description={t("postgres.allowHint")}
-                defaultValue={endpoint.allow.join("\n")}
-                className="font-mono text-xs"
-              />
-            </ActionForm>
-          ) : (
-            <SectionCard
-              title={t("postgres.allow")}
-              description={
-                endpoint.allow.length > 0
-                  ? endpoint.allow.join(", ")
-                  : t("postgres.allowAny")
-              }
+        {standalone && (
+          <SectionCard
+            title={t("postgres.bindings")}
+            description={t("postgres.bindingsHint")}
+            flush
+          >
+            <DataTable
+              bare
+              id="postgres-bindings"
+              columns={[
+                {
+                  id: "application",
+                  header: t("databases.usedBy"),
+                  sortable: true,
+                },
+                {
+                  id: "environment",
+                  header: t("postgres.environment"),
+                  sortable: true,
+                },
+                { id: "resource", header: t("postgres.bindingName") },
+              ]}
+              empty={t("postgres.noBindings")}
+              rows={instance.bindings.map((b) => ({
+                id: `${b.application.id}/${b.environment}/${b.resource}`,
+                sortValues: {
+                  application: b.application.name,
+                  environment: b.environment,
+                },
+                cells: {
+                  application: (
+                    <NameCell
+                      icon={LayersIcon}
+                      href={`/t/${tenant}/applications/${b.application.id}`}
+                    >
+                      {b.application.name}
+                    </NameCell>
+                  ),
+                  environment: b.environment,
+                  resource: <Code>{b.resource}</Code>,
+                },
+              }))}
             />
-          ))}
+          </SectionCard>
+        )}
         <SectionCard title={t("postgres.jobs")} flush>
           <DataTable
             bare
@@ -464,14 +472,26 @@ export default async function PostgresPage({
           />
         </SectionCard>
         <Pager page={page} total={jobs.total} />
-        {endpoint && writable && (
+        {standalone && writable && (
           <DangerZone
             title={t("postgres.delete")}
             rows={[
               {
                 title: t("postgres.delete"),
-                description: t("postgres.deleteHint"),
-                action: (
+                description: bound
+                  ? t("postgres.inUse", {
+                      bindings: instance.bindings
+                        .map((b) =>
+                          t("postgres.bindingAs", {
+                            application: b.application.name,
+                            environment: b.environment,
+                            resource: b.resource,
+                          })
+                        )
+                        .join(", "),
+                    })
+                  : t("postgres.deleteHint"),
+                action: bound ? null : (
                   <CreateDialog
                     variant="destructive"
                     icon={<Trash2Icon data-icon="inline-start" />}

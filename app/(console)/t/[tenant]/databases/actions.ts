@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { control, errorMessage } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
+import { getT } from "@/lib/i18n/server"
 import type {
   DatabaseTokenCreated,
   FormState,
-  PostgresConnection,
+  PostgresInstance,
 } from "@/lib/types"
 
 // Server Actions for SQLite databases and their tokens (ADR-0065). A token is only in the response
@@ -169,43 +170,6 @@ export async function restoreStandalone(
   )
 }
 
-export async function setPostgresAllow(
-  tenant: string,
-  instance: string,
-  _state: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const allow = String(formData.get("allow") ?? "")
-    .split(/[\s,]+/)
-    .filter(Boolean)
-  return run(tenant, () =>
-    control(`/tenants/${tenant}/postgres/${encodeURIComponent(instance)}`, {
-      method: "PATCH",
-      body: { allow },
-    })
-  )
-}
-
-/** Reveals one connection URL as a one-time secret (audited by the API). */
-export async function revealPostgresUrl(
-  tenant: string,
-  instance: string,
-  role: "app" | "owner",
-  _state: FormState
-): Promise<FormState> {
-  try {
-    const connection = await control<PostgresConnection>(
-      `/tenants/${tenant}/postgres/${encodeURIComponent(instance)}/connection`,
-      { method: "POST" }
-    )
-    const url = role === "owner" ? connection.owner_url : connection.url
-    if (!url) return { error: "no postgres_domain is configured" }
-    return { ok: true, secret: url }
-  } catch (error) {
-    return { error: errorMessage(error) }
-  }
-}
-
 export async function deletePostgres(
   tenant: string,
   instance: string,
@@ -221,8 +185,39 @@ export async function deletePostgres(
       }
     )
   } catch (error) {
+    if (error instanceof ApiError && error.code === "in_use") {
+      return { error: await inUse(tenant, instance, error) }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/databases`, "layout")
   redirect(`/t/${tenant}/databases?tab=postgres`)
+}
+
+/** Why a bound database cannot be deleted, with every environment that binds it (ADR-0083). */
+async function inUse(
+  tenant: string,
+  instance: string,
+  error: ApiError
+): Promise<string> {
+  const t = await getT()
+  try {
+    const { bindings } = await control<PostgresInstance>(
+      `/tenants/${tenant}/postgres/${encodeURIComponent(instance)}`
+    )
+    if (bindings.length === 0) return error.message
+    return t("postgres.inUse", {
+      bindings: bindings
+        .map((b) =>
+          t("postgres.bindingAs", {
+            application: b.application.name,
+            environment: b.environment,
+            resource: b.resource,
+          })
+        )
+        .join(", "),
+    })
+  } catch {
+    return error.message
+  }
 }
