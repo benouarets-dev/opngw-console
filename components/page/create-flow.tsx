@@ -129,7 +129,7 @@ export function CreateFlow({
         </div>
       </header>
 
-      <main className="relative mt-6 border-dashed lg:mt-20 lg:border-y">
+      <main className="relative mt-6 border-dashed lg:mt-0 lg:border-y">
         <ActionForm
           action={action}
           submit={submit}
@@ -137,7 +137,7 @@ export function CreateFlow({
           onSuccess={() => router.push(doneHref)}
           layout={({ outcome, button, done }) => (
             <div className="grid lg:grid-cols-[1fr_40rem_1fr]">
-              <div className="px-4 pt-2 lg:px-10 lg:pt-12 lg:text-right">
+              <div className="px-4 pt-2 lg:px-10 lg:pt-20 lg:text-right">
                 <h1 className="text-sm font-medium">{title}</h1>
                 {description && (
                   <p className="mt-1 text-sm text-muted-foreground lg:ml-auto lg:max-w-64">
@@ -146,7 +146,7 @@ export function CreateFlow({
                 )}
               </div>
 
-              <div className="relative px-4 py-6 lg:px-8 lg:py-8">
+              <div className="relative px-4 py-6 lg:px-8 lg:pt-16 lg:pb-10">
                 {[
                   "-top-1 -left-1",
                   "-top-1 -right-1",
@@ -242,7 +242,7 @@ export function CreateFlow({
               </div>
 
               {steps.length > 1 && (
-                <nav aria-label={title} className="hidden px-10 pt-12 lg:block">
+                <nav aria-label={title} className="hidden px-10 pt-20 lg:block">
                   <ol className="flex flex-col gap-3">
                     {steps.map((s, index) => {
                       const on = index === current
