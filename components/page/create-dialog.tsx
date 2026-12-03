@@ -35,6 +35,7 @@ export function CreateDialog({
   children,
   wide,
   variant = "default",
+  size,
   icon = true,
 }: {
   trigger: React.ReactNode
@@ -46,12 +47,15 @@ export function CreateDialog({
   /** A sheet for long forms with sections. */
   wide?: boolean
   variant?: React.ComponentProps<typeof Button>["variant"]
-  icon?: boolean
+  /** Trigger size, e.g. `sm` inside cards and table rows. */
+  size?: React.ComponentProps<typeof Button>["size"]
+  /** Leading icon of the trigger: a plus by default, another icon, or `false` for none. */
+  icon?: boolean | React.ReactElement
 }) {
   const [open, setOpen] = React.useState(false)
   const button = (
-    <Button variant={variant}>
-      {icon && <PlusIcon data-icon="inline-start" />}
+    <Button variant={variant} size={size}>
+      {icon === true ? <PlusIcon data-icon="inline-start" /> : icon || null}
       {trigger}
     </Button>
   )

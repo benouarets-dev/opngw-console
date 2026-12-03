@@ -26,7 +26,8 @@ export interface Column {
 
 /**
  * A list in a card: optional toolbar (search, filters, primary action) above a table with a muted
- * header; the empty state replaces the table. Rows are server-rendered cells.
+ * header; the empty state replaces the table. Rows are server-rendered cells. `bare` renders only
+ * the table (inside another card, e.g. a flush SectionCard) with a plain empty line.
  */
 export function DataTable({
   columns,
@@ -36,6 +37,7 @@ export function DataTable({
   emptyAction,
   toolbar,
   footer,
+  bare,
   className,
 }: {
   columns: (Column | string)[]
@@ -46,9 +48,58 @@ export function DataTable({
   toolbar?: React.ReactNode
   /** Under the card, e.g. the pager. */
   footer?: React.ReactNode
+  bare?: boolean
   className?: string
 }) {
   const cols = columns.map((c) => (typeof c === "string" ? { label: c } : c))
+  const table = (
+    <Table>
+      <TableHeader className="bg-muted/50">
+        <TableRow className="hover:bg-transparent">
+          {cols.map((c, i) => (
+            <TableHead
+              key={i}
+              className={cn(
+                "h-10 px-4 text-muted-foreground",
+                c.align === "right" && "text-right",
+                c.className
+              )}
+            >
+              {c.label}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.key}>
+            {row.cells.map((cell, i) => (
+              <TableCell
+                key={i}
+                className={cn(
+                  "h-12 px-4",
+                  cols[i]?.align === "right" && "text-right tabular-nums"
+                )}
+              >
+                {cell}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+  if (bare) {
+    return rows.length === 0 ? (
+      <p
+        className={cn("px-4 py-6 text-center text-muted-foreground", className)}
+      >
+        {empty}
+      </p>
+    ) : (
+      <div className={className}>{table}</div>
+    )
+  }
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       {toolbar && (
@@ -59,43 +110,7 @@ export function DataTable({
           {emptyAction}
         </EmptyState>
       ) : (
-        <Card className="gap-0 overflow-hidden py-0">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow className="hover:bg-transparent">
-                {cols.map((c, i) => (
-                  <TableHead
-                    key={i}
-                    className={cn(
-                      "h-10 px-4 text-muted-foreground",
-                      c.align === "right" && "text-right",
-                      c.className
-                    )}
-                  >
-                    {c.label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key}>
-                  {row.cells.map((cell, i) => (
-                    <TableCell
-                      key={i}
-                      className={cn(
-                        "h-12 px-4",
-                        cols[i]?.align === "right" && "text-right tabular-nums"
-                      )}
-                    >
-                      {cell}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+        <Card className="gap-0 overflow-hidden py-0">{table}</Card>
       )}
       {footer}
     </div>

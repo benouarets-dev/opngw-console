@@ -1,9 +1,20 @@
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import {
+  NativeSelect,
+  NativeSelectOptGroup,
+  NativeSelectOption,
+} from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 
-// Form fields for Server Action forms (plain inputs, read from FormData).
+// Form fields for Server Action forms (plain inputs, read from FormData). `id` defaults to `name`;
+// pass one when two forms on a page share a field name.
 
 type Common = {
   name: string
@@ -11,6 +22,7 @@ type Common = {
   description?: React.ReactNode
   required?: boolean
   disabled?: boolean
+  id?: string
 }
 
 export function TextField({
@@ -19,13 +31,14 @@ export function TextField({
   description,
   required,
   disabled,
+  id = name,
   ...input
-}: Common & Omit<React.ComponentProps<typeof Input>, "name">) {
+}: Common & Omit<React.ComponentProps<typeof Input>, "name" | "id">) {
   return (
     <Field data-disabled={disabled || undefined}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
-        id={name}
+        id={id}
         name={name}
         required={required}
         disabled={disabled}
@@ -42,13 +55,14 @@ export function TextAreaField({
   description,
   required,
   disabled,
+  id = name,
   ...input
-}: Common & Omit<React.ComponentProps<typeof Textarea>, "name">) {
+}: Common & Omit<React.ComponentProps<typeof Textarea>, "name" | "id">) {
   return (
     <Field data-disabled={disabled || undefined}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Textarea
-        id={name}
+        id={id}
         name={name}
         required={required}
         disabled={disabled}
@@ -59,36 +73,84 @@ export function TextAreaField({
   )
 }
 
+export interface SelectOption {
+  value: string
+  label: React.ReactNode
+}
+
+/** A native select; an entry with `options` is an option group. */
 export function SelectField({
   name,
   label,
   description,
   required,
   disabled,
+  id = name,
   defaultValue,
   options,
 }: Common & {
   defaultValue?: string
-  options: { value: string; label: React.ReactNode }[]
+  options: (SelectOption | { group: string; options: SelectOption[] })[]
 }) {
   return (
     <Field data-disabled={disabled || undefined}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <NativeSelect
-        id={name}
+        id={id}
         name={name}
         required={required}
         disabled={disabled}
         defaultValue={defaultValue}
         className="w-full"
       >
-        {options.map((o) => (
-          <NativeSelectOption key={o.value} value={o.value}>
-            {o.label}
-          </NativeSelectOption>
-        ))}
+        {options.map((o) =>
+          "group" in o ? (
+            <NativeSelectOptGroup key={o.group} label={o.group}>
+              {o.options.map((option) => (
+                <NativeSelectOption key={option.value} value={option.value}>
+                  {option.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelectOptGroup>
+          ) : (
+            <NativeSelectOption key={o.value} value={o.value}>
+              {o.label}
+            </NativeSelectOption>
+          )
+        )}
       </NativeSelect>
       {description && <FieldDescription>{description}</FieldDescription>}
+    </Field>
+  )
+}
+
+/** A checkbox with its label on the right; submits `value` (default "on") while checked. */
+export function CheckboxField({
+  name,
+  label,
+  description,
+  required,
+  disabled,
+  id = name,
+  defaultChecked,
+  value,
+}: Common & { defaultChecked?: boolean; value?: string }) {
+  return (
+    <Field orientation="horizontal" data-disabled={disabled || undefined}>
+      <Checkbox
+        id={id}
+        name={name}
+        value={value}
+        defaultChecked={defaultChecked}
+        required={required}
+        disabled={disabled}
+      />
+      <FieldContent>
+        <FieldLabel htmlFor={id} className="font-normal">
+          {label}
+        </FieldLabel>
+        {description && <FieldDescription>{description}</FieldDescription>}
+      </FieldContent>
     </Field>
   )
 }

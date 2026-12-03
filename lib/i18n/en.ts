@@ -1558,6 +1558,8 @@ export const en = {
   "apps.postgresRestore": "Restore to a point in time",
   "apps.postgresRestoreConfirm":
     "The environment is rolled out again: the database stops, its data is rebuilt from the backups as of this time, and it starts again. Every change after this time is lost.",
+  "invite.metaTitle": "Invitation",
+  "appAuth.metaTitle": "Sign in to the app",
 } as const
 
 export type MessageKey = keyof typeof en
