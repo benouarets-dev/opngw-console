@@ -1496,6 +1496,20 @@ export const en = {
   "postgres.status.failed": "Failed",
   "postgres.download": "Download",
   "postgres.expires": "Available until {date}",
+  "postgres.noDomain":
+    "Not reachable yet: no PostgreSQL domain is configured for this installation.",
+  "postgres.standaloneHint":
+    "Connect with TLS (sslmode=verify-full) through the gateway. Applications use the URL as an external resource (provider: external, secret <name>-url).",
+  "postgres.revealApp": "Show application URL",
+  "postgres.revealOwner": "Show owner URL",
+  "postgres.allow": "Allowed networks",
+  "postgres.allowAny": "Every address may connect (with the password).",
+  "postgres.allowLabel": "Networks (CIDR)",
+  "postgres.allowHint":
+    "One per line, e.g. 203.0.113.0/24. Empty allows every address.",
+  "postgres.delete": "Delete database",
+  "postgres.deleteHint":
+    "The server stops and the database can no longer be reached. Backups are kept for seven days.",
   "databases.maxSize": "Size limit (MiB)",
   "databases.maxSizeHint": "Default 1024 MiB, at most 10240 MiB.",
   "databases.created": "Created",

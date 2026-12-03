@@ -1513,6 +1513,20 @@ export const de: Messages = {
   "postgres.status.failed": "Fehlgeschlagen",
   "postgres.download": "Herunterladen",
   "postgres.expires": "Verfügbar bis {date}",
+  "postgres.noDomain":
+    "Noch nicht erreichbar: Für diese Installation ist keine PostgreSQL-Domain eingerichtet.",
+  "postgres.standaloneHint":
+    "Verbindung mit TLS (sslmode=verify-full) über das Gateway. Anwendungen nutzen die URL als externe Ressource (provider: external, Secret <name>-url).",
+  "postgres.revealApp": "URL der Anwendungsrolle anzeigen",
+  "postgres.revealOwner": "Owner-URL anzeigen",
+  "postgres.allow": "Erlaubte Netze",
+  "postgres.allowAny": "Jede Adresse darf sich verbinden (mit Passwort).",
+  "postgres.allowLabel": "Netze (CIDR)",
+  "postgres.allowHint":
+    "Eines pro Zeile, z. B. 203.0.113.0/24. Leer erlaubt jede Adresse.",
+  "postgres.delete": "Datenbank löschen",
+  "postgres.deleteHint":
+    "Der Server wird gestoppt und die Datenbank ist nicht mehr erreichbar. Backups bleiben sieben Tage erhalten.",
   "databases.maxSize": "Größenlimit (MiB)",
   "databases.maxSizeHint": "Standard 1024 MiB, höchstens 10240 MiB.",
   "databases.created": "Erstellt",

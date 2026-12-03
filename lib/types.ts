@@ -913,9 +913,11 @@ export interface PostgresJob {
 export interface PostgresInstance {
   /** The workload id: `<12 hex>-<environment>-<resource>`. */
   id: string
+  kind: "application" | "standalone"
   /** `null` for a standalone database (ADR-0081). */
   application: { id: string; name: string } | null
-  environment: string
+  environment: string | null
+  /** The resource name; for a standalone database its name. */
   resource: string
   version: string
   database: string
@@ -932,6 +934,28 @@ export interface PostgresInstance {
   }
   last_export: PostgresJob | null
   last_import: PostgresJob | null
+  /** Standalone only: where the gateway accepts TLS connections (ADR-0081). */
+  endpoint: {
+    /** `null` while no `postgres_domain` is configured. */
+    host: string | null
+    port: number
+    /** Allowed client networks (CIDR); empty allows every address. */
+    allow: string[]
+    created_at: string
+  } | null
+}
+
+/** Credentials of a standalone PostgreSQL database, revealed on request (ADR-0081). */
+export interface PostgresConnection {
+  host: string | null
+  port: number
+  database: string
+  owner_user: string
+  owner_password: string
+  user: string
+  password: string
+  owner_url: string | null
+  url: string | null
 }
 
 /** A token of a database without its secret. */

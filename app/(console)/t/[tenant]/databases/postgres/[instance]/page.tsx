@@ -5,20 +5,28 @@ import { notFound } from "next/navigation"
 import { ActionForm } from "@/components/action-form"
 import { CreateDialog } from "@/components/create-dialog"
 import { DataTable } from "@/components/data-table"
-import { TextField } from "@/components/field"
+import { TextAreaField, TextField } from "@/components/field"
 import { PageHeader } from "@/components/page-header"
 import { Pager } from "@/components/pager"
 import { DetailLayout, Panel, StatusPill, SummaryRow } from "@/components/panel"
 import { PostgresImport } from "@/components/postgres-import"
+import { DangerZone } from "@/components/settings-list"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
-import { canDeploy, getTenant } from "@/lib/session"
+import { canDeploy, canWrite, getTenant } from "@/lib/session"
 import type { PostgresInstance, PostgresJob } from "@/lib/types"
 
-import { restorePostgresInstance, startExport } from "../../actions"
+import {
+  deletePostgres,
+  restorePostgresInstance,
+  restoreStandalone,
+  revealPostgresUrl,
+  setPostgresAllow,
+  startExport,
+} from "../../actions"
 import { InstanceStatus } from "../../instance-status"
 
 const TONE: Record<PostgresJob["status"], "success" | "warning" | "danger"> = {
@@ -62,6 +70,7 @@ export default async function PostgresPage({
     ),
   ])
   const deploy = canDeploy(entry)
+  const writable = canWrite(entry)
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -72,6 +81,8 @@ export default async function PostgresPage({
     (j) => j.status === "pending" || j.status === "running"
   )
   const app = instance.application
+  const endpoint = instance.endpoint
+  const environment = instance.environment ?? ""
 
   return (
     <>
@@ -84,7 +95,7 @@ export default async function PostgresPage({
             ? t("postgres.hintApp", {
                 version: instance.version,
                 application: app.name,
-                environment: instance.environment,
+                environment,
               })
             : t("postgres.hintStandalone", { version: instance.version })
         }
@@ -169,19 +180,23 @@ export default async function PostgresPage({
                 <p className="text-muted-foreground">
                   {t("postgres.restoreHint")}
                 </p>
-                {deploy && app && (
+                {deploy && (
                   <CreateDialog
                     compact
                     trigger={t("databases.restore")}
                     title={t("databases.restore")}
                     description={t("apps.postgresRestoreConfirm")}
-                    action={restorePostgresInstance.bind(
-                      null,
-                      tenant,
-                      app.id,
-                      instance.environment,
-                      instance.resource
-                    )}
+                    action={
+                      app
+                        ? restorePostgresInstance.bind(
+                            null,
+                            tenant,
+                            app.id,
+                            environment,
+                            instance.resource
+                          )
+                        : restoreStandalone.bind(null, tenant, id)
+                    }
                     submit={t("databases.restore")}
                   >
                     <TextField
@@ -199,7 +214,19 @@ export default async function PostgresPage({
       >
         <Panel title={t("postgres.connection")}>
           <SummaryRow label={t("postgres.host")}>
-            <code className="text-xs">{instance.resource}:5432</code>
+            {endpoint ? (
+              endpoint.host ? (
+                <code className="text-xs">
+                  {endpoint.host}:{endpoint.port}
+                </code>
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("postgres.noDomain")}
+                </span>
+              )
+            ) : (
+              <code className="text-xs">{instance.resource}:5432</code>
+            )}
           </SummaryRow>
           <SummaryRow label={t("postgres.database")}>
             <code className="text-xs">{instance.database}</code>
@@ -215,7 +242,56 @@ export default async function PostgresPage({
               {t("postgres.connectionHint", { name: instance.resource })}
             </p>
           )}
+          {endpoint && (
+            <div className="flex flex-col gap-3 border-t p-4 text-sm">
+              <p className="text-muted-foreground">
+                {t("postgres.standaloneHint")}
+              </p>
+              {deploy && endpoint.host && (
+                <div className="flex flex-wrap gap-2">
+                  <ActionForm
+                    action={revealPostgresUrl.bind(null, tenant, id, "app")}
+                    submit={t("postgres.revealApp")}
+                    variant="outline"
+                    size="sm"
+                  />
+                  <ActionForm
+                    action={revealPostgresUrl.bind(null, tenant, id, "owner")}
+                    submit={t("postgres.revealOwner")}
+                    variant="outline"
+                    size="sm"
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </Panel>
+        {endpoint && (
+          <Panel title={t("postgres.allow")}>
+            <div className="flex flex-col gap-3 p-4 text-sm">
+              <p className="text-muted-foreground">
+                {endpoint.allow.length > 0
+                  ? endpoint.allow.join(", ")
+                  : t("postgres.allowAny")}
+              </p>
+              {writable && (
+                <ActionForm
+                  action={setPostgresAllow.bind(null, tenant, id)}
+                  submit={t("common.save")}
+                  variant="outline"
+                >
+                  <TextAreaField
+                    name="allow"
+                    label={t("postgres.allowLabel")}
+                    hint={t("postgres.allowHint")}
+                    defaultValue={endpoint.allow.join("\n")}
+                    className="font-mono text-xs"
+                  />
+                </ActionForm>
+              )}
+            </div>
+          </Panel>
+        )}
         <Panel title={t("postgres.jobs")}>
           <DataTable
             bare
@@ -296,6 +372,35 @@ export default async function PostgresPage({
           />
         </Panel>
         <Pager page={page} total={jobs.total} />
+        {endpoint && writable && (
+          <DangerZone
+            rows={[
+              {
+                title: t("postgres.delete"),
+                description: t("postgres.deleteHint"),
+                action: (
+                  <CreateDialog
+                    compact
+                    trigger={t("postgres.delete")}
+                    title={t("postgres.delete")}
+                    description={t("postgres.deleteHint")}
+                    action={deletePostgres.bind(null, tenant, id)}
+                    submit={t("postgres.delete")}
+                  >
+                    <TextField
+                      name="confirm"
+                      label={t("postgres.importConfirm", {
+                        name: instance.resource,
+                      })}
+                      required
+                      autoComplete="off"
+                    />
+                  </CreateDialog>
+                ),
+              },
+            ]}
+          />
+        )}
       </DetailLayout>
     </>
   )

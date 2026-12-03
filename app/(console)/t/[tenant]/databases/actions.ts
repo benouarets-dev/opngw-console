@@ -1,9 +1,14 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 
 import { control, errorMessage } from "@/lib/control"
-import type { DatabaseTokenCreated, FormState } from "@/lib/types"
+import type {
+  DatabaseTokenCreated,
+  FormState,
+  PostgresConnection,
+} from "@/lib/types"
 
 // Server Actions for SQLite databases and their tokens (ADR-0065). A token is only in the response
 // to its creation and is shown once.
@@ -147,4 +152,77 @@ export async function restorePostgresInstance(
       { method: "POST", body: { at } }
     )
   )
+}
+
+export async function restoreStandalone(
+  tenant: string,
+  instance: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const at = `${String(formData.get("at") ?? "")}:00Z`
+  return run(tenant, () =>
+    control(
+      `/tenants/${tenant}/postgres/${encodeURIComponent(instance)}/restore`,
+      { method: "POST", body: { at } }
+    )
+  )
+}
+
+export async function setPostgresAllow(
+  tenant: string,
+  instance: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const allow = String(formData.get("allow") ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean)
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/postgres/${encodeURIComponent(instance)}`, {
+      method: "PATCH",
+      body: { allow },
+    })
+  )
+}
+
+/** Reveals one connection URL as a one-time secret (audited by the API). */
+export async function revealPostgresUrl(
+  tenant: string,
+  instance: string,
+  role: "app" | "owner",
+  _state: FormState
+): Promise<FormState> {
+  try {
+    const connection = await control<PostgresConnection>(
+      `/tenants/${tenant}/postgres/${encodeURIComponent(instance)}/connection`,
+      { method: "POST" }
+    )
+    const url = role === "owner" ? connection.owner_url : connection.url
+    if (!url) return { error: "no postgres_domain is configured" }
+    return { ok: true, secret: url }
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+}
+
+export async function deletePostgres(
+  tenant: string,
+  instance: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  try {
+    await control(
+      `/tenants/${tenant}/postgres/${encodeURIComponent(instance)}`,
+      {
+        method: "DELETE",
+        body: { confirm: String(formData.get("confirm") ?? "").trim() },
+      }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/databases`, "layout")
+  redirect(`/t/${tenant}/databases?tab=postgres`)
 }
