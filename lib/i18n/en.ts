@@ -57,6 +57,8 @@ export const en = {
   "nav.docs": "Docs",
   "nav.createNew": "Create new",
   "search.find": "Find",
+  "nav.agent": "AI agent",
+  "nav.agentSoon": "AI agent – coming soon",
   "nav.settings": "Settings",
   "nav.tenant": "Tenant",
   "tenants.search": "Search tenants by name or ID…",

@@ -4,7 +4,12 @@ import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
+import { HelpButtons } from "@/components/shell/help-buttons"
 import { ScopeSwitcher } from "@/components/shell/scope-switcher"
+import {
+  SearchCommand,
+  type SearchItem,
+} from "@/components/shell/search-command"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -34,6 +39,35 @@ export function TopBar({ me }: { me: Me }) {
     [accountItem(true)],
   ]
   const active = activeLink(groups, pathname)
+  const tenants = me.organizations.flatMap((o) =>
+    o.tenants.map((e) => ({ org: o.organization, ...e }))
+  )
+  const orgAdmin = me.organizations.some(
+    (o) => o.role === "owner" || o.role === "admin"
+  )
+  const search: SearchItem[] = [
+    ...[
+      ...(entry && base ? tenantNav(base, entry.role === "admin") : []),
+      [accountItem(orgAdmin)],
+    ]
+      .flat()
+      .flatMap((item) =>
+        (item.children ?? [item]).map((link) => ({
+          title: item.children
+            ? `${t(item.label)} › ${t(link.label)}`
+            : t(link.label),
+          href: link.href,
+          section: entry?.tenant.name ?? t("nav.account"),
+        }))
+      ),
+    ...tenants
+      .filter((e) => e.tenant.id !== entry?.tenant.id)
+      .map((e) => ({
+        title: `${e.tenant.name} (${e.org.name})`,
+        href: `/t/${e.tenant.id}`,
+        section: t("search.tenants"),
+      })),
+  ]
   const title = active ? t(active.link.label) : undefined
   return (
     <header className="sticky top-0 z-20 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 lg:px-4">
@@ -48,7 +82,8 @@ export function TopBar({ me }: { me: Me }) {
         )}
       </div>
       <div className="truncate text-sm font-medium">{title}</div>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1.5">
+        <SearchCommand items={search} />
         {base && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
@@ -76,6 +111,7 @@ export function TopBar({ me }: { me: Me }) {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        <HelpButtons />
       </div>
     </header>
   )

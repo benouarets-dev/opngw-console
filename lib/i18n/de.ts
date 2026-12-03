@@ -60,6 +60,8 @@ export const de: Messages = {
   "nav.docs": "Doku",
   "nav.createNew": "Neu erstellen",
   "search.find": "Suchen",
+  "nav.agent": "KI-Agent",
+  "nav.agentSoon": "KI-Agent – kommt bald",
   "nav.settings": "Einstellungen",
   "nav.tenant": "Tenant",
   "tenants.search": "Tenants nach Name oder ID suchen…",

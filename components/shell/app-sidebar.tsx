@@ -5,10 +5,6 @@ import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
 import { OrgSwitcher } from "@/components/shell/org-switcher"
-import {
-  SearchCommand,
-  type SearchItem,
-} from "@/components/shell/search-command"
 import { UserMenu } from "@/components/shell/user-menu"
 import {
   Collapsible,
@@ -57,34 +53,10 @@ export function AppSidebar({ me }: { me: Me }) {
   ]
   const active = activeLink(groups, pathname)
 
-  const search: SearchItem[] = [
-    ...groups.flat().flatMap((item) =>
-      (item.children ?? [item]).map((link) => ({
-        title: item.children
-          ? `${t(item.label)} › ${t(link.label)}`
-          : t(link.label),
-        href: link.href,
-        section: entry?.tenant.name ?? t("nav.account"),
-      }))
-    ),
-    ...tenants
-      .filter((e) => e.tenant.id !== entry?.tenant.id)
-      .map((e) => ({
-        title: `${e.tenant.name} (${e.org.name})`,
-        href: `/t/${e.tenant.id}`,
-        section: t("search.tenants"),
-      })),
-  ]
-
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <OrgSwitcher me={me} current={entry?.tenant.id} />
-        <SidebarMenu>
-          <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
-            <SearchCommand items={search} />
-          </SidebarMenuItem>
-        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         {groups.map((group, index) => (
