@@ -43,7 +43,7 @@ export function OrgSwitcher({ me, current }: { me: Me; current?: string }) {
             render={
               <SidebarMenuButton
                 size="lg"
-                className="data-popup-open:bg-sidebar-accent"
+                className="group-data-[collapsible=icon]:justify-center data-popup-open:bg-sidebar-accent"
               />
             }
           >

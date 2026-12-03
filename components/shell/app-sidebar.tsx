@@ -81,7 +81,7 @@ export function AppSidebar({ me }: { me: Me }) {
       <SidebarHeader>
         <OrgSwitcher me={me} current={entry?.tenant.id} />
         <SidebarMenu>
-          <SidebarMenuItem>
+          <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
             <SearchCommand items={search} />
           </SidebarMenuItem>
         </SidebarMenu>
