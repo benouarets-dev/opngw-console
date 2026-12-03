@@ -2,7 +2,6 @@ import { ArrowRightIcon, FilterIcon, SirenIcon } from "lucide-react"
 import Link from "next/link"
 
 import { DataTable } from "@/components/page/data-table"
-import { PageHeader } from "@/components/page/page-header"
 import { ShareBar } from "@/components/page/share-bar"
 import { TopListCard } from "@/components/page/top-list"
 import { Badge } from "@/components/ui/badge"
@@ -97,7 +96,6 @@ export default async function SecurityEventsPage({
   })
   return (
     <>
-      <PageHeader title={t("events.title")} description={t("events.hint")} />
       {events.length > 0 && (
         <div className="grid gap-4 xl:grid-cols-3">
           <Card>

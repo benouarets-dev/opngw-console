@@ -3,7 +3,6 @@ import Link from "next/link"
 
 import { ActionForm } from "@/components/page/action-form"
 import { DataTable } from "@/components/page/data-table"
-import { PageHeader } from "@/components/page/page-header"
 import { Button } from "@/components/ui/button"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -36,7 +35,8 @@ export default async function AuditPage({
   })
   return (
     <>
-      <PageHeader title={t("audit.title")} description={t("audit.hint")}>
+      {/* Logs start with their content; the top bar names the page. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <ActionForm
           action={exportAudit.bind(null, tenant, entry.tenant.slug)}
           submit={
@@ -48,7 +48,7 @@ export default async function AuditPage({
           success={false}
           variant="outline"
         />
-      </PageHeader>
+      </div>
       <DataTable
         columns={[
           t("audit.at"),

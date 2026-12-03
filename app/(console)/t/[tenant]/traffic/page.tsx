@@ -5,7 +5,6 @@ import Link from "next/link"
 import { ActionForm } from "@/components/page/action-form"
 import { DataTable, SearchField } from "@/components/page/data-table"
 import { FilterMenu } from "@/components/page/filter-menu"
-import { PageHeader } from "@/components/page/page-header"
 import { ShareBar } from "@/components/page/share-bar"
 import { type Tone, StatusBadge } from "@/components/page/status-badge"
 import { TopListCard } from "@/components/page/top-list"
@@ -118,7 +117,8 @@ export default async function TrafficPage({
   const p95 = percentileMs(durations, 95)
   return (
     <>
-      <PageHeader title={t("traffic.title")} description={t("traffic.hint")}>
+      {/* Logs start with their content; the top bar names the page. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {/* Erasure on request of the person a key belongs to; the filtered log is the export. */}
         {entry.role === "admin" && filter.credential?.trim() && (
           <ActionForm
@@ -132,7 +132,7 @@ export default async function TrafficPage({
             variant="outline"
           />
         )}
-      </PageHeader>
+      </div>
       {entries.length > 0 && (
         <div className="grid gap-4 xl:grid-cols-3">
           <Card>

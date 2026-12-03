@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 
 import { LiveDashboard } from "@/components/observe/live-dashboard"
-import { PageHeader } from "@/components/page/page-header"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
@@ -20,14 +19,6 @@ export default async function LivePage({
 }) {
   const { tenant } = await params
   await getTenant(tenant)
-  const [t, initial] = await Promise.all([
-    getT(),
-    load<LiveSnapshot>(`/tenants/${tenant}/live?window=60`),
-  ])
-  return (
-    <>
-      <PageHeader title={t("live.title")} description={t("live.hint")} />
-      <LiveDashboard tenant={tenant} initial={initial} />
-    </>
-  )
+  const initial = await load<LiveSnapshot>(`/tenants/${tenant}/live?window=60`)
+  return <LiveDashboard tenant={tenant} initial={initial} />
 }
