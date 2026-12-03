@@ -76,6 +76,7 @@ export const de: Messages = {
   "nav.switchTenant": "Tenant wechseln",
   "nav.signOut": "Abmelden",
   "nav.signOutEverywhere": "Überall abmelden",
+  "nav.themeLabel": "Erscheinungsbild",
   "nav.theme": "Hell/Dunkel umschalten",
   "nav.language": "Sprache",
   "auth.signInTitle": "Anmelden",

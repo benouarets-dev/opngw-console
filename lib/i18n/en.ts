@@ -73,6 +73,7 @@ export const en = {
   "nav.switchTenant": "Switch tenant",
   "nav.signOut": "Sign out",
   "nav.signOutEverywhere": "Sign out everywhere",
+  "nav.themeLabel": "Theme",
   "nav.theme": "Toggle theme",
   "nav.language": "Language",
   "auth.signInTitle": "Sign in",
