@@ -32,7 +32,11 @@ export interface NavItem extends NavLink {
 }
 
 /** Groups of entries; the sidebar draws a divider between groups. */
-export function tenantNav(base: string, admin: boolean): NavItem[][] {
+export function tenantNav(
+  base: string,
+  admin: boolean,
+  orgAdmin = false
+): NavItem[][] {
   return [
     [
       { href: base, label: "nav.overview", icon: LayoutGridIcon },
@@ -106,14 +110,15 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
             : []),
           { href: `${base}/github`, label: "nav.github" },
           { href: `${base}/retention`, label: "nav.retention" },
+          ...organizationSettings(orgAdmin),
         ],
       },
     ],
   ]
 }
 
-/** The person's own settings, folded under one entry at the end of the sidebar. */
-export function accountItem(orgAdmin: boolean): NavItem {
+/** The person's own settings (profile, sign-in, sessions), folded under one entry at the end. */
+export function accountItem(): NavItem {
   return {
     href: "/settings",
     label: "nav.account",
@@ -122,16 +127,25 @@ export function accountItem(orgAdmin: boolean): NavItem {
       { href: "/settings", label: "settings.general" },
       { href: "/settings/security", label: "settings.security" },
       { href: "/settings/sessions", label: "sessions.title" },
-      { href: "/settings/tokens", label: "tokens.title" },
-      ...(orgAdmin
-        ? [
-            { href: "/settings/members", label: "settings.members" } as const,
-            { href: "/settings/domains", label: "domains.title" } as const,
-          ]
-        : []),
-      { href: "/settings/tenants", label: "settings.tenants" },
     ],
   }
+}
+
+/**
+ * Settings beyond the tenant, listed under Settings after the tenant's own: API tokens, the
+ * organization's members and domains (owners and admins), tenants.
+ */
+export function organizationSettings(orgAdmin: boolean): NavLink[] {
+  return [
+    { href: "/settings/tokens", label: "tokens.title" },
+    ...(orgAdmin
+      ? [
+          { href: "/settings/members", label: "nav.orgMembers" } as const,
+          { href: "/settings/domains", label: "domains.title" } as const,
+        ]
+      : []),
+    { href: "/settings/tenants", label: "settings.tenants" },
+  ]
 }
 
 const under = (pathname: string, path: string) =>

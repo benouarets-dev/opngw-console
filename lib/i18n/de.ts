@@ -58,7 +58,7 @@ export const de: Messages = {
   "nav.overview": "Übersicht",
   "nav.deployments": "Deployments",
   "nav.audit": "Audit-Log",
-  "nav.data": "Daten",
+  "nav.data": "Speicher",
   "nav.observability": "Observability",
   "nav.home": "Start",
   "nav.docs": "Doku",
@@ -269,6 +269,7 @@ export const de: Messages = {
   "settings.noAccess": "Kein Zugriff",
   "settings.accessHint":
     "Rolle pro Tenant. Inhaber und Admins der Organisation sind Admins in jedem Tenant.",
+  "nav.orgMembers": "Organisationsmitglieder",
   "nav.members": "Mitglieder",
   "privacy.title": "Deine Daten",
   "privacy.hint":

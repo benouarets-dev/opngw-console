@@ -1,6 +1,11 @@
 "use client"
 
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react"
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  PlusIcon,
+  SettingsIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
@@ -19,7 +24,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { useI18n } from "@/lib/i18n/client"
-import { accountItem, activeLink, tenantNav } from "@/lib/nav"
+import {
+  accountItem,
+  activeLink,
+  type NavItem,
+  organizationSettings,
+  tenantNav,
+} from "@/lib/nav"
 import type { Me } from "@/lib/types"
 
 /**
@@ -34,21 +45,32 @@ export function TopBar({ me }: { me: Me }) {
     .flatMap((o) => o.tenants)
     .find((e) => e.tenant.id === tenant)
   const base = entry ? `/t/${entry.tenant.id}` : undefined
+  const orgAdmin = me.organizations.some(
+    (o) => o.role === "owner" || o.role === "admin"
+  )
+  // Without a tenant (account pages), the organization's settings still name their page.
+  const settings: NavItem = {
+    href: "/settings/tokens",
+    label: "nav.settings",
+    icon: SettingsIcon,
+    children: organizationSettings(true),
+  }
   const groups = [
-    ...(entry && base ? tenantNav(base, entry.role === "admin") : []),
-    [accountItem(true)],
+    ...(entry && base
+      ? tenantNav(base, entry.role === "admin", true)
+      : [[settings]]),
+    [accountItem()],
   ]
   const active = activeLink(groups, pathname)
   const tenants = me.organizations.flatMap((o) =>
     o.tenants.map((e) => ({ org: o.organization, ...e }))
   )
-  const orgAdmin = me.organizations.some(
-    (o) => o.role === "owner" || o.role === "admin"
-  )
   const search: SearchItem[] = [
     ...[
-      ...(entry && base ? tenantNav(base, entry.role === "admin") : []),
-      [accountItem(orgAdmin)],
+      ...(entry && base
+        ? tenantNav(base, entry.role === "admin", orgAdmin)
+        : [[{ ...settings, children: organizationSettings(orgAdmin) }]]),
+      [accountItem()],
     ]
       .flat()
       .flatMap((item) =>
@@ -89,7 +111,7 @@ export function TopBar({ me }: { me: Me }) {
               <ChevronsUpDownIcon className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-52">
-              {(accountItem(orgAdmin).children ?? []).map((link) => (
+              {(accountItem().children ?? []).map((link) => (
                 <DropdownMenuItem
                   key={link.href}
                   render={<Link href={link.href} />}

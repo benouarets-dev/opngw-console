@@ -55,7 +55,7 @@ export const en = {
   "nav.overview": "Overview",
   "nav.deployments": "Deployments",
   "nav.audit": "Audit log",
-  "nav.data": "Data",
+  "nav.data": "Storage",
   "nav.observability": "Observability",
   "nav.home": "Home",
   "nav.docs": "Docs",
@@ -262,6 +262,7 @@ export const en = {
   "settings.noAccess": "No access",
   "settings.accessHint":
     "Role per tenant. Owners and admins of the organization are admins of every tenant.",
+  "nav.orgMembers": "Organization members",
   "nav.members": "Members",
   "privacy.title": "Your data",
   "privacy.hint":
