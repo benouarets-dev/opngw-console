@@ -74,7 +74,7 @@ export function ConsoleFrame({
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 lg:px-6">
+        <div className="flex h-14 w-full items-center gap-2 px-4 lg:px-6">
           <Link
             href="/"
             aria-label={t("nav.home")}
@@ -94,7 +94,7 @@ export function ConsoleFrame({
         </div>
         <nav
           aria-label={t("nav.manage")}
-          className="mx-auto flex w-full max-w-7xl gap-1 overflow-x-auto px-2 lg:px-4"
+          className="flex w-full gap-1 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] lg:px-4 [&::-webkit-scrollbar]:hidden"
         >
           {sections.map((s) => {
             const active = s.key === section?.key
@@ -105,7 +105,7 @@ export function ConsoleFrame({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative shrink-0 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-                  "after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full",
+                  "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full",
                   active && "font-medium text-foreground after:bg-foreground"
                 )}
               >
@@ -117,13 +117,13 @@ export function ConsoleFrame({
       </header>
       <div
         className={cn(
-          "mx-auto w-full max-w-7xl flex-1 px-4 py-8 lg:px-6 lg:py-10",
+          "w-full flex-1 px-4 py-8 lg:px-6 lg:py-10",
           subNav && "grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]"
         )}
       >
         {subNav && section && (
           <nav aria-label={t(section.label)} className="lg:sticky lg:top-32 lg:self-start">
-            <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+            <ul className="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] lg:flex-col [&::-webkit-scrollbar]:hidden">
               {section.pages.map((p) => {
                 const active = p.href === page?.href
                 return (
