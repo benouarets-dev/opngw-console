@@ -834,6 +834,10 @@ export const de: Messages = {
     "Geräte, die in der opngw-App angemeldet sind. Abmelden beendet den Zugriff der App und ihre Benachrichtigungen.",
   "sessions.device": "Gerät",
   "sessions.notifications": "Benachrichtigungen",
+  "sessions.signOutEverywhereHint":
+    "Beendet alle Sitzungen deines Kontos auf allen Geräten, auch diese. Danach meldest du dich neu an.",
+  "sessions.signOutEverywhereConfirm":
+    "Auf allen Geräten abmelden, auch auf diesem?",
   "appAuth.title": "Bei der opngw-App anmelden",
   "appAuth.question":
     "Der opngw-App auf {name} Zugriff auf dein Konto {email} erlauben?",

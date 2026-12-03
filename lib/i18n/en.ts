@@ -823,6 +823,10 @@ export const en = {
     "Devices signed in to the opngw app. Signing out ends the app's access and its notifications.",
   "sessions.device": "Device",
   "sessions.notifications": "Notifications",
+  "sessions.signOutEverywhereHint":
+    "Ends every session of your account on all devices, including this one. You sign in again afterwards.",
+  "sessions.signOutEverywhereConfirm":
+    "Sign out on all devices, including this one?",
   "appAuth.title": "Sign in to the opngw app",
   "appAuth.question":
     "Allow the opngw app on {name} to access your account {email}?",

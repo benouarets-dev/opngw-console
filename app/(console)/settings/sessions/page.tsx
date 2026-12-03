@@ -12,7 +12,7 @@ import { getMe } from "@/lib/session"
 import type { AppLogin } from "@/lib/types"
 
 import { revokeSession } from "../actions"
-import { revokeAppLogin } from "./actions"
+import { revokeAppLogin, signOutEverywhereAction } from "./actions"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -113,6 +113,15 @@ export default async function SessionSettings() {
           />
         </SectionCard>
       )}
+      <ActionForm
+        title={t("nav.signOutEverywhere")}
+        description={t("sessions.signOutEverywhereHint")}
+        danger
+        confirm={t("sessions.signOutEverywhereConfirm")}
+        submit={t("nav.signOutEverywhere")}
+        variant="destructive"
+        action={signOutEverywhereAction}
+      />
     </div>
   )
 }
