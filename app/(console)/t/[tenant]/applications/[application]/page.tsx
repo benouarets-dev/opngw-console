@@ -8,7 +8,6 @@ import { CreateDialog } from "@/components/page/create-dialog"
 import { SelectField, TextField } from "@/components/page/fields"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
-import { Badge } from "@/components/ui/badge"
 import { ApiError, control } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
@@ -235,17 +234,8 @@ export default async function ApplicationPage({
         tabs={TABS.map((value) => ({
           value,
           href: value === "overview" ? "?" : `?tab=${value}`,
-          label:
-            value === "environment" && missing > 0 ? (
-              <>
-                {t("apps.tab.environment")}
-                <Badge variant="destructive" className="tabular-nums">
-                  {missing}
-                </Badge>
-              </>
-            ) : (
-              t(`apps.tab.${value}` as "apps.tab.overview")
-            ),
+          label: t(`apps.tab.${value}` as "apps.tab.overview"),
+          badge: value === "environment" && missing > 0 ? missing : undefined,
         }))}
       />
       {tab === "overview" && <OverviewTab ctx={ctx} />}
