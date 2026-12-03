@@ -98,7 +98,10 @@ export default async function RegistryPage({
     list && query.repository
       ? await load<{ tags: RegistryTag[]; total: number }>(
           `${org}/tags?${new URLSearchParams({ ...paging, repository: query.repository })}`
-        )
+        ).catch((error: unknown) => {
+          if (error instanceof ApiError && error.status >= 500) return null
+          throw error
+        })
       : null
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
@@ -163,7 +166,7 @@ export default async function RegistryPage({
     <>
       {header}
       <DetailLayout rail={rail}>
-        {!list ? (
+        {!list || (query.repository && !tags) ? (
           <Alert variant="destructive">
             <AlertCircleIcon />
             <AlertDescription>{t("registry.unavailable")}</AlertDescription>
