@@ -107,7 +107,14 @@ export default async function StoragePage({
         rows={list.buckets.map((b) => ({
           id: b.id,
           cells: {
-            name: <NameCell icon={HardDriveIcon}>{b.name}</NameCell>,
+            name: (
+              <NameCell
+                icon={HardDriveIcon}
+                href={`/t/${tenant}/storage/${encodeURIComponent(b.name)}`}
+              >
+                {b.name}
+              </NameCell>
+            ),
             created: date.format(new Date(b.created_at)),
             actions: writable ? (
               <ActionForm
@@ -124,6 +131,7 @@ export default async function StoragePage({
           <ResourceCard
             key={b.id}
             icon={HardDriveIcon}
+            href={`/t/${tenant}/storage/${encodeURIComponent(b.name)}`}
             title={b.name}
             meta={t("storage.bucketKind")}
             footer={date.format(new Date(b.created_at))}

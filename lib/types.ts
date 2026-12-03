@@ -934,6 +934,31 @@ export interface StorageKey {
   created_at: string
 }
 
+/** A page of a bucket's objects below a prefix (ADR-0105). */
+export interface BucketListing {
+  /** Prefixes ending in `/` that hold further objects. */
+  folders: string[]
+  objects: { key: string; size: number; etag: string; last_modified: string }[]
+  next_token: string | null
+}
+
+/** An object's metadata. */
+export interface BucketObjectInfo {
+  key: string
+  size: number
+  etag: string
+  last_modified: string
+  content_type: string
+  headers: Record<string, string>
+}
+
+/** Objects and bytes of a bucket; `complete` is false when the count stopped early. */
+export interface BucketUsage {
+  objects: number
+  bytes: number
+  complete: boolean
+}
+
 /** A created access key with its secret (shown once). */
 export interface StorageKeyCreated extends StorageKey {
   secret: string
