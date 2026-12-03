@@ -1,18 +1,31 @@
-import { BanIcon, FileBadgeIcon, Trash2Icon } from "lucide-react"
+import {
+  BanIcon,
+  FileBadgeIcon,
+  GlobeLockIcon,
+  KeyRoundIcon,
+  ServerCogIcon,
+  Trash2Icon,
+} from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
 import { Code } from "@/components/page/code"
 import { CopyValue } from "@/components/page/copy-button"
 import { NewButton } from "@/components/page/new-button"
-import { DataTable, SearchField } from "@/components/page/data-table"
-import { FilterMenu } from "@/components/page/filter-menu"
+import { DataTable } from "@/components/page/data-table"
 import { LinkTabs } from "@/components/page/link-tabs"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
-import { PagedTable } from "@/components/page/paged-table"
+import { Pager } from "@/components/page/pager"
+import { ResourceCard } from "@/components/page/resource-grid"
+import { ResourceList } from "@/components/page/resource-list"
 import { SectionCard } from "@/components/page/section-card"
 import { StatusBadge } from "@/components/page/status-badge"
+import type { View } from "@/components/page/view-toggle"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { listUrl, newestFirst, oneOf } from "@/lib/list"
+import { paginate } from "@/lib/paging"
 import { matches } from "@/lib/search"
 import { canWrite, getTenant } from "@/lib/session"
 import type {
@@ -50,18 +63,14 @@ export default async function CertificatesPage({
   searchParams: Promise<{
     tab?: string
     page?: string
-    public?: string
     q?: string
     status?: string
     sort?: string
-    publicSort?: string
+    view?: string
   }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
-  const { tab: requested, page, public: publicPage, q } = query
-  const status = (["active", "expiring", "revoked"] as const).find(
-    (s) => s === query.status
-  )
+  const { tab: requested, page, q } = query
   const { entry } = await getTenant(tenant)
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const [certificates, pki, publicCerts, acmeServer, dnsProviders] =
@@ -77,6 +86,12 @@ export default async function CertificatesPage({
     ? (["internal", "public", "acme-server"] as const)
     : (["internal", "public"] as const)
   const tab = tabs.find((t) => t === requested) ?? "internal"
+  const status =
+    tab === "internal"
+      ? oneOf(["active", "expiring", "revoked"] as const, query.status)
+      : tab === "public"
+        ? oneOf(["valid", "pending", "failed"] as const, query.status)
+        : undefined
   const providerName = new Map(dnsProviders.map((p) => [p.id, p.name]))
   const writable = canWrite(entry)
   const root = pki.authorities.find((a) => a.id === "root")
@@ -84,6 +99,94 @@ export default async function CertificatesPage({
   // Rendered per request on the server, so the current time is the request time.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
+  const view: View = query.view === "grid" ? "grid" : "list"
+  const sort = oneOf(["newest", "expires"] as const, query.sort)
+  const state = {
+    tab,
+    q,
+    sort,
+    status,
+    view: view === "grid" ? view : undefined,
+  }
+  const url = listUrl(state)
+  const stateOf = (c: CertificateInfo) =>
+    c.revoked_at
+      ? "revoked"
+      : new Date(c.not_after).getTime() - now < SOON_MS
+        ? "expiring"
+        : "active"
+  const order = <T,>(
+    rows: T[],
+    name: (row: T) => string,
+    created: (row: T) => string,
+    expires: (row: T) => string
+  ) =>
+    rows.sort((a, b) =>
+      sort === "newest"
+        ? newestFirst(created(a), created(b))
+        : sort === "expires"
+          ? expires(a).localeCompare(expires(b))
+          : name(a).localeCompare(name(b))
+    )
+  // The API returns every certificate: search, filter, sort and paging happen here.
+  const internal = paginate(
+    order(
+      certificates.filter(
+        (c) =>
+          (!status || stateOf(c) === status) &&
+          matches(q, c.common_name, ...c.names)
+      ),
+      (c) => c.common_name,
+      (c) => c.created_at,
+      (c) => c.not_after
+    ),
+    page
+  )
+  const publicList = paginate(
+    order(
+      publicCerts.filter(
+        (c) => (!status || c.status === status) && matches(q, ...c.hosts)
+      ),
+      (c) => c.hosts.join(" "),
+      (c) => c.created_at,
+      (c) => c.not_after ?? "~"
+    ),
+    page
+  )
+  const stateBadge = (c: CertificateInfo) =>
+    c.revoked_at ? (
+      <StatusBadge tone="danger">{t("certs.revoked")}</StatusBadge>
+    ) : stateOf(c) === "expiring" ? (
+      <StatusBadge tone="warning">{t("certs.expiringSoon")}</StatusBadge>
+    ) : null
+  const publicBadge = (c: PublicCertificate) => (
+    <StatusBadge
+      tone={
+        c.status === "failed"
+          ? "danger"
+          : c.status === "valid"
+            ? "success"
+            : "warning"
+      }
+      pulse={c.status === "pending"}
+    >
+      {t(`public.${c.status}`)}
+    </StatusBadge>
+  )
+  const challenge = (c: PublicCertificate) =>
+    c.dns_provider_id
+      ? `${CHALLENGE[c.challenge]} · ${providerName.get(c.dns_provider_id) ?? "?"}`
+      : CHALLENGE[c.challenge]
+  const newInternal = writable && (
+    <NewButton href={`/t/${tenant}/certificates/new`}>
+      {t("certs.issue")}
+    </NewButton>
+  )
+  const newPublic = writable && (
+    <NewButton href={`/t/${tenant}/certificates/public/new`}>
+      {t("public.request")}
+    </NewButton>
+  )
   const labels = {
     internal: t("certs.tabInternal"),
     public: t("certs.tabPublic"),
@@ -92,16 +195,8 @@ export default async function CertificatesPage({
   return (
     <>
       <PageHeader title={t("certs.title")} description={t("certs.hint")}>
-        {tab === "internal" && ready && writable && (
-          <NewButton href={`/t/${tenant}/certificates/new`}>
-            {t("certs.issue")}
-          </NewButton>
-        )}
-        {tab === "public" && pki.acme && writable && (
-          <NewButton href={`/t/${tenant}/certificates/public/new`}>
-            {t("public.request")}
-          </NewButton>
-        )}
+        {tab === "internal" && ready && newInternal}
+        {tab === "public" && pki.acme && newPublic}
         {tab === "acme-server" && writable && acmeServer.directory && (
           <NewButton href={`/t/${tenant}/certificates/acme-server/keys/new`}>
             {t("acmeServer.create")}
@@ -121,116 +216,117 @@ export default async function CertificatesPage({
           <p className="max-w-3xl text-sm text-muted-foreground">
             {ready ? t("certs.internalHint") : t("certs.notSetUp")}
           </p>
-          <PagedTable
-            page={page}
-            params={{ tab: "internal", q, status }}
+          <ResourceList
+            view={view}
             id="certificates"
-            sort={{ value: query.sort }}
             toolbar={
-              <>
-                <SearchField
-                  placeholder={t("search.table")}
-                  value={q}
-                  keep={{ tab: "internal", status }}
-                />
-                <FilterMenu
-                  label={t("filter.title")}
-                  active={!!status}
-                  groups={[
-                    {
-                      label: t("filter.by"),
-                      items: [undefined, "active", "expiring", "revoked"].map(
-                        (s) => ({
-                          label: s
-                            ? t(
-                                s === "active"
-                                  ? "certs.active"
-                                  : s === "expiring"
-                                    ? "certs.expiringSoon"
-                                    : "certs.revoked"
-                              )
-                            : t("filter.all"),
-                          href: `?${new URLSearchParams({ tab: "internal", ...(q ? { q } : {}), ...(s ? { status: s } : {}) })}`,
-                          checked: status === s,
-                        })
-                      ),
-                    },
-                  ]}
-                />
-              </>
+              <ListToolbar
+                state={state}
+                view={view}
+                filters={[
+                  {
+                    param: "status",
+                    options: [
+                      { value: "active", label: t("certs.active") },
+                      { value: "expiring", label: t("certs.expiringSoon") },
+                      { value: "revoked", label: t("certs.revoked") },
+                    ],
+                  },
+                ]}
+                sorts={[
+                  { label: t("common.name") },
+                  { value: "newest", label: t("filter.newest") },
+                  { value: "expires", label: t("certs.expires") },
+                ]}
+              />
             }
+            filtered={!!q || !!status}
             columns={[
               {
                 id: "commonName",
                 header: t("certs.commonName"),
-                sortable: true,
+                sortHref: url({ sort: undefined }),
+                sorted: !sort ? "asc" : undefined,
               },
               { id: "names", header: t("certs.names") },
-              { id: "profile", header: t("certs.profile"), sortable: true },
-              { id: "expires", header: t("certs.expires"), sortable: true },
+              { id: "profile", header: t("certs.profile") },
+              { id: "serial", header: t("certs.serial") },
+              {
+                id: "created",
+                header: t("common.created"),
+                sortHref: url({ sort: "newest" }),
+                sorted: sort === "newest" ? "desc" : undefined,
+              },
+              {
+                id: "expires",
+                header: t("certs.expires"),
+                sortHref: url({ sort: "expires" }),
+                sorted: sort === "expires" ? "asc" : undefined,
+              },
               { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("certs.empty")}
             emptyIcon={FileBadgeIcon}
-            rows={certificates
-              .filter((c) => {
-                const soon = new Date(c.not_after).getTime() - now < SOON_MS
-                const state = c.revoked_at
-                  ? "revoked"
-                  : soon
-                    ? "expiring"
-                    : "active"
-                return (
-                  (!status || state === status) &&
-                  matches(q, c.common_name, ...c.names)
-                )
-              })
-              .map((c) => {
-                const expires = new Date(c.not_after).getTime()
-                return {
-                  id: c.serial,
-                  sortValues: { commonName: c.common_name, expires },
-                  cells: {
-                    commonName: (
-                      <span className="font-medium">{c.common_name}</span>
-                    ),
-                    names: (
-                      <code className="font-mono text-xs">
-                        {c.names.join(" ") || "–"}
-                      </code>
-                    ),
-                    profile: c.profile,
-                    expires: (
-                      <span className="flex items-center gap-2">
-                        {date.format(expires)}
-                        {c.revoked_at ? (
-                          <StatusBadge tone="danger">
-                            {t("certs.revoked")}
-                          </StatusBadge>
-                        ) : (
-                          expires - now < SOON_MS && (
-                            <StatusBadge tone="warning">
-                              {t("certs.expiringSoon")}
-                            </StatusBadge>
-                          )
-                        )}
-                      </span>
-                    ),
-                    actions:
-                      writable && !c.revoked_at ? (
-                        <ActionForm
-                          action={revokeCertificate.bind(
-                            null,
-                            tenant,
-                            c.serial
-                          )}
-                          submit={t("certs.revoke")}
-                          icon={<BanIcon />}
-                        />
-                      ) : null,
-                  },
+            emptyAction={ready && newInternal}
+            rows={internal.rows.map((c) => ({
+              id: c.serial,
+              cells: {
+                commonName: (
+                  <NameCell icon={FileBadgeIcon}>{c.common_name}</NameCell>
+                ),
+                names: (
+                  <code className="font-mono text-xs text-muted-foreground">
+                    {c.names.join(" ") || "–"}
+                  </code>
+                ),
+                profile: c.profile,
+                serial: (
+                  <code className="font-mono text-xs text-muted-foreground">
+                    {c.serial}
+                  </code>
+                ),
+                created: date.format(new Date(c.created_at)),
+                expires: (
+                  <span className="flex items-center gap-2">
+                    {date.format(new Date(c.not_after))}
+                    {stateBadge(c)}
+                  </span>
+                ),
+                actions:
+                  writable && !c.revoked_at ? (
+                    <ActionForm
+                      action={revokeCertificate.bind(null, tenant, c.serial)}
+                      submit={t("certs.revoke")}
+                      confirm={t("certs.revokeConfirm")}
+                      icon={<BanIcon />}
+                      variant="destructive"
+                    />
+                  ) : null,
+              },
+            }))}
+            cards={internal.rows.map((c) => (
+              <ResourceCard
+                key={c.serial}
+                icon={FileBadgeIcon}
+                title={c.common_name}
+                status={stateBadge(c)}
+                meta={
+                  <span className="font-mono text-xs">
+                    {c.names.join(" ") || c.profile}
+                  </span>
                 }
-              })}
+                footer={t("certs.expiresOn", {
+                  date: date.format(new Date(c.not_after)),
+                })}
+              />
+            ))}
+            footer={
+              <Pager
+                page={internal.page}
+                total={internal.total}
+                params={state}
+              />
+            }
           />
           {root && (
             <SectionCard
@@ -253,49 +349,65 @@ export default async function CertificatesPage({
           <p className="max-w-3xl text-sm text-muted-foreground">
             {pki.acme ? t("public.hint") : t("public.disabled")}
           </p>
-          <PagedTable
-            page={publicPage}
-            name="public"
-            params={{ tab: "public" }}
+          <ResourceList
+            view={view}
             id="public-certificates"
-            sort={{ value: query.publicSort, name: "publicSort" }}
+            toolbar={
+              <ListToolbar
+                state={state}
+                view={view}
+                filters={[
+                  {
+                    param: "status",
+                    options: (["valid", "pending", "failed"] as const).map(
+                      (s) => ({ value: s, label: t(`public.${s}`) })
+                    ),
+                  },
+                ]}
+                sorts={[
+                  { label: t("common.name") },
+                  { value: "newest", label: t("filter.newest") },
+                  { value: "expires", label: t("certs.expires") },
+                ]}
+              />
+            }
+            filtered={!!q || !!status}
             columns={[
-              { id: "hosts", header: t("public.hosts"), sortable: true },
+              {
+                id: "hosts",
+                header: t("public.hosts"),
+                sortHref: url({ sort: undefined }),
+                sorted: !sort ? "asc" : undefined,
+              },
               { id: "challenge", header: t("public.challenge") },
-              { id: "status", header: t("databases.status"), sortable: true },
-              { id: "expires", header: t("certs.expires"), sortable: true },
+              { id: "status", header: t("common.status") },
+              {
+                id: "created",
+                header: t("common.created"),
+                sortHref: url({ sort: "newest" }),
+                sorted: sort === "newest" ? "desc" : undefined,
+              },
+              {
+                id: "expires",
+                header: t("certs.expires"),
+                sortHref: url({ sort: "expires" }),
+                sorted: sort === "expires" ? "asc" : undefined,
+              },
               { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("public.empty")}
-            emptyIcon={FileBadgeIcon}
-            rows={publicCerts.map((c) => ({
+            emptyIcon={GlobeLockIcon}
+            emptyAction={pki.acme && newPublic}
+            rows={publicList.rows.map((c) => ({
               id: c.id,
-              sortValues: {
-                hosts: c.hosts.join(" "),
-                status: c.status,
-                expires: c.not_after,
-              },
               cells: {
                 hosts: (
-                  <code className="font-mono text-xs">{c.hosts.join(" ")}</code>
+                  <NameCell icon={GlobeLockIcon}>{c.hosts.join(" ")}</NameCell>
                 ),
-                challenge: c.dns_provider_id
-                  ? `${CHALLENGE[c.challenge]} · ${providerName.get(c.dns_provider_id) ?? "?"}`
-                  : CHALLENGE[c.challenge],
+                challenge: challenge(c),
                 status: (
                   <span className="flex flex-col items-start gap-1">
-                    <StatusBadge
-                      tone={
-                        c.status === "failed"
-                          ? "danger"
-                          : c.status === "valid"
-                            ? "success"
-                            : "warning"
-                      }
-                      pulse={c.status !== "failed" && c.status !== "valid"}
-                    >
-                      {t(`public.${c.status}`)}
-                    </StatusBadge>
+                    {publicBadge(c)}
                     {c.last_error && (
                       <span className="text-xs whitespace-normal text-muted-foreground">
                         {c.last_error}
@@ -303,16 +415,42 @@ export default async function CertificatesPage({
                     )}
                   </span>
                 ),
+                created: date.format(new Date(c.created_at)),
                 expires: c.not_after ? date.format(new Date(c.not_after)) : "–",
                 actions: writable ? (
                   <ActionForm
                     action={deletePublicCertificate.bind(null, tenant, c.id)}
                     submit={t("common.delete")}
+                    confirm={t("public.deleteConfirm")}
                     icon={<Trash2Icon />}
+                    variant="destructive"
                   />
                 ) : null,
               },
             }))}
+            cards={publicList.rows.map((c) => (
+              <ResourceCard
+                key={c.id}
+                icon={GlobeLockIcon}
+                title={c.hosts.join(" ")}
+                status={publicBadge(c)}
+                meta={challenge(c)}
+                footer={
+                  c.not_after
+                    ? t("certs.expiresOn", {
+                        date: date.format(new Date(c.not_after)),
+                      })
+                    : date.format(new Date(c.created_at))
+                }
+              />
+            ))}
+            footer={
+              <Pager
+                page={publicList.page}
+                total={publicList.total}
+                params={state}
+              />
+            }
           />
           <SectionCard
             title={t("dns.title")}
@@ -350,10 +488,12 @@ export default async function CertificatesPage({
                 id: p.id,
                 sortValues: { name: p.name },
                 cells: {
-                  name: <span className="font-medium">{p.name}</span>,
+                  name: <NameCell icon={ServerCogIcon}>{p.name}</NameCell>,
                   kind: p.kind === "cloudflare" ? "Cloudflare" : "Webhook",
                   url: p.url ? (
-                    <code className="font-mono text-xs">{p.url}</code>
+                    <code className="font-mono text-xs text-muted-foreground">
+                      {p.url}
+                    </code>
                   ) : (
                     "–"
                   ),
@@ -362,7 +502,9 @@ export default async function CertificatesPage({
                     <ActionForm
                       action={deleteDnsProvider.bind(null, tenant, p.id)}
                       submit={t("common.delete")}
+                      confirm={t("dns.deleteConfirm")}
                       icon={<Trash2Icon />}
+                      variant="destructive"
                     />
                   ) : null,
                 },
@@ -404,13 +546,19 @@ export default async function CertificatesPage({
               id: k.id,
               sortValues: { name: k.name },
               cells: {
-                name: <span className="font-medium">{k.name}</span>,
-                keyId: <code className="font-mono text-xs">{k.id}</code>,
+                name: <NameCell icon={KeyRoundIcon}>{k.name}</NameCell>,
+                keyId: (
+                  <code className="font-mono text-xs text-muted-foreground">
+                    {k.id}
+                  </code>
+                ),
                 actions: writable ? (
                   <ActionForm
                     action={deleteEabKey.bind(null, tenant, k.id)}
                     submit={t("common.delete")}
+                    confirm={t("acmeServer.deleteConfirm")}
                     icon={<Trash2Icon />}
+                    variant="destructive"
                   />
                 ) : null,
               },

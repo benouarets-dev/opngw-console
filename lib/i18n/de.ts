@@ -1680,4 +1680,14 @@ export const de: Messages = {
     "Diesen Token-Aussteller löschen? Routen, die ihn nutzen, lehnen seine Tokens ab.",
   "common.created": "Erstellt",
   "common.status": "Status",
+  "certs.revokeConfirm":
+    "Dieses Zertifikat widerrufen? Clients vertrauen ihm dann nicht mehr.",
+  "certs.expiresOn": "Läuft ab am {date}",
+  "public.deleteConfirm":
+    "Dieses Zertifikat löschen? Seine Hostnamen nutzen dann das Standardzertifikat.",
+  "dns.deleteConfirm":
+    "Diesen DNS-Anbieter löschen? Zertifikate, die ihn nutzen, lassen sich nicht mehr erneuern.",
+  "acmeServer.deleteConfirm":
+    "Diesen Schlüssel löschen? ACME-Clients, die ihn nutzen, können sich nicht mehr registrieren.",
+  "certs.serial": "Seriennummer",
 }

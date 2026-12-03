@@ -1657,6 +1657,15 @@ export const en = {
     "Delete this token issuer? Routes that rely on it reject its tokens.",
   "common.created": "Created",
   "common.status": "Status",
+  "certs.revokeConfirm": "Revoke this certificate? Clients stop trusting it.",
+  "certs.expiresOn": "Expires {date}",
+  "public.deleteConfirm":
+    "Delete this certificate? Its host names fall back to the default certificate.",
+  "dns.deleteConfirm":
+    "Delete this DNS provider? Certificates that use it can no longer be renewed.",
+  "acmeServer.deleteConfirm":
+    "Delete this key? ACME clients that use it can no longer register.",
+  "certs.serial": "Serial number",
 } as const
 
 export type MessageKey = keyof typeof en
