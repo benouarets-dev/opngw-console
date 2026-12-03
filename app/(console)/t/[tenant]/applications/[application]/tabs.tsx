@@ -21,8 +21,8 @@ import {
   DeploymentBadge,
   DeploymentDot,
 } from "@/components/apps/deployment-status"
-import { MetricCell } from "@/components/charts/metric-cell"
-import { MetricStrip } from "@/components/charts/metric-strip"
+import { MetricCell } from "@/components/opngw/metric-cell"
+import { MetricStrip } from "@/components/opngw/metric-strip"
 import { CopyButton } from "@/components/page/copy-button"
 import { ActionForm } from "@/components/page/action-form"
 import { Code } from "@/components/page/code"

@@ -12,7 +12,8 @@ import type {
 } from "@/lib/types"
 
 // Data of an application's overview beyond the application itself: the routes the gateways serve
-// for it, request metrics derived from the traffic log of those routes, and who deployed.
+// for it, request metrics derived from the traffic log of those routes, and who deployed. The
+// tenant overview reads the same metrics for all routes (`trafficMetrics` without keys).
 
 const DAY = 86_400_000
 /** The traffic API's page limit (ADR-0036). */
@@ -107,23 +108,23 @@ function summarize(
 }
 
 /**
- * Requests, server errors and p95 latency of the application's routes over the last 24 hours,
- * from the tenant's traffic log filtered by route. The log answers at most `LIMIT` entries per
- * request; when a route reaches it, the window is cut to what every route still covers, so the
- * numbers never mix a full day of one route with a few hours of another.
+ * Requests, server errors and p95 latency over the last 24 hours from the tenant's traffic log:
+ * of the given routes, or of the whole tenant without `keys`. The log answers at most `LIMIT`
+ * entries per request; when a route reaches it, the window is cut to what every route still
+ * covers, so the numbers never mix a full day of one route with a few hours of another.
  */
-async function metrics(
+export async function trafficMetrics(
   tenant: string,
-  keys: string[]
+  keys?: string[]
 ): Promise<AppMetrics | null> {
   const to = now()
-  const read = keys.slice(0, MAX_ROUTES)
+  const read: (string | null)[] = keys ? keys.slice(0, MAX_ROUTES) : [null]
   const pages = await Promise.all(
     read.map((key) =>
       optional(
         control<TrafficEntry[]>(
           `/tenants/${tenant}/traffic?${new URLSearchParams({
-            route: key,
+            ...(key ? { route: key } : {}),
             limit: String(LIMIT),
           })}`
         )
@@ -135,8 +136,9 @@ async function metrics(
   const entries: TrafficEntry[] = []
   pages.forEach((page, i) => {
     const rows = page ?? []
+    const key = read[i]
     // The filter is a prefix: keep only this route's own entries.
-    entries.push(...rows.filter((e) => e.route === read[i]))
+    entries.push(...(key ? rows.filter((e) => e.route === key) : rows))
     const oldest = rows.at(-1)
     if (rows.length >= LIMIT && oldest) {
       from = Math.max(from, Date.parse(oldest.at))
@@ -149,7 +151,7 @@ async function metrics(
   return {
     ...summarize(kept, from, to),
     sampled: from > to - DAY,
-    skipped: keys.length - read.length,
+    skipped: keys ? keys.length - read.length : 0,
   }
 }
 
@@ -164,7 +166,7 @@ export async function loadOverview(
   ])
   const routes = (allRoutes ?? []).filter((r) => r.application_id === app.id)
   const keys = [...new Set(routes.map(routeKey))]
-  const measured = keys.length > 0 ? await metrics(tenant, keys) : null
+  const measured = keys.length > 0 ? await trafficMetrics(tenant, keys) : null
   return {
     routes,
     metrics: measured,

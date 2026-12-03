@@ -18,6 +18,13 @@ const COLOR = {
   danger: "var(--destructive)",
 } as const
 
+const TEXT = {
+  default: "",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-destructive",
+} as const
+
 export type MetricTone = keyof typeof COLOR
 
 /** One point of a sparkline; all text is formatted by the caller. */
@@ -40,7 +47,8 @@ export interface MetricDelta {
 /**
  * One figure of a metric strip: label, large value, an optional delta (↗/↘ in green or red) and
  * a hint, with a sparkline area filling the bottom edge to edge. Without measured points it shows
- * a faint flat line with a "no data" pill. Prop-driven and free of app code.
+ * a faint flat line with a "no data" pill; without `points` at all (a figure that has no series)
+ * it leaves the sparkline out. Prop-driven and free of app code.
  */
 export function MetricCell({
   label,
@@ -57,19 +65,22 @@ export function MetricCell({
   delta?: MetricDelta
   hint?: React.ReactNode
   tone?: MetricTone
-  points: MetricPoint[]
+  /** Oldest first; omit for a figure without a series. */
+  points?: MetricPoint[]
   noDataLabel?: string
   className?: string
 }) {
-  const empty = points.every((p) => p.value === null)
+  const empty = (points ?? []).every((p) => p.value === null)
   const config = {
     value: { label, color: empty ? "var(--border)" : COLOR[tone] },
   } satisfies ChartConfig
-  const data = empty
-    ? points.map((p) => ({ ...p, value: 0 }))
-    : points.length === 1
-      ? [points[0], points[0]]
-      : points
+  const data = !points
+    ? []
+    : empty
+      ? points.map((p) => ({ ...p, value: 0 }))
+      : points.length === 1
+        ? [points[0], points[0]]
+        : points
   const Arrow =
     delta?.direction === "down" ? ArrowDownRightIcon : ArrowUpRightIcon
   return (
@@ -83,7 +94,7 @@ export function MetricCell({
           <span
             className={cn(
               "text-2xl font-semibold tabular-nums",
-              tone === "danger" && !empty && "text-destructive"
+              (!points || !empty) && TEXT[tone]
             )}
           >
             {value}
@@ -102,48 +113,50 @@ export function MetricCell({
         </div>
         <span className="min-h-4 text-xs text-muted-foreground">{hint}</span>
       </div>
-      <div className="relative mt-auto">
-        <ChartContainer config={config} className="aspect-auto h-14 w-full">
-          <AreaChart
-            data={data}
-            margin={{ top: 6, right: 0, bottom: 0, left: 0 }}
-          >
-            {!empty && (
-              <ChartTooltip
-                cursor={false}
-                content={
-                  <ChartTooltipContent
-                    hideIndicator
-                    labelFormatter={(_, payload) =>
-                      String(payload?.[0]?.payload?.label ?? "")
-                    }
-                    formatter={(v, _, item) =>
-                      (item?.payload as MetricPoint | undefined)?.display ??
-                      String(v)
-                    }
-                  />
-                }
+      {points && (
+        <div className="relative mt-auto">
+          <ChartContainer config={config} className="aspect-auto h-14 w-full">
+            <AreaChart
+              data={data}
+              margin={{ top: 6, right: 0, bottom: 0, left: 0 }}
+            >
+              {!empty && (
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      hideIndicator
+                      labelFormatter={(_, payload) =>
+                        String(payload?.[0]?.payload?.label ?? "")
+                      }
+                      formatter={(v, _, item) =>
+                        (item?.payload as MetricPoint | undefined)?.display ??
+                        String(v)
+                      }
+                    />
+                  }
+                />
+              )}
+              <Area
+                dataKey="value"
+                type="monotone"
+                stroke="var(--color-value)"
+                fill="var(--color-value)"
+                fillOpacity={empty ? 0 : 0.15}
+                strokeWidth={1.5}
+                isAnimationActive={false}
               />
-            )}
-            <Area
-              dataKey="value"
-              type="monotone"
-              stroke="var(--color-value)"
-              fill="var(--color-value)"
-              fillOpacity={empty ? 0 : 0.15}
-              strokeWidth={1.5}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ChartContainer>
-        {empty && (
-          <span className="absolute inset-0 flex items-center justify-center">
-            <span className="rounded-full border bg-background px-2 py-0.5 text-xs text-muted-foreground">
-              {noDataLabel}
+            </AreaChart>
+          </ChartContainer>
+          {empty && (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="rounded-full border bg-background px-2 py-0.5 text-xs text-muted-foreground">
+                {noDataLabel}
+              </span>
             </span>
-          </span>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

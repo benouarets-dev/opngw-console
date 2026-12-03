@@ -1,5 +1,3 @@
-import Link from "next/link"
-
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
@@ -24,23 +22,32 @@ const BAR = {
 } as const
 
 /**
- * The top entries of one dimension with an inline bar behind each row (Cloudflare Web Analytics'
- * "Paths" or "Countries"); rows link to the filtered view.
+ * The top entries of one dimension with an inline bar behind each row (paths, countries, routes);
+ * rows with an `href` link to the filtered view. `linkAs` lets a framework pass its own link
+ * component (e.g. Next.js `Link`); it defaults to `<a>`.
  */
 export function TopListCard({
   title,
   rows,
-  empty,
+  empty = "No data",
   footer,
+  linkAs: LinkAs = "a",
+  className,
 }: {
   title: React.ReactNode
   rows: TopRow[]
-  empty: React.ReactNode
+  empty?: React.ReactNode
   footer?: React.ReactNode
+  linkAs?: React.ElementType<{
+    href: string
+    className?: string
+    children?: React.ReactNode
+  }>
+  className?: string
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value))
   return (
-    <Card className="gap-0 py-0">
+    <Card data-slot="top-list" className={cn("gap-0 py-0", className)}>
       <CardHeader className="border-b py-3 [.border-b]:pb-3">
         <CardTitle className="text-sm">{title}</CardTitle>
       </CardHeader>
@@ -77,12 +84,12 @@ export function TopListCard({
             return (
               <li key={row.key}>
                 {row.href ? (
-                  <Link
+                  <LinkAs
                     href={row.href}
                     className={cn(className, "hover:bg-muted/60")}
                   >
                     {body}
-                  </Link>
+                  </LinkAs>
                 ) : (
                   <div className={className}>{body}</div>
                 )}

@@ -1,25 +1,12 @@
 "use client"
 
+import Link from "next/link"
 import * as React from "react"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { type Stat, StatCards } from "@/components/page/stat-cards"
-import { TopListCard } from "@/components/page/top-list"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
+import { MetricCell } from "@/components/opngw/metric-cell"
+import { MetricStrip } from "@/components/opngw/metric-strip"
+import { TimeSeriesCard } from "@/components/opngw/time-series-card"
+import { TopListCard } from "@/components/opngw/top-list"
 import { useI18n } from "@/lib/i18n/client"
 import type { LiveGroup, LiveSnapshot } from "@/lib/types"
 
@@ -57,11 +44,18 @@ function subscribe(tenant: string, listener: () => void) {
   }
 }
 
-/** Values per `size` seconds, so a sparkline stays calm. */
-function buckets(values: number[], size = 10): number[] {
-  const out: number[] = []
-  for (let i = 0; i < values.length; i += size)
-    out.push(values.slice(i, i + size).reduce((sum, v) => sum + v, 0))
+/** Sums per `size` seconds with the time of each bucket's first second, so a sparkline stays calm. */
+function buckets(
+  series: LiveSnapshot["series"],
+  value: (point: LiveSnapshot["series"][number]) => number,
+  size = 10
+): { at: number; value: number }[] {
+  const out: { at: number; value: number }[] = []
+  for (let i = 0; i < series.length; i += size)
+    out.push({
+      at: series[i].at,
+      value: series.slice(i, i + size).reduce((sum, p) => sum + value(p), 0),
+    })
   return out
 }
 
@@ -83,10 +77,6 @@ export function LiveDashboard({
     () => streams.get(tenant)?.value ?? initial,
     () => initial
   )
-  const config = {
-    ok: { label: t("usage.requests"), color: "var(--chart-1)" },
-    errors: { label: t("live.errorRate"), color: "var(--destructive)" },
-  } satisfies ChartConfig
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const compact = new Intl.NumberFormat(locale, { notation: "compact" })
   const percent = new Intl.NumberFormat(locale, {
@@ -98,8 +88,19 @@ export function LiveDashboard({
     v === null ? "–" : `≤ ${number.format(v)} ms`
   const total = live.series.reduce((sum, p) => sum + p.requests, 0)
   const errors = live.series.reduce((sum, p) => sum + p.errors, 0)
-  const errorTone = (rate: number): Stat["tone"] =>
-    rate > 0.05 ? "danger" : rate > 0.01 ? "warning" : "default"
+  const errorTone = (rate: number) =>
+    rate > 0.05
+      ? ("danger" as const)
+      : rate > 0.01
+        ? ("warning" as const)
+        : ("default" as const)
+  // Without any request there is nothing to draw, not a series of zeros.
+  const points = (value: (p: LiveSnapshot["series"][number]) => number) =>
+    buckets(live.series, value).map((b) => ({
+      label: time.format(new Date(b.at * 1000)),
+      value: total === 0 ? null : b.value,
+      display: number.format(b.value),
+    }))
   const data = live.series.map((p) => ({
     at: time.format(new Date(p.at * 1000)),
     ok: p.requests - p.errors,
@@ -112,89 +113,56 @@ export function LiveDashboard({
       value: g.rps,
       display: `${number.format(g.rps)}/s`,
       aside: `${percent.format(g.error_rate)} · ${ms(g.p95_ms)}`,
-      tone:
-        g.error_rate > 0.05
-          ? ("danger" as const)
-          : g.error_rate > 0.01
-            ? ("warning" as const)
-            : ("default" as const),
+      tone: errorTone(g.error_rate),
       href: href?.(g.key),
     }))
   return (
     <>
-      <StatCards
-        items={[
+      <MetricStrip
+        title={t("live.title")}
+        period={t("live.period", { window: String(live.window) })}
+      >
+        <MetricCell
+          label={t("live.rps")}
+          value={number.format(live.rps)}
+          hint={t("live.total", { count: compact.format(total) })}
+          noDataLabel={t("metrics.noData")}
+          points={points((p) => p.requests)}
+        />
+        <MetricCell
+          label={t("live.errorRate")}
+          value={percent.format(live.error_rate)}
+          hint={t("live.errorCount", { count: compact.format(errors) })}
+          tone={errorTone(live.error_rate)}
+          noDataLabel={t("metrics.noData")}
+          points={points((p) => p.errors)}
+        />
+        <MetricCell
+          label={t("live.clientErrorRate")}
+          value={percent.format(live.client_error_rate)}
+          tone={live.client_error_rate > 0.2 ? "warning" : "default"}
+        />
+        <MetricCell
+          label={t("live.latency")}
+          value={ms(live.p95_ms)}
+          hint={`${t("live.p50")} ${ms(live.p50_ms)}`}
+        />
+      </MetricStrip>
+      <TimeSeriesCard
+        title={t("live.rps")}
+        description={t("live.requests", { window: live.window })}
+        data={data}
+        series={[
+          { key: "ok", label: t("usage.requests"), color: "var(--chart-1)" },
           {
-            label: t("live.rps"),
-            value: number.format(live.rps),
-            hint: t("live.total", { count: compact.format(total) }),
-            series: buckets(live.series.map((p) => p.requests)),
-          },
-          {
+            key: "errors",
             label: t("live.errorRate"),
-            value: percent.format(live.error_rate),
-            hint: t("live.errorCount", { count: compact.format(errors) }),
-            tone: errorTone(live.error_rate),
-            series: buckets(live.series.map((p) => p.errors)),
-          },
-          {
-            label: t("live.clientErrorRate"),
-            value: percent.format(live.client_error_rate),
-            tone: live.client_error_rate > 0.2 ? "warning" : "default",
-          },
-          {
-            label: t("live.latency"),
-            value: ms(live.p95_ms),
-            hint: `${t("live.p50")} ${ms(live.p50_ms)}`,
+            color: "var(--destructive)",
           },
         ]}
+        legend
+        emptyLabel={t("live.quiet")}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("live.rps")}</CardTitle>
-          <CardDescription>
-            {t("live.requests", { window: live.window })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={config} className="aspect-auto h-64 w-full">
-            <BarChart
-              data={data}
-              margin={{ left: 0, right: 8 }}
-              barCategoryGap={1}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="at"
-                tickLine={false}
-                axisLine={false}
-                minTickGap={48}
-              />
-              <YAxis
-                allowDecimals={false}
-                tickLine={false}
-                axisLine={false}
-                width={36}
-              />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar
-                dataKey="ok"
-                stackId="r"
-                fill="var(--color-ok)"
-                isAnimationActive={false}
-              />
-              <Bar
-                dataKey="errors"
-                stackId="r"
-                fill="var(--color-errors)"
-                radius={[3, 3, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ChartContainer>
-        </CardContent>
-      </Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <TopListCard
           title={t("live.routes")}
@@ -204,6 +172,7 @@ export function LiveDashboard({
           )}
           empty={t("live.quiet")}
           footer={t("live.groupHint")}
+          linkAs={Link}
         />
         <TopListCard
           title={t("live.nodes")}

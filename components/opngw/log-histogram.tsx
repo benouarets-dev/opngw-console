@@ -8,28 +8,42 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
-import { useI18n } from "@/lib/i18n/client"
-import type { Bucket } from "@/lib/logs"
 
 /** About this many time labels under the bars. */
 const TICKS = 6
 
+/** One bar of the histogram. */
+export interface HistogramBucket {
+  /** Start of the bucket (Unix milliseconds). */
+  at: number
+  /** Length of the bucket (milliseconds). */
+  size: number
+  ok: number
+  errors: number
+}
+
 /**
- * Rows over time as equal bars of round buckets: the good ones muted, errors (5xx, blocked) in
- * destructive on top; empty buckets keep a faint baseline so the time axis reads evenly. Buckets
- * are computed on the server from the loaded rows.
+ * Rows over time as equal bars of round buckets: the good ones muted, errors in destructive on
+ * top; empty buckets keep a faint baseline so the time axis reads evenly. The buckets come in as
+ * a prop; labels and the locale for the time axis too. Fills its parent (give it a height).
  */
 export function LogHistogram({
   buckets,
-  okLabel,
+  okLabel = "Requests",
   errorLabel,
+  locale = "en",
+  label = "Histogram",
 }: {
-  buckets: Bucket[]
-  okLabel: string
-  /** Without it, every row counts as good (audit log). */
+  /** Equal buckets, oldest first. */
+  buckets: HistogramBucket[]
+  okLabel?: string
+  /** Without it, every row counts as good (e.g. an audit log). */
   errorLabel?: string
+  /** BCP 47 locale for the time labels. */
+  locale?: string
+  /** Accessible name of the chart. */
+  label?: string
 }) {
-  const { locale, t } = useI18n()
   if (buckets.length === 0) return null
   const config = {
     ok: { label: okLabel, color: "var(--muted-foreground)" },
@@ -54,9 +68,9 @@ export function LogHistogram({
   const ticks: number[] = []
   let last = ""
   for (let i = 0; i < buckets.length; i += step) {
-    const label = tick.format(new Date(buckets[i].at))
-    if (label === last) continue
-    last = label
+    const text = tick.format(new Date(buckets[i].at))
+    if (text === last) continue
+    last = text
     ticks.push(buckets[i].at)
   }
   const max = Math.max(1, ...buckets.map((b) => b.ok + b.errors))
@@ -67,9 +81,10 @@ export function LogHistogram({
   }))
   return (
     <ChartContainer
+      data-slot="log-histogram"
       config={config}
       className="aspect-auto size-full"
-      aria-label={t("logs.histogram")}
+      aria-label={label}
       role="img"
     >
       <BarChart

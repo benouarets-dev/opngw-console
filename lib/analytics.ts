@@ -1,5 +1,5 @@
 import type { Share } from "@/components/page/share-bar"
-import type { TopRow } from "@/components/page/top-list"
+import type { TopRow } from "@/components/opngw/top-list"
 
 // Summaries of loaded log entries for the analytics blocks (status shares, top lists).
 

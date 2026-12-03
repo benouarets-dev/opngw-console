@@ -15,10 +15,12 @@ import { ActionForm } from "@/components/page/action-form"
 import { Checklist } from "@/components/page/checklist"
 import { DetailList } from "@/components/page/detail-list"
 import { DetailLayout } from "@/components/page/layouts"
+import { MetricCell } from "@/components/opngw/metric-cell"
+import { MetricStrip } from "@/components/opngw/metric-strip"
 import { LinkListCard, NextSteps } from "@/components/page/link-list"
 import { PageHeader } from "@/components/page/page-header"
-import { type Stat, StatCards } from "@/components/page/stat-cards"
 import { Button } from "@/components/ui/button"
+import { type AppMetrics, trafficMetrics } from "@/lib/app-overview"
 import { load } from "@/lib/control"
 import type { Translate } from "@/lib/i18n"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -29,7 +31,6 @@ import type {
   CertificateInfo,
   GitHubConnection,
   HostedDatabase,
-  LiveSnapshot,
   ManagedRoute,
   StorageBucket,
 } from "@/lib/types"
@@ -38,7 +39,7 @@ import { hideGuide } from "./actions"
 
 /**
  * Home of a tenant, hosting first (Cloudflare account home): a quick start until the first
- * application runs, health of the last five minutes, the resources at a glance and the gateway on
+ * application runs, the metrics of the last 24 hours, the resources at a glance and the gateway on
  * the side.
  */
 export default async function Overview({
@@ -58,7 +59,7 @@ export default async function Overview({
     buckets,
     github,
     managed,
-    snapshot,
+    metrics,
   ] = await Promise.all([
     getTenant(tenant),
     getT(),
@@ -76,7 +77,7 @@ export default async function Overview({
     ),
     load<GitHubConnection>(`/tenants/${tenant}/github`),
     load<ManagedRoute[]>(`/tenants/${tenant}/managed-routes`),
-    load<LiveSnapshot>(`/tenants/${tenant}/live?window=300`),
+    trafficMetrics(tenant),
   ])
   const base = `/t/${tenant}`
   // Rendered per request on the server, so the current time is the request time.
@@ -159,21 +160,7 @@ export default async function Overview({
           }))}
         />
       )}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">{t("overview.health")}</h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            nativeButton={false}
-            render={<Link href={`${base}/live`} />}
-          >
-            {t("overview.openLiveView")}
-            <ArrowRightIcon data-icon="inline-end" />
-          </Button>
-        </div>
-        <StatCards items={healthCards(snapshot, t, locale)} />
-      </section>
+      <TenantMetrics metrics={metrics} t={t} locale={locale} base={base} />
       <DetailLayout
         rail={
           <>
@@ -289,71 +276,145 @@ export default async function Overview({
 }
 
 /**
- * Health at a glance (Resend's "Good / Poor"): a verdict from the share of requests without a
- * server error over the last five minutes, then traffic, errors and latency with sparklines.
+ * "Metrics · Last 24 hours" from the tenant's traffic log: a health verdict from the share of
+ * requests without a server error (Resend's "Good / Poor"), then requests, server errors and p95
+ * latency, each with its sparkline. No deltas: the log has no previous window to compare with.
  */
-function healthCards(live: LiveSnapshot, t: Translate, locale: string): Stat[] {
+function TenantMetrics({
+  metrics,
+  t,
+  locale,
+  base,
+}: {
+  metrics: AppMetrics | null
+  t: Translate
+  locale: string
+  base: string
+}) {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 2,
   })
-  const total = live.series.reduce((sum, p) => sum + p.requests, 0)
-  const availability = 1 - live.error_rate
-  // The window has one point per second; the sparklines sum them per 30 s.
-  const per = (values: number[], size = 30) => {
-    const out: number[] = []
-    for (let i = 0; i < values.length; i += size)
-      out.push(values.slice(i, i + size).reduce((sum, v) => sum + v, 0))
-    return out
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+  const label = (at: number) => time.format(new Date(at))
+  const footer = (note: string) => (
+    <span className="flex flex-wrap items-center justify-between gap-2">
+      <span>{note}</span>
+      <Link
+        href={`${base}/live`}
+        className="inline-flex items-center gap-1 text-foreground hover:underline"
+      >
+        {t("overview.openLiveView")}
+        <ArrowRightIcon className="size-3.5" aria-hidden />
+      </Link>
+    </span>
+  )
+  const strip = {
+    title: t("appOverview.metrics"),
+    link: <Link href={`${base}/traffic`} />,
+    hrefLabel: t("appOverview.openTraffic"),
   }
-  const verdict: Stat =
-    total === 0
-      ? { label: t("overview.health"), value: t("overview.noTraffic") }
-      : {
-          label: t("overview.health"),
-          value:
-            availability >= 0.999
-              ? t("overview.healthy")
-              : availability >= 0.99
-                ? t("overview.degraded")
-                : t("overview.unhealthy"),
-          tone:
-            availability >= 0.999
-              ? "success"
-              : availability >= 0.99
-                ? "warning"
-                : "danger",
-          hint: t("overview.availability", {
-            value: percent.format(availability),
-          }),
+  if (!metrics) {
+    return (
+      <MetricStrip
+        {...strip}
+        period={t("appOverview.last24h")}
+        footer={footer(t("overview.metricsSource"))}
+      >
+        <p className="p-4 text-sm text-muted-foreground">
+          {t("appOverview.metricsUnavailable")}
+        </p>
+      </MetricStrip>
+    )
+  }
+  const ms = (v: number | null) => (v === null ? "–" : `${number.format(v)} ms`)
+  // Without any request there is nothing to draw, not a series of zeros.
+  const none = metrics.requests === 0
+  const availability = none ? 1 : 1 - metrics.errors / metrics.requests
+  const verdict =
+    availability >= 0.999
+      ? ({ value: t("overview.healthy"), tone: "success" } as const)
+      : availability >= 0.99
+        ? ({ value: t("overview.degraded"), tone: "warning" } as const)
+        : ({ value: t("overview.unhealthy"), tone: "danger" } as const)
+  const noData = t("metrics.noData")
+  return (
+    <MetricStrip
+      {...strip}
+      period={
+        metrics.sampled
+          ? t("appOverview.since", { time: label(metrics.from) })
+          : t("appOverview.last24h")
+      }
+      footer={footer(
+        metrics.sampled
+          ? t("overview.sampled", { count: number.format(metrics.requests) })
+          : t("overview.metricsSource")
+      )}
+    >
+      <MetricCell
+        label={t("overview.health")}
+        value={none ? t("overview.noTraffic") : verdict.value}
+        tone={none ? "default" : verdict.tone}
+        hint={
+          none
+            ? undefined
+            : t("overview.availabilityShare", {
+                value: percent.format(availability),
+              })
         }
-  return [
-    verdict,
-    {
-      label: t("live.rps"),
-      value: number.format(live.rps),
-      hint: t("live.total", { count: number.format(total) }),
-      series: per(live.series.map((p) => p.requests)),
-    },
-    {
-      label: t("live.errorRate"),
-      value: percent.format(live.error_rate),
-      tone:
-        live.error_rate > 0.05
-          ? "danger"
-          : live.error_rate > 0.01
-            ? "warning"
-            : "default",
-      series: per(live.series.map((p) => p.errors)),
-    },
-    {
-      label: t("live.latency"),
-      value: live.p95_ms === null ? "–" : `≤ ${number.format(live.p95_ms)} ms`,
-      hint:
-        live.p50_ms === null
-          ? undefined
-          : `${t("live.p50")} ≤ ${number.format(live.p50_ms)} ms`,
-    },
-  ]
+        noDataLabel={noData}
+        points={metrics.series.map((p) => {
+          const share = p.requests > 0 ? 1 - p.errors / p.requests : null
+          return {
+            label: label(p.at),
+            value: share === null ? null : share * 100,
+            display: share === null ? "–" : percent.format(share),
+          }
+        })}
+      />
+      <MetricCell
+        label={t("appOverview.requests")}
+        value={number.format(metrics.requests)}
+        noDataLabel={noData}
+        points={metrics.series.map((p) => ({
+          label: label(p.at),
+          value: none ? null : p.requests,
+          display: number.format(p.requests),
+        }))}
+      />
+      <MetricCell
+        label={t("appOverview.serverErrors")}
+        value={number.format(metrics.errors)}
+        hint={
+          none
+            ? undefined
+            : t("appOverview.errorRate", {
+                rate: number.format((metrics.errors / metrics.requests) * 100),
+              })
+        }
+        tone={metrics.errors > 0 ? "danger" : "default"}
+        noDataLabel={noData}
+        points={metrics.series.map((p) => ({
+          label: label(p.at),
+          value: none ? null : p.errors,
+          display: number.format(p.errors),
+        }))}
+      />
+      <MetricCell
+        label={t("appOverview.p95")}
+        value={ms(metrics.p95)}
+        noDataLabel={noData}
+        points={metrics.series.map((p) => ({
+          label: label(p.at),
+          value: p.p95,
+          display: ms(p.p95),
+        }))}
+      />
+    </MetricStrip>
+  )
 }

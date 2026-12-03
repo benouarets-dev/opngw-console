@@ -3,7 +3,6 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { FacetSection } from "@/components/logs/facet-section"
-import { LogHistogram } from "@/components/logs/log-histogram"
 import {
   LogExplorer,
   LogSearch,
@@ -16,6 +15,7 @@ import {
 } from "@/components/logs/log-panel"
 import { LogFooter, LogTable } from "@/components/logs/log-table"
 import { ToolbarAction } from "@/components/logs/toolbar-action"
+import { LogHistogram } from "@/components/opngw/log-histogram"
 import type { Tone } from "@/components/page/status-badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -265,6 +265,8 @@ export default async function TrafficPage({
           buckets={bucketize(rows, (e) => e.status >= 500, { range, at })}
           okLabel={t("logs.requests")}
           errorLabel={t("logs.errors")}
+          locale={locale}
+          label={t("logs.histogram")}
         />
       }
       footer={

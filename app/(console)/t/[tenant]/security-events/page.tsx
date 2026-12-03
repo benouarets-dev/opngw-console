@@ -1,7 +1,6 @@
 import Link from "next/link"
 
 import { FacetSection } from "@/components/logs/facet-section"
-import { LogHistogram } from "@/components/logs/log-histogram"
 import {
   LogExplorer,
   LogSearch,
@@ -9,6 +8,7 @@ import {
 } from "@/components/logs/log-explorer"
 import { PanelFooter, TimeRangeSection } from "@/components/logs/log-panel"
 import { LogFooter, LogTable } from "@/components/logs/log-table"
+import { LogHistogram } from "@/components/opngw/log-histogram"
 import type { Tone } from "@/components/page/status-badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -188,6 +188,8 @@ export default async function SecurityEventsPage({
           })}
           okLabel={t("logs.events")}
           errorLabel={t("logs.blocked")}
+          locale={locale}
+          label={t("logs.histogram")}
         />
       }
       footer={
