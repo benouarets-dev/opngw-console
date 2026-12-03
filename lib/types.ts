@@ -971,6 +971,73 @@ export interface PostgresBinding {
   resource: string
 }
 
+/** A table or view in the database editor (ADR-0083). */
+export interface EditorTable {
+  schema: string
+  name: string
+  kind:
+    | "table"
+    | "view"
+    | "materialized_view"
+    | "foreign_table"
+    | "partitioned_table"
+}
+
+/** A table with its columns in the database editor. */
+export interface EditorTableDetail extends EditorTable {
+  columns: {
+    name: string
+    /** Declared type (SQLite, `null` when none) or type name (PostgreSQL). */
+    type: string | null
+    nullable: boolean
+    default: string | null
+    primary_key: boolean
+  }[]
+}
+
+/**
+ * A value of an editor result: `null`, booleans, numbers up to 32 bits, larger integers and
+ * `numeric` as strings, JSON as JSON, SQLite blobs as `{"blob": "<base64>"}`, the rest as text.
+ */
+export type EditorValue =
+  | null
+  | boolean
+  | number
+  | string
+  | { blob: string }
+  | Record<string, unknown>
+  | unknown[]
+
+/** The result of one statement or a page of a table's rows in the database editor. */
+export interface EditorResult {
+  columns: { name: string; type: string | null }[]
+  rows: EditorValue[][]
+  row_count: number
+  /** More than 1000 rows or 4 MiB of values: the rest was left out. */
+  truncated: boolean
+  /** The statement's first keyword, e.g. `SELECT`. */
+  command: string
+  changes: number
+  duration_ms: number
+}
+
+/** An error of the database editor; SQL errors carry PostgreSQL's SQLSTATE and position. */
+export interface EditorError {
+  code: string
+  message: string
+  sqlstate?: string
+  /** 1-based character position in the statement. */
+  position?: number
+}
+
+/** What the SQL form of the editor shows after a run. */
+export interface EditorQueryState {
+  /** The statement that ran (for the error position). */
+  sql?: string
+  result?: EditorResult
+  error?: EditorError
+}
+
 /** A token of a database without its secret. */
 export interface DatabaseToken {
   id: string

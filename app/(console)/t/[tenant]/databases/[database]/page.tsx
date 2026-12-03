@@ -1,4 +1,5 @@
-import { BanIcon, HistoryIcon, KeyRoundIcon } from "lucide-react"
+import { BanIcon, HistoryIcon, KeyRoundIcon, TableIcon } from "lucide-react"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
@@ -12,6 +13,7 @@ import { DetailLayout } from "@/components/page/layouts"
 import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
+import { Button } from "@/components/ui/button"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
@@ -55,6 +57,14 @@ export default async function DatabasePage({
   return (
     <>
       <PageHeader title={database.name} description={t("databases.queryHint")}>
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<Link href={`/t/${tenant}/databases/${id}/editor`} />}
+        >
+          <TableIcon data-icon="inline-start" />
+          {t("editor.open")}
+        </Button>
         {newToken}
       </PageHeader>
       <DetailLayout

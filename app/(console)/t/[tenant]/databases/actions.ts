@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { ApiError, control, errorMessage } from "@/lib/control"
+import { ApiError, control, controlFetch, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
   DatabaseTokenCreated,
+  EditorError,
+  EditorQueryState,
+  EditorResult,
   FormState,
   PostgresInstance,
 } from "@/lib/types"
@@ -219,5 +222,55 @@ async function inUse(
     })
   } catch {
     return error.message
+  }
+}
+
+/**
+ * Runs one statement in the database editor (ADR-0083): read-only unless `write` is on; for
+ * PostgreSQL as the application role unless `role` is `owner`. SQL errors keep their SQLSTATE and
+ * position, so the raw answer is read here instead of through `control`.
+ */
+export async function runQuery(
+  tenant: string,
+  kind: "sqlite" | "postgres",
+  id: string,
+  _state: EditorQueryState,
+  formData: FormData
+): Promise<EditorQueryState> {
+  const sql = String(formData.get("sql") ?? "")
+  const write = formData.get("write") === "on"
+  const role = String(formData.get("role") ?? "app")
+  const path =
+    kind === "sqlite"
+      ? `/tenants/${tenant}/databases/${id}/editor/query`
+      : `/tenants/${tenant}/postgres/${encodeURIComponent(id)}/editor/query`
+  try {
+    const response = await controlFetch(path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify(
+        kind === "postgres" ? { sql, write, role } : { sql, write }
+      ),
+    })
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+      const error: EditorError = {
+        code: typeof data?.error === "string" ? data.error : "error",
+        message:
+          typeof data?.message === "string"
+            ? data.message
+            : response.statusText,
+      }
+      if (typeof data?.sqlstate === "string") error.sqlstate = data.sqlstate
+      if (typeof data?.position === "number") error.position = data.position
+      return { sql, error }
+    }
+    if (write) revalidatePath(`/t/${tenant}/databases`, "layout")
+    return { sql, result: data as EditorResult }
+  } catch (error) {
+    return { sql, error: { code: "error", message: errorMessage(error) } }
   }
 }

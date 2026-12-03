@@ -4,6 +4,7 @@ import {
   HistoryIcon,
   InfoIcon,
   LayersIcon,
+  TableIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react"
@@ -128,6 +129,16 @@ export default async function PostgresPage({
           />
         }
       >
+        {instance.deployed && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={`${base}/editor`} />}
+          >
+            <TableIcon data-icon="inline-start" />
+            {t("editor.open")}
+          </Button>
+        )}
         {deploy && instance.deployed && !busy && (
           <>
             <PostgresImport
