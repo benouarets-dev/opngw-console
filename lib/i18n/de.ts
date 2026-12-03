@@ -1675,4 +1675,9 @@ export const de: Messages = {
   "logs.auditSearch":
     "Geladene Einträge nach Aktion, Objekt oder Akteur filtern",
   "storage.bucketKind": "S3-Bucket",
+  "directories.jwt": "JWT (JWKS)",
+  "directories.deleteConfirm":
+    "Diesen Token-Aussteller löschen? Routen, die ihn nutzen, lehnen seine Tokens ab.",
+  "common.created": "Erstellt",
+  "common.status": "Status",
 }

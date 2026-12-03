@@ -1652,6 +1652,11 @@ export const en = {
   "logs.eventsSearch": "Filter by rule prefix, e.g. managed:sqli",
   "logs.auditSearch": "Filter the loaded records by action, object or actor",
   "storage.bucketKind": "S3 bucket",
+  "directories.jwt": "JWT (JWKS)",
+  "directories.deleteConfirm":
+    "Delete this token issuer? Routes that rely on it reject its tokens.",
+  "common.created": "Created",
+  "common.status": "Status",
 } as const
 
 export type MessageKey = keyof typeof en
