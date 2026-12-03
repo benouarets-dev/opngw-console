@@ -4,6 +4,9 @@ import Link from "next/link"
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { DataTable, SearchField } from "@/components/page/data-table"
+import { FilterMenu } from "@/components/page/filter-menu"
+import { ResourceCard, ResourceGrid } from "@/components/page/resource-grid"
+import { type View, ViewToggle } from "@/components/page/view-toggle"
 import { SelectField, TextField } from "@/components/page/fields"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
@@ -26,18 +29,65 @@ export default async function DatabasesPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ tab?: string; q?: string; page?: string }>
+  searchParams: Promise<{
+    tab?: string
+    q?: string
+    page?: string
+    view?: string
+    sort?: string
+    kind?: string
+  }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
   const tab =
     (["sqlite", "postgres"] as const).find((t) => t === query.tab) ?? "sqlite"
   const { entry } = await getTenant(tenant)
   const page = pageOf(query.page)
+  const view: View = query.view === "grid" ? "grid" : "list"
+  const sort =
+    (tab === "sqlite"
+      ? (["newest", "size"] as const)
+      : (["version"] as const)
+    ).find((s) => s === query.sort) ?? "name"
+  const kind = (["application", "standalone"] as const).find(
+    (k) => k === query.kind && tab === "postgres"
+  )
+  // The URL with some parameters changed (`undefined` removes one); paging starts over.
+  const url = (change: Record<string, string | undefined>) => {
+    const next = new URLSearchParams()
+    const state = {
+      tab,
+      q: query.q,
+      view: query.view,
+      sort: sort === "name" ? undefined : sort,
+      kind,
+      ...change,
+    }
+    for (const [k, v] of Object.entries(state)) if (v) next.set(k, v)
+    return `?${next}`
+  }
+  // Sorting and the kind are not parameters of the API: then up to 200 entries are loaded and
+  // sorted, filtered and paged here.
+  const local = sort !== "name" || !!kind
   const search = new URLSearchParams({
     q: query.q ?? "",
-    offset: String((page - 1) * PAGE_SIZE),
-    limit: String(PAGE_SIZE),
+    offset: local ? "0" : String((page - 1) * PAGE_SIZE),
+    limit: local ? "200" : String(PAGE_SIZE),
   })
+  const slice = <T,>(rows: T[], total: number) =>
+    local
+      ? {
+          rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+          total: rows.length,
+        }
+      : { rows, total }
+  const pagerParams = {
+    tab,
+    q: query.q,
+    view: query.view,
+    sort: sort === "name" ? undefined : sort,
+    kind,
+  }
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const writable = canWrite(entry)
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
@@ -58,11 +108,83 @@ export default async function DatabasesPage({
     />
   )
   const toolbar = (
-    <SearchField
-      placeholder={t("search.table")}
-      value={query.q}
-      keep={{ tab }}
-    />
+    <>
+      <SearchField
+        placeholder={t("search.table")}
+        value={query.q}
+        keep={{
+          tab,
+          view: query.view,
+          sort: sort === "name" ? undefined : sort,
+          kind,
+        }}
+      />
+      <FilterMenu
+        label={t("filter.title")}
+        active={sort !== "name" || !!kind}
+        groups={[
+          ...(tab === "postgres"
+            ? [
+                {
+                  label: t("filter.by"),
+                  items: [
+                    {
+                      label: t("filter.all"),
+                      href: url({ kind: undefined }),
+                      checked: !kind,
+                    },
+                    {
+                      label: t("databases.fromApplications"),
+                      href: url({ kind: "application" }),
+                      checked: kind === "application",
+                    },
+                    {
+                      label: t("databases.standalone"),
+                      href: url({ kind: "standalone" }),
+                      checked: kind === "standalone",
+                    },
+                  ],
+                },
+              ]
+            : []),
+          {
+            label: t("filter.sortBy"),
+            items: [
+              {
+                label: t("common.name"),
+                href: url({ sort: undefined }),
+                checked: sort === "name",
+              },
+              ...(tab === "sqlite"
+                ? [
+                    {
+                      label: t("filter.newest"),
+                      href: url({ sort: "newest" }),
+                      checked: sort === "newest",
+                    },
+                    {
+                      label: t("databases.maxSize"),
+                      href: url({ sort: "size" }),
+                      checked: sort === "size",
+                    },
+                  ]
+                : [
+                    {
+                      label: t("databases.version"),
+                      href: url({ sort: "version" }),
+                      checked: sort === "version",
+                    },
+                  ]),
+            ],
+          },
+        ]}
+      />
+      <ViewToggle
+        view={view}
+        href={(v) => url({ view: v === "grid" ? "grid" : undefined })}
+        labels={{ grid: t("view.grid"), list: t("view.list") }}
+      />
+    </>
   )
 
   return (
@@ -132,9 +254,47 @@ export default async function DatabasesPage({
   )
 
   async function SqliteList() {
-    const list = await load<{ databases: HostedDatabase[]; total: number }>(
+    const loaded = await load<{ databases: HostedDatabase[]; total: number }>(
       `/tenants/${tenant}/databases?${search}`
     )
+    const sorted = [...loaded.databases].sort((a, b) =>
+      sort === "newest"
+        ? b.created_at.localeCompare(a.created_at)
+        : sort === "size"
+          ? b.max_bytes - a.max_bytes
+          : a.name.localeCompare(b.name)
+    )
+    const { rows: databases, total } = slice(sorted, loaded.total)
+    const list = { databases, total }
+    if (view === "grid") {
+      return (
+        <>
+          <div className="flex items-center gap-2">{toolbar}</div>
+          {databases.length === 0 ? (
+            <DataTable
+              columns={[]}
+              rows={[]}
+              empty={t("databases.empty")}
+              emptyIcon={DatabaseIcon}
+            />
+          ) : (
+            <ResourceGrid>
+              {databases.map((d) => (
+                <ResourceCard
+                  key={d.id}
+                  href={`${base}/${d.id}`}
+                  icon={DatabaseIcon}
+                  title={d.name}
+                  meta={<span className="font-mono text-xs">{d.id}</span>}
+                  footer={`${size.format(d.max_bytes / 1024 / 1024)} MiB · ${date.format(new Date(d.created_at))}`}
+                />
+              ))}
+            </ResourceGrid>
+          )}
+          <Pager page={page} total={total} params={pagerParams} />
+        </>
+      )
+    }
     return (
       <DataTable
         toolbar={toolbar}
@@ -174,17 +334,67 @@ export default async function DatabasesPage({
             ) : null,
           ],
         }))}
-        footer={
-          <Pager page={page} total={list.total} params={{ tab, q: query.q }} />
-        }
+        footer={<Pager page={page} total={list.total} params={pagerParams} />}
       />
     )
   }
 
   async function PostgresList() {
-    const list = await load<{ instances: PostgresInstance[]; total: number }>(
+    const loaded = await load<{ instances: PostgresInstance[]; total: number }>(
       `/tenants/${tenant}/postgres?${search}`
     )
+    const sorted = loaded.instances
+      .filter((p) => !kind || p.kind === kind)
+      .sort((a, b) =>
+        sort === "version"
+          ? b.version.localeCompare(a.version, undefined, { numeric: true })
+          : a.resource.localeCompare(b.resource)
+      )
+    const { rows: instances, total } = slice(sorted, loaded.total)
+    const list = { instances, total }
+    if (view === "grid") {
+      return (
+        <>
+          <div className="flex items-center gap-2">{toolbar}</div>
+          {instances.length === 0 ? (
+            <DataTable
+              columns={[]}
+              rows={[]}
+              empty={t("databases.emptyPostgres")}
+              emptyIcon={DatabaseIcon}
+            />
+          ) : (
+            <ResourceGrid>
+              {instances.map((p) => (
+                <ResourceCard
+                  key={p.id}
+                  href={`${base}/postgres/${encodeURIComponent(p.id)}`}
+                  icon={DatabaseIcon}
+                  title={p.resource}
+                  status={
+                    <InstanceStatus
+                      instance={p}
+                      labels={{
+                        notDeployed: t("databases.notDeployed"),
+                        running: t("databases.running"),
+                        unknown: t("databases.unknown"),
+                      }}
+                    />
+                  }
+                  meta={
+                    p.application
+                      ? `${p.application.name} · ${p.environment}`
+                      : t("databases.standalone")
+                  }
+                  footer={`PostgreSQL ${p.version}`}
+                />
+              ))}
+            </ResourceGrid>
+          )}
+          <Pager page={page} total={total} params={pagerParams} />
+        </>
+      )
+    }
     return (
       <DataTable
         toolbar={toolbar}
@@ -241,9 +451,7 @@ export default async function DatabasesPage({
             ),
           ],
         }))}
-        footer={
-          <Pager page={page} total={list.total} params={{ tab, q: query.q }} />
-        }
+        footer={<Pager page={page} total={list.total} params={pagerParams} />}
       />
     )
   }

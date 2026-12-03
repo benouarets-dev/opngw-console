@@ -1369,6 +1369,8 @@ export const en = {
   "apps.filter.deploying": "Deploying",
   "apps.filter.failed": "Failed",
   "apps.filter.none": "Not deployed",
+  "filter.newest": "Newest",
+  "databases.fromApplications": "From applications",
   "apps.domains": "Domains",
   "apps.dangerZone": "Delete application",
   "apps.deleteHint":

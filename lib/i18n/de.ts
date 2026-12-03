@@ -1386,6 +1386,8 @@ export const de: Messages = {
   "apps.filter.deploying": "Im Deployment",
   "apps.filter.failed": "Fehlgeschlagen",
   "apps.filter.none": "Nicht deployt",
+  "filter.newest": "Neueste",
+  "databases.fromApplications": "Aus Applications",
   "apps.domains": "Domains",
   "apps.dangerZone": "Anwendung löschen",
   "apps.deleteHint":
