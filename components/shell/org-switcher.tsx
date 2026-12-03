@@ -1,18 +1,24 @@
 "use client"
 
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
-import Link from "next/link"
+import { ArrowRightIcon, CheckIcon, ChevronsUpDownIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -29,8 +35,9 @@ const DOTS = [
 ]
 
 /**
- * The organization at the top of the sidebar (or, `plain`, in the header of a create page);
- * choosing another opens its first tenant.
+ * Organization and tenant in one switcher: at the top of the sidebar (or, `plain`, in the header of
+ * a create page). Shows the organization with the current tenant below it; opens a searchable list
+ * of all tenants grouped by organization.
  */
 export function OrgSwitcher({
   me,
@@ -42,70 +49,105 @@ export function OrgSwitcher({
   plain?: boolean
 }) {
   const { t } = useI18n()
+  const router = useRouter()
+  const [open, setOpen] = React.useState(false)
   const orgs = me.organizations
   const active =
     orgs.find((o) => o.tenants.some((e) => e.tenant.id === current)) ?? orgs[0]
-  const dot = (index: number) =>
-    `size-5 shrink-0 rounded-full bg-gradient-to-br ${DOTS[index % DOTS.length]}`
-  const menu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+  const tenant = active?.tenants.find((e) => e.tenant.id === current)
+  const dot = (index: number, size = "size-5") =>
+    `${size} shrink-0 rounded-full bg-gradient-to-br ${DOTS[index % DOTS.length]}`
+  const go = (href: string) => {
+    setOpen(false)
+    router.push(href)
+  }
+  const label = (
+    <>
+      <span className={dot(Math.max(0, orgs.indexOf(active)))} />
+      <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+        <span className="truncate font-medium">
+          {active?.organization.name ?? "opngw"}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">
+          {tenant?.tenant.name ?? t("nav.account")}
+        </span>
+      </span>
+      <ChevronsUpDownIcon className="ml-auto text-muted-foreground group-data-[collapsible=icon]:hidden" />
+    </>
+  )
+  const popover = (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         render={
           plain ? (
-            <Button variant="ghost" className="gap-2.5 px-2 font-medium" />
+            <Button
+              variant="ghost"
+              aria-label={t("nav.switchTenant")}
+              className="h-auto gap-2.5 px-2 py-1.5"
+            />
           ) : (
             <SidebarMenuButton
               size="lg"
+              aria-label={t("nav.switchTenant")}
               className="group-data-[collapsible=icon]:justify-center data-popup-open:bg-sidebar-accent"
             />
           )
         }
       >
-        <span className={dot(Math.max(0, orgs.indexOf(active)))} />
-        <span className="truncate font-medium group-data-[collapsible=icon]:hidden">
-          {active?.organization.name ?? "opngw"}
-        </span>
-        <ChevronsUpDownIcon
-          className={
-            plain
-              ? "text-muted-foreground"
-              : "ml-auto group-data-[collapsible=icon]:hidden"
+        {label}
+      </PopoverTrigger>
+      <PopoverContent className="w-72 p-0" align="start">
+        <Command
+          filter={(value, search) =>
+            value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
           }
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="min-w-64" align="start">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("settings.organizations")}</DropdownMenuLabel>
-          {orgs.map((o, index) => {
-            const first = o.tenants[0]
-            return (
-              <DropdownMenuItem
+        >
+          <CommandInput placeholder={t("tenants.search")} autoFocus />
+          <CommandList>
+            <CommandEmpty>{t("search.empty")}</CommandEmpty>
+            {orgs.map((o, index) => (
+              <CommandGroup
                 key={o.organization.id}
-                disabled={!first}
-                render={
-                  <Link
-                    href={first ? `/t/${first.tenant.id}` : "/settings/tenants"}
-                  />
+                heading={
+                  <span className="flex items-center gap-2">
+                    <span className={dot(index, "size-3")} />
+                    {o.organization.name}
+                  </span>
                 }
               >
-                <span className={dot(index)} />
-                <span className="truncate">{o.organization.name}</span>
-                {o === active && <CheckIcon className="ml-auto" />}
-              </DropdownMenuItem>
-            )
-          })}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/settings/tenants" />}>
-          {t("tenants.all")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+                {o.tenants.map((e) => (
+                  <CommandItem
+                    key={e.tenant.id}
+                    value={`${e.tenant.name} ${o.organization.name} ${e.tenant.id}`}
+                    onSelect={() => go(`/t/${e.tenant.id}`)}
+                  >
+                    <span className="truncate">{e.tenant.name}</span>
+                    {e.tenant.id === current && (
+                      <CheckIcon className="ml-auto" />
+                    )}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+            <CommandSeparator />
+            <CommandGroup>
+              <CommandItem
+                value="all-tenants"
+                onSelect={() => go("/settings/tenants")}
+              >
+                {t("tenants.all")}
+                <ArrowRightIcon className="ml-auto" />
+              </CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   )
-  if (plain) return menu
+  if (plain) return popover
   return (
     <SidebarMenu>
-      <SidebarMenuItem>{menu}</SidebarMenuItem>
+      <SidebarMenuItem>{popover}</SidebarMenuItem>
     </SidebarMenu>
   )
 }

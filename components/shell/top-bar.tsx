@@ -5,7 +5,6 @@ import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
 import { HelpButtons } from "@/components/shell/help-buttons"
-import { ScopeSwitcher } from "@/components/shell/scope-switcher"
 import {
   SearchCommand,
   type SearchItem,
@@ -73,7 +72,6 @@ export function TopBar({ me }: { me: Me }) {
     <header className="sticky top-0 z-20 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 lg:px-4">
       <div className="flex min-w-0 items-center gap-1">
         <SidebarTrigger />
-        {entry && <ScopeSwitcher me={me} current={entry.tenant.id} />}
         {!entry && (
           <span className="flex items-center gap-1 px-2 text-sm font-medium">
             {t("nav.account")}
