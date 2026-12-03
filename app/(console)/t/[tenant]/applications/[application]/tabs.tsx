@@ -7,6 +7,7 @@ import {
   GitPullRequestIcon,
   KeyRoundIcon,
   LayersIcon,
+  RadioIcon,
   RocketIcon,
   RotateCcwIcon,
   TerminalIcon,
@@ -25,6 +26,8 @@ import {
   DeploymentBadge,
   DeploymentDot,
 } from "@/components/apps/deployment-status"
+import { LiveDeployment } from "@/components/apps/live-deployment"
+import { LiveLogs } from "@/components/apps/live-logs"
 import { MetricCell } from "@/components/opngw/metric-cell"
 import { MetricStrip } from "@/components/opngw/metric-strip"
 import { CopyButton } from "@/components/page/copy-button"
@@ -43,12 +46,14 @@ import { SectionCard } from "@/components/page/section-card"
 import { StatusBadge } from "@/components/page/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import type { AppOverview } from "@/lib/app-overview"
 import type { Translate } from "@/lib/i18n"
 import type {
   Application,
   ApplicationDeployment,
   ApplicationInputs,
+  ApplicationMetrics,
   ApplicationSecret,
   ApplicationSource,
   ComponentReplicas,
@@ -95,6 +100,10 @@ export interface Context {
     replicas: ComponentReplicas[]
     /** `<environment>/<component>` of `api` components with a deployed OpenAPI document. */
     openapi: string[]
+    /** The environment the metrics are of. */
+    metricsEnvironment: string | null
+    /** Null when the environment has none or they could not be read. */
+    metrics: ApplicationMetrics | null
   } | null
   /** "3 hours ago" for an ISO time. */
   ago: (iso: string) => string
@@ -106,6 +115,10 @@ export interface Context {
   logs: {
     component?: string
     tail?: string
+    /** Live tail (Server-Sent Events) instead of the last lines. */
+    live: boolean
+    /** Environment of the live tail. */
+    environment: string
     result: {
       lines: { replica: number; stream: string; time: string; text: string }[]
       error?: string
@@ -557,6 +570,13 @@ function DomainsAndRoutes({ ctx }: { ctx: Context }) {
   )
 }
 
+/** Deployments that do not change any more. */
+const FINISHED = new Set<DeploymentStatus>([
+  "succeeded",
+  "failed",
+  "superseded",
+])
+
 export function DeploymentsTab({ ctx }: { ctx: Context }) {
   const { t, app, tenant, history, latest, dateTime } = ctx
   return (
@@ -646,47 +666,56 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
         total={history.total}
         params={{ tab: "deployments" }}
       />
-      {latest?.builds && latest.builds.length > 0 && (
-        <SectionCard
-          title={t("apps.builds")}
-          description={t("apps.buildsHint")}
-          flush
-        >
-          <ul className="divide-y">
-            {latest.builds.map((b) => (
-              <li key={b.component}>
-                <details className="group/build [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 transition-colors hover:bg-muted/50">
-                    <code className="font-mono text-xs">{b.component}</code>
-                    <StatusBadge
-                      tone={
-                        b.status === "failed"
-                          ? "danger"
-                          : b.status === "succeeded"
-                            ? "success"
-                            : "warning"
-                      }
-                      pulse={b.status === "running"}
-                    >
-                      {t(`apps.build.${b.status}`)}
-                    </StatusBadge>
-                    {b.error && (
-                      <span className="text-xs text-destructive">
-                        {b.error}
-                      </span>
-                    )}
-                  </summary>
-                  <Code
-                    value={b.log || "–"}
-                    size="sm"
-                    className="mx-4 mb-4 w-auto"
-                    contentClassName="max-h-96"
-                  />
-                </details>
-              </li>
-            ))}
-          </ul>
-        </SectionCard>
+      {latest && !FINISHED.has(latest.status) ? (
+        <LiveDeployment
+          key={latest.id}
+          url={`/t/${tenant}/applications/${app.id}/deployments/${latest.id}/events`}
+          initial={latest}
+        />
+      ) : (
+        latest?.builds &&
+        latest.builds.length > 0 && (
+          <SectionCard
+            title={t("apps.builds")}
+            description={t("apps.buildsHint")}
+            flush
+          >
+            <ul className="divide-y">
+              {latest.builds.map((b) => (
+                <li key={b.component}>
+                  <details className="group/build [&_summary::-webkit-details-marker]:hidden">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 transition-colors hover:bg-muted/50">
+                      <code className="font-mono text-xs">{b.component}</code>
+                      <StatusBadge
+                        tone={
+                          b.status === "failed"
+                            ? "danger"
+                            : b.status === "succeeded"
+                              ? "success"
+                              : "warning"
+                        }
+                        pulse={b.status === "running"}
+                      >
+                        {t(`apps.build.${b.status}`)}
+                      </StatusBadge>
+                      {b.error && (
+                        <span className="text-xs text-destructive">
+                          {b.error}
+                        </span>
+                      )}
+                    </summary>
+                    <Code
+                      value={b.log || "–"}
+                      size="sm"
+                      className="mx-4 mb-4 w-auto"
+                      contentClassName="max-h-96"
+                    />
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
+        )
       )}
     </>
   )
@@ -710,6 +739,7 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
       .map((c) => c.name)
   return (
     <>
+      <EnvironmentMetrics ctx={ctx} />
       <SectionCard
         title={t("appEnvs.title")}
         description={t("appEnvs.hint")}
@@ -866,6 +896,109 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
   )
 }
 
+/** Ready replicas, failing containers and scale to zero of one environment (URL param `metrics`). */
+function EnvironmentMetrics({ ctx }: { ctx: Context }) {
+  const { t, locale } = ctx
+  const environments = (ctx.environments?.list ?? []).filter(
+    (e) => e.kind !== "previews"
+  )
+  const environment = ctx.environments?.metricsEnvironment
+  if (!environment) return null
+  const metrics = ctx.environments?.metrics ?? null
+  const number = new Intl.NumberFormat(locale)
+  const ms = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "millisecond",
+    unitDisplay: "narrow",
+    maximumFractionDigits: 0,
+  })
+  const picker =
+    environments.length > 1 ? (
+      <form method="get" className="flex items-center gap-2">
+        <input type="hidden" name="tab" value="environments" />
+        <NativeSelect
+          name="metrics"
+          size="sm"
+          defaultValue={environment}
+          aria-label={t("apps.environment")}
+        >
+          {environments.map((e) => (
+            <NativeSelectOption key={e.name} value={e.name}>
+              {e.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <Button type="submit" variant="outline" size="sm">
+          {t("appEnvs.showMetrics")}
+        </Button>
+      </form>
+    ) : undefined
+  return (
+    <MetricStrip title={t("appEnvs.metrics")} period={picker ?? environment}>
+      {!metrics ? (
+        <p className="p-4 text-sm text-muted-foreground">
+          {t("appEnvs.metricsUnavailable")}
+        </p>
+      ) : metrics.components.length === 0 && !metrics.scale ? (
+        <p className="p-4 text-sm text-muted-foreground">
+          {t("appEnvs.metricsNone")}
+        </p>
+      ) : (
+        <>
+          {metrics.components.map((c) => (
+            <MetricCell
+              key={c.component}
+              label={c.component}
+              value={`${number.format(c.ready)}/${number.format(c.replicas)}`}
+              hint={
+                c.failing > 0
+                  ? [
+                      t("appEnvs.failing", { count: number.format(c.failing) }),
+                      c.message,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : (c.message ??
+                    t("appEnvs.readyOf", {
+                      running: number.format(c.running),
+                    }))
+              }
+              tone={
+                c.failing > 0
+                  ? "danger"
+                  : c.ready < c.replicas
+                    ? "warning"
+                    : "default"
+              }
+            />
+          ))}
+          {metrics.scale && (
+            <MetricCell
+              label={t("appEnvs.coldStarts")}
+              value={number.format(metrics.scale.cold_starts)}
+              hint={[
+                t(`appEnvs.scale.${metrics.scale.state}`),
+                metrics.scale.last_cold_start_ms !== null
+                  ? t("appEnvs.lastColdStart", {
+                      duration: ms.format(metrics.scale.last_cold_start_ms),
+                    })
+                  : null,
+                metrics.scale.last_activity_at
+                  ? t("appEnvs.lastActivity", {
+                      time: ctx.ago(metrics.scale.last_activity_at),
+                    })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          )}
+        </>
+      )}
+    </MetricStrip>
+  )
+}
+
 /** Replicas per environment and component: manifest, override and what runs (ADR-0082). */
 function ReplicasCard({ ctx }: { ctx: Context }) {
   const { t, app, tenant } = ctx
@@ -980,46 +1113,88 @@ function ReplicasCard({ ctx }: { ctx: Context }) {
 }
 
 export function LogsTab({ ctx }: { ctx: Context }) {
-  const { t, app, history, logs } = ctx
+  const { t, app, tenant, history, logs } = ctx
   if (history.total === 0) {
     return <EmptyState icon={TerminalIcon} title={t("apps.noDeployments")} />
   }
   const result = logs.result
+  const components = app.components
+    .filter((c) => c.kind !== "workflow")
+    .map((c) => ({ value: c.name, label: c.name }))
+  const component = logs.component ?? components[0]?.value
+  const keep = new URLSearchParams({ tab: "logs" })
+  if (logs.component) keep.set("logs", logs.component)
+  if (!logs.live) keep.set("live", "1")
+  const stream =
+    logs.live && component
+      ? `/t/${tenant}/applications/${app.id}/logs/stream?${new URLSearchParams({
+          environment: logs.environment,
+          component,
+        })}`
+      : null
   return (
-    <SectionCard title={t("apps.logs")} description={t("apps.logsHint")}>
+    <SectionCard
+      title={t("apps.logs")}
+      description={logs.live ? t("apps.liveHint") : t("apps.logsHint")}
+      action={
+        <Button
+          variant={logs.live ? "secondary" : "outline"}
+          size="sm"
+          nativeButton={false}
+          render={<Link href={`?${keep}`} />}
+        >
+          <RadioIcon data-icon="inline-start" />
+          {logs.live ? t("apps.liveStop") : t("apps.live")}
+        </Button>
+      }
+    >
       <div className="flex flex-col gap-4">
         <form method="get" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="tab" value="logs" />
+          {logs.live && (
+            <>
+              <input type="hidden" name="live" value="1" />
+              <div className="w-full sm:w-56">
+                <SelectField
+                  name="environment"
+                  label={t("apps.environment")}
+                  defaultValue={logs.environment}
+                  options={environmentOptions(app)}
+                />
+              </div>
+            </>
+          )}
           <div className="w-full sm:w-56">
             <SelectField
               name="logs"
               label={t("apps.component")}
-              defaultValue={logs.component ?? app.components[0]?.name}
-              options={app.components
-                .filter((c) => c.kind !== "workflow")
-                .map((c) => ({ value: c.name, label: c.name }))}
+              defaultValue={component}
+              options={components}
             />
           </div>
-          <div className="w-full sm:w-44">
-            <SelectField
-              name="tail"
-              label={t("apps.logLines")}
-              defaultValue={logs.tail ?? "200"}
-              options={["100", "200", "500", "1000"].map((n) => ({
-                value: n,
-                label: n,
-              }))}
-            />
-          </div>
+          {!logs.live && (
+            <div className="w-full sm:w-44">
+              <SelectField
+                name="tail"
+                label={t("apps.logLines")}
+                defaultValue={logs.tail ?? "200"}
+                options={["100", "200", "500", "1000"].map((n) => ({
+                  value: n,
+                  label: n,
+                }))}
+              />
+            </div>
+          )}
           <Button type="submit" variant="outline">
             <TerminalIcon data-icon="inline-start" />
             {t("apps.showLogs")}
           </Button>
         </form>
-        {result?.error && (
+        {stream && <LiveLogs key={stream} url={stream} />}
+        {!logs.live && result?.error && (
           <p className="text-sm text-destructive">{result.error}</p>
         )}
-        {result && !result.error && (
+        {!logs.live && result && !result.error && (
           <Code
             value={
               result.lines.length === 0

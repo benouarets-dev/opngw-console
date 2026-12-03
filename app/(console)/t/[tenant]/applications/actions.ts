@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { control, errorMessage } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
-import type { Application, FormState } from "@/lib/types"
+import type { Application, FormState, RepositoryDetection } from "@/lib/types"
 
 // Server Actions for hosted applications. The control plane validates the manifest and authorizes
 // every change.
@@ -243,10 +243,107 @@ export async function importRepository(
       }
     )
   } catch (error) {
+    // Without an opngw.yaml the framework is detected and offered as a preset instead.
+    if (error instanceof ApiError && error.code === "no_manifest") {
+      redirect(
+        `/t/${tenant}/applications/new/preset?${repositoryQuery(formData)}`
+      )
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/applications`, "layout")
   redirect(`/t/${tenant}/applications/${created.id}`)
+}
+
+/** The repository fields of an import as URL parameters (never the token). */
+function repositoryQuery(formData: FormData): URLSearchParams {
+  const query = new URLSearchParams({
+    repository: text(formData, "repository"),
+    branch: text(formData, "branch") || "main",
+    path: text(formData, "path").replace(/^\.$/, ""),
+  })
+  if (text(formData, "installation")) {
+    query.set("installation", text(formData, "installation"))
+    query.set("auto_deploy", formData.get("auto_deploy") === "on" ? "1" : "0")
+  }
+  return query
+}
+
+/** What a repository holds: an opngw.yaml or a recognized framework (ADR-0100). */
+async function detectRepository(
+  tenant: string,
+  repository: { repository: string; branch: string; path: string },
+  installation: number | null
+): Promise<RepositoryDetection> {
+  return control<RepositoryDetection>(
+    `/tenants/${tenant}/applications/detect`,
+    {
+      method: "POST",
+      body: {
+        ...repository,
+        ...(installation !== null ? { installation_id: installation } : {}),
+      },
+    }
+  )
+}
+
+/**
+ * Creates an application from the starter manifest of the detected framework and connects the
+ * repository (no opngw.yaml there). The starter is detected again here rather than taken from the
+ * form.
+ */
+export async function createWithPreset(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const repository = {
+    repository: text(formData, "repository"),
+    branch: text(formData, "branch") || "main",
+    path: text(formData, "path").replace(/^\.$/, ""),
+  }
+  const installation = text(formData, "installation")
+    ? Number(text(formData, "installation"))
+    : null
+  const token = String(formData.get("token") ?? "")
+  let created: Application
+  try {
+    const detected = await detectRepository(tenant, repository, installation)
+    if (!detected.starter) {
+      return { error: (await getT())("appPreset.none") }
+    }
+    created = await control<Application>(`/tenants/${tenant}/applications`, {
+      method: "POST",
+      body: { manifest: detected.starter },
+    })
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications`, "layout")
+  let connected = true
+  try {
+    await control(`/tenants/${tenant}/applications/${created.id}/source`, {
+      method: "PUT",
+      body: {
+        ...repository,
+        ...(token ? { token } : {}),
+        ...(installation !== null
+          ? {
+              installation_id: installation,
+              auto_deploy: formData.get("auto_deploy") === "on",
+            }
+          : {}),
+      },
+    })
+  } catch {
+    // The application exists; its settings connect the repository again.
+    connected = false
+  }
+  redirect(
+    connected
+      ? `/t/${tenant}/applications/${created.id}`
+      : `/t/${tenant}/applications/${created.id}?tab=settings#repository`
+  )
 }
 
 /** Connects or changes the repository; an empty token keeps the stored one. */

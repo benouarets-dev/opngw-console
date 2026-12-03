@@ -831,6 +831,47 @@ export interface ComponentReplicas {
   replicas: number
 }
 
+/** One line of the live log tail of an application. */
+export interface LogLine {
+  component: string
+  replica: number
+  stream: "stdout" | "stderr"
+  time: string
+  text: string
+}
+
+/** Health of an environment's live version and its scale to zero (ADR-0085). */
+export interface ApplicationMetrics {
+  environment: string
+  deployment: string | null
+  components: {
+    component: string
+    /** Desired replicas. */
+    replicas: number
+    running: number
+    ready: number
+    failing: number
+    message: string | null
+  }[]
+  /** Only for environments that scale to zero. */
+  scale: {
+    state: "running" | "stopping" | "idle" | "starting"
+    cold_starts: number
+    last_cold_start_ms: number | null
+    last_activity_at: string | null
+  } | null
+}
+
+/** What a repository holds: an `opngw.yaml`, or a recognized framework with a starter manifest. */
+export interface RepositoryDetection {
+  manifest: boolean
+  preset: string | null
+  kind: "application" | "api" | null
+  port: number | null
+  /** A manifest to create the application from when there is no `opngw.yaml`. */
+  starter: string | null
+}
+
 /** Whose GitHub connection an installation is: the organization's or the person's own. */
 export type GitHubSource = "organization" | "personal"
 

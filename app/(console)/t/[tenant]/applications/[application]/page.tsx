@@ -17,6 +17,7 @@ import type {
   Application,
   ApplicationDeployment,
   ApplicationInputs,
+  ApplicationMetrics,
   ApplicationSecret,
   ApplicationSource,
   ComponentReplicas,
@@ -71,6 +72,9 @@ export default async function ApplicationPage({
     logs?: string
     tail?: string
     tab?: string
+    live?: string
+    environment?: string
+    metrics?: string
   }>
 }) {
   const [{ tenant, application: id }, query] = await Promise.all([
@@ -121,26 +125,33 @@ export default async function ApplicationPage({
       : []
   // Logs are read from the runner only when asked for (it may be slow or offline).
   const logComponent = app.components.find((c) => c.name === query.logs)?.name
-  const logs = logComponent
-    ? await control<{
-        lines: { replica: number; stream: string; time: string; text: string }[]
-      }>(
-        `${base}/logs?${new URLSearchParams({
-          component: logComponent,
-          tail: String(Math.min(Number(query.tail) || 200, 1000)),
-        })}`
-      ).catch((error: unknown) => ({
-        lines: [],
-        error: error instanceof Error ? error.message : String(error),
-      }))
-    : null
+  const live = query.live === "1"
+  const logs =
+    logComponent && !live
+      ? await control<{
+          lines: {
+            replica: number
+            stream: string
+            time: string
+            text: string
+          }[]
+        }>(
+          `${base}/logs?${new URLSearchParams({
+            component: logComponent,
+            tail: String(Math.min(Number(query.tail) || 200, 1000)),
+          })}`
+        ).catch((error: unknown) => ({
+          lines: [],
+          error: error instanceof Error ? error.message : String(error),
+        }))
+      : null
   const latest = history.deployments[0]
     ? await control<ApplicationDeployment>(
         `${base}/deployments/${history.deployments[0].id}`
       )
     : null
   // The newest succeeded deployment per environment is live; older succeeded ones are replaced.
-  const live = new Set(
+  const liveIds = new Set(
     Object.values(
       Object.fromEntries(
         history.deployments
@@ -158,7 +169,9 @@ export default async function ApplicationPage({
   // Routes, request metrics and deployers only for the overview (the traffic log can be slow).
   const overview = tab === "overview" ? await loadOverview(tenant, app) : null
   const environments =
-    tab === "environments" ? await loadEnvironments(base, app) : null
+    tab === "environments"
+      ? await loadEnvironments(base, app, query.metrics)
+      : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
@@ -209,8 +222,17 @@ export default async function ApplicationPage({
     },
     locale,
     shown: (d): DeploymentStatus =>
-      d.status === "succeeded" && !live.has(d.id) ? "superseded" : d.status,
-    logs: { component: logComponent, tail: query.tail, result: logs },
+      d.status === "succeeded" && !liveIds.has(d.id) ? "superseded" : d.status,
+    logs: {
+      component: logComponent,
+      tail: query.tail,
+      result: logs,
+      live,
+      environment:
+        query.environment && app.environments.includes(query.environment)
+          ? query.environment
+          : inputs.environment,
+    },
   }
   const missing = inputs.missing.length
   return (
@@ -273,7 +295,11 @@ export default async function ApplicationPage({
  * Environments, replicas and which `api` components have a deployed OpenAPI document
  * (`<environment>/<component>`): the API does not say, so each live one is asked.
  */
-async function loadEnvironments(base: string, app: Application) {
+async function loadEnvironments(
+  base: string,
+  app: Application,
+  wanted: string | undefined
+) {
   const [list, replicas] = await Promise.all([
     control<EnvironmentView[]>(`${base}/environments`),
     control<ComponentReplicas[]>(`${base}/replicas`),
@@ -293,9 +319,24 @@ async function loadEnvironments(base: string, app: Application) {
       return response?.ok ? key : null
     })
   )
+  // Metrics of one environment: the one asked for, else production, else the first deployed.
+  const deployed = list.filter((e) => e.kind !== "previews")
+  const environment =
+    deployed.find((e) => e.name === wanted)?.name ??
+    deployed.find((e) => e.kind === "production")?.name ??
+    deployed.find((e) => e.live !== null)?.name ??
+    deployed[0]?.name ??
+    null
+  const metrics = environment
+    ? await control<ApplicationMetrics>(
+        `${base}/metrics?${new URLSearchParams({ environment })}`
+      ).catch(() => null)
+    : null
   return {
     list,
     replicas,
     openapi: found.filter((key): key is string => key !== null),
+    metricsEnvironment: environment,
+    metrics,
   }
 }
