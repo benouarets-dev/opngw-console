@@ -93,7 +93,7 @@ export function OrgSwitcher({
             <Button
               variant="ghost"
               aria-label={t("nav.switchTenant")}
-              className="h-auto gap-2.5 px-2 py-1.5"
+              className="h-auto w-60 justify-start gap-2.5 px-2 py-1.5"
             />
           ) : (
             <SidebarMenuButton
@@ -111,6 +111,7 @@ export function OrgSwitcher({
         align="start"
       >
         <Command
+          className="rounded-none! p-0"
           filter={(value, search) =>
             value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
           }
