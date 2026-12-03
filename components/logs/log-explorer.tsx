@@ -45,7 +45,9 @@ export async function LogExplorer({
           {toolbar}
         </div>
         {histogram && (
-          <div className="h-20 shrink-0 border-b px-3 py-1.5">{histogram}</div>
+          <div className="h-28 shrink-0 border-b px-4 pt-3 pb-1">
+            {histogram}
+          </div>
         )}
         <div className="min-h-0 flex-1 overflow-auto">{children}</div>
         {footer && (

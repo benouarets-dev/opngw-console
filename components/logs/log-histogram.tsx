@@ -1,6 +1,6 @@
 "use client"
 
-import { Bar, BarChart, XAxis } from "recharts"
+import { Bar, BarChart, XAxis, YAxis } from "recharts"
 
 import {
   type ChartConfig,
@@ -11,9 +11,13 @@ import {
 import { useI18n } from "@/lib/i18n/client"
 import type { Bucket } from "@/lib/logs"
 
+/** About this many time labels under the bars. */
+const TICKS = 6
+
 /**
- * Rows over time as thin stacked bars: the good ones in the chart colour, errors (5xx, blocked)
- * in destructive. Buckets are computed on the server from the loaded rows.
+ * Rows over time as equal bars of round buckets: the good ones muted, errors (5xx, blocked) in
+ * destructive on top; empty buckets keep a faint baseline so the time axis reads evenly. Buckets
+ * are computed on the server from the loaded rows.
  */
 export function LogHistogram({
   buckets,
@@ -26,22 +30,41 @@ export function LogHistogram({
   errorLabel?: string
 }) {
   const { locale, t } = useI18n()
+  if (buckets.length === 0) return null
   const config = {
-    ok: { label: okLabel, color: "var(--chart-2)" },
+    ok: { label: okLabel, color: "var(--muted-foreground)" },
     errors: { label: errorLabel ?? okLabel, color: "var(--destructive)" },
   } satisfies ChartConfig
-  const span = buckets.length > 1 ? buckets.at(-1)!.at - buckets[0].at : 0
+  const size = buckets[0].size
+  const span = buckets.at(-1)!.at + size - buckets[0].at
   const tick = new Intl.DateTimeFormat(
     locale,
-    span > 36 * 60 * 60 * 1000
+    span > 2 * 86400_000
       ? { month: "short", day: "numeric" }
-      : { hour: "2-digit", minute: "2-digit" }
+      : size < 60_000
+        ? { hour: "2-digit", minute: "2-digit", second: "2-digit" }
+        : { hour: "2-digit", minute: "2-digit" }
   )
-  const full = new Intl.DateTimeFormat(locale, {
-    dateStyle: "short",
-    timeStyle: "medium",
+  const time = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: size < 60_000 ? "medium" : "short",
   })
-  if (buckets.length === 0) return null
+  // Evenly spaced labels; neighbours with the same text are dropped.
+  const step = Math.max(1, Math.round(buckets.length / TICKS))
+  const ticks: number[] = []
+  let last = ""
+  for (let i = 0; i < buckets.length; i += step) {
+    const label = tick.format(new Date(buckets[i].at))
+    if (label === last) continue
+    last = label
+    ticks.push(buckets[i].at)
+  }
+  const max = Math.max(1, ...buckets.map((b) => b.ok + b.errors))
+  // A faint track under every bar; real counts stack on top of it.
+  const data = buckets.map((b) => ({
+    ...b,
+    track: b.ok + b.errors === 0 ? max * 0.04 : 0,
+  }))
   return (
     <ChartContainer
       config={config}
@@ -50,33 +73,60 @@ export function LogHistogram({
       role="img"
     >
       <BarChart
-        data={buckets}
-        margin={{ top: 2, right: 0, bottom: 0, left: 0 }}
-        barCategoryGap={1}
+        data={data}
+        margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+        barCategoryGap="12%"
       >
+        <YAxis hide domain={[0, max]} />
         <XAxis
           dataKey="at"
+          ticks={ticks}
+          interval={0}
           tickLine={false}
           axisLine={false}
-          minTickGap={64}
-          height={16}
+          height={18}
+          tickMargin={4}
+          className="font-mono text-[10px]"
           tickFormatter={(at: number) => tick.format(new Date(at))}
         />
         <ChartTooltip
-          cursor={false}
+          cursor={{ fill: "var(--muted)", opacity: 0.6 }}
           content={
             <ChartTooltipContent
+              hideIndicator={false}
               labelFormatter={(_, payload) => {
                 const at = payload?.[0]?.payload?.at
-                return typeof at === "number" ? full.format(new Date(at)) : ""
+                return typeof at === "number"
+                  ? `${time.format(new Date(at))} – ${tick.format(new Date(at + size))}`
+                  : ""
               }}
+              formatter={(value, name) =>
+                name === "track" ? null : (
+                  <div className="flex w-full items-center justify-between gap-4">
+                    <span className="text-muted-foreground">
+                      {config[name as "ok" | "errors"]?.label}
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      {String(value)}
+                    </span>
+                  </div>
+                )
+              }
             />
           }
+        />
+        <Bar
+          dataKey="track"
+          stackId="r"
+          fill="var(--border)"
+          radius={1}
+          isAnimationActive={false}
         />
         <Bar
           dataKey="ok"
           stackId="r"
           fill="var(--color-ok)"
+          fillOpacity={0.55}
           isAnimationActive={false}
         />
         {errorLabel && (
@@ -84,6 +134,7 @@ export function LogHistogram({
             dataKey="errors"
             stackId="r"
             fill="var(--color-errors)"
+            radius={[2, 2, 0, 0]}
             isAnimationActive={false}
           />
         )}

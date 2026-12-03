@@ -57,13 +57,34 @@ export function countBy<T>(
 export interface Bucket {
   /** Start of the bucket (Unix milliseconds). */
   at: number
+  /** Length of the bucket (milliseconds). */
+  size: number
   ok: number
   errors: number
 }
 
+/** Bucket sizes a histogram snaps to, so bars start at round times. */
+const SIZES = [
+  1,
+  5,
+  10,
+  15,
+  30,
+  60,
+  300,
+  600,
+  900,
+  1800,
+  3600,
+  3 * 3600,
+  6 * 3600,
+  12 * 3600,
+  86400,
+].map((seconds) => seconds * 1000)
+
 /**
- * Rows over time in about `count` equal buckets: from the start of the range (or the oldest row)
- * to now (or the newest row).
+ * Rows over time in up to `count` equal buckets of a round size (5 s, 1 min, 15 min, …), aligned
+ * to that size: from the start of the range (or the oldest row) to now (or the newest row).
  */
 export function bucketize<T extends { at: string }>(
   rows: T[],
@@ -73,15 +94,16 @@ export function bucketize<T extends { at: string }>(
   const times = rows.map((r) => Date.parse(r.at))
   if (times.length === 0 && !options.range) return []
   const end = options.range ? options.at : Math.max(...times)
-  const start = options.range
+  const from = options.range
     ? options.at - RANGES[options.range]
     : Math.min(...times)
-  const count = options.count ?? 48
-  // At least a second per bucket, so a single row still gets a bar.
-  const size = Math.max(1000, Math.ceil((end - start + 1) / count))
+  const count = options.count ?? 60
+  const size =
+    SIZES.find((s) => (end - from) / s <= count) ?? SIZES[SIZES.length - 1]
+  const start = Math.floor(from / size) * size
   const buckets: Bucket[] = Array.from(
-    { length: Math.ceil((end - start + 1) / size) },
-    (_, i) => ({ at: start + i * size, ok: 0, errors: 0 })
+    { length: Math.floor((end - start) / size) + 1 },
+    (_, i) => ({ at: start + i * size, size, ok: 0, errors: 0 })
   )
   rows.forEach((row, i) => {
     const bucket = buckets[Math.floor((times[i] - start) / size)]
