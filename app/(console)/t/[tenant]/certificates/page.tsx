@@ -3,8 +3,9 @@ import { BanIcon, FileBadgeIcon, Trash2Icon } from "lucide-react"
 import { ActionForm } from "@/components/page/action-form"
 import { CopyButton, CopyValue } from "@/components/page/copy-button"
 import { CreateDialog } from "@/components/page/create-dialog"
-import { DataTable } from "@/components/page/data-table"
+import { DataTable, SearchField } from "@/components/page/data-table"
 import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
+import { FilterMenu } from "@/components/page/filter-menu"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
 import { PagedTable } from "@/components/page/paged-table"
@@ -13,6 +14,7 @@ import { StatusBadge } from "@/components/page/status-badge"
 import { NativeSelectOption } from "@/components/ui/native-select"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { matches } from "@/lib/search"
 import { canWrite, getTenant } from "@/lib/session"
 import type {
   AcmeServerInfo,
@@ -50,10 +52,19 @@ export default async function CertificatesPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ tab?: string; page?: string; public?: string }>
+  searchParams: Promise<{
+    tab?: string
+    page?: string
+    public?: string
+    q?: string
+    status?: string
+  }>
 }) {
-  const [{ tenant }, { tab: requested, page, public: publicPage }] =
-    await Promise.all([params, searchParams])
+  const [{ tenant }, query] = await Promise.all([params, searchParams])
+  const { tab: requested, page, public: publicPage, q } = query
+  const status = (["active", "expiring", "revoked"] as const).find(
+    (s) => s === query.status
+  )
   const { entry } = await getTenant(tenant)
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const [certificates, pki, publicCerts, acmeServer, dnsProviders] =
@@ -219,7 +230,40 @@ export default async function CertificatesPage({
           </p>
           <PagedTable
             page={page}
-            params={{ tab: "internal" }}
+            params={{ tab: "internal", q, status }}
+            toolbar={
+              <>
+                <SearchField
+                  placeholder={t("search.table")}
+                  value={q}
+                  keep={{ tab: "internal", status }}
+                />
+                <FilterMenu
+                  label={t("filter.title")}
+                  active={!!status}
+                  groups={[
+                    {
+                      label: t("filter.by"),
+                      items: [undefined, "active", "expiring", "revoked"].map(
+                        (s) => ({
+                          label: s
+                            ? t(
+                                s === "active"
+                                  ? "certs.active"
+                                  : s === "expiring"
+                                    ? "certs.expiringSoon"
+                                    : "certs.revoked"
+                              )
+                            : t("filter.all"),
+                          href: `?${new URLSearchParams({ tab: "internal", ...(q ? { q } : {}), ...(s ? { status: s } : {}) })}`,
+                          checked: status === s,
+                        })
+                      ),
+                    },
+                  ]}
+                />
+              </>
+            }
             columns={[
               t("certs.commonName"),
               t("certs.names"),
@@ -229,43 +273,56 @@ export default async function CertificatesPage({
             ]}
             empty={t("certs.empty")}
             emptyIcon={FileBadgeIcon}
-            rows={certificates.map((c) => {
-              const expires = new Date(c.not_after).getTime()
-              return {
-                key: c.serial,
-                cells: [
-                  <span key="n" className="font-medium">
-                    {c.common_name}
-                  </span>,
-                  <code key="s" className="font-mono text-xs">
-                    {c.names.join(" ") || "–"}
-                  </code>,
-                  c.profile,
-                  <span key="e" className="flex items-center gap-2">
-                    {date.format(expires)}
-                    {c.revoked_at ? (
-                      <StatusBadge tone="danger">
-                        {t("certs.revoked")}
-                      </StatusBadge>
-                    ) : (
-                      expires - now < SOON_MS && (
-                        <StatusBadge tone="warning">
-                          {t("certs.expiringSoon")}
+            rows={certificates
+              .filter((c) => {
+                const soon = new Date(c.not_after).getTime() - now < SOON_MS
+                const state = c.revoked_at
+                  ? "revoked"
+                  : soon
+                    ? "expiring"
+                    : "active"
+                return (
+                  (!status || state === status) &&
+                  matches(q, c.common_name, ...c.names)
+                )
+              })
+              .map((c) => {
+                const expires = new Date(c.not_after).getTime()
+                return {
+                  key: c.serial,
+                  cells: [
+                    <span key="n" className="font-medium">
+                      {c.common_name}
+                    </span>,
+                    <code key="s" className="font-mono text-xs">
+                      {c.names.join(" ") || "–"}
+                    </code>,
+                    c.profile,
+                    <span key="e" className="flex items-center gap-2">
+                      {date.format(expires)}
+                      {c.revoked_at ? (
+                        <StatusBadge tone="danger">
+                          {t("certs.revoked")}
                         </StatusBadge>
-                      )
-                    )}
-                  </span>,
-                  writable && !c.revoked_at ? (
-                    <ActionForm
-                      key="r"
-                      action={revokeCertificate.bind(null, tenant, c.serial)}
-                      submit={t("certs.revoke")}
-                      icon={<BanIcon />}
-                    />
-                  ) : null,
-                ],
-              }
-            })}
+                      ) : (
+                        expires - now < SOON_MS && (
+                          <StatusBadge tone="warning">
+                            {t("certs.expiringSoon")}
+                          </StatusBadge>
+                        )
+                      )}
+                    </span>,
+                    writable && !c.revoked_at ? (
+                      <ActionForm
+                        key="r"
+                        action={revokeCertificate.bind(null, tenant, c.serial)}
+                        submit={t("certs.revoke")}
+                        icon={<BanIcon />}
+                      />
+                    ) : null,
+                  ],
+                }
+              })}
           />
           {root && (
             <SectionCard

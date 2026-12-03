@@ -1610,4 +1610,5 @@ export const de: Messages = {
   "apps.copyId": "Anwendungs-ID kopieren",
   "apps.autoDeployShort": "Deploy bei Push",
   "apps.deleteType": "Zur Bestätigung {name} eingeben",
+  "certs.active": "Gültig",
 }

@@ -1590,6 +1590,7 @@ export const en = {
   "apps.copyId": "Copy application ID",
   "apps.autoDeployShort": "Deploy on push",
   "apps.deleteType": "Type {name} to confirm",
+  "certs.active": "Valid",
 } as const
 
 export type MessageKey = keyof typeof en

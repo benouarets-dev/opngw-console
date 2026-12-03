@@ -3,8 +3,9 @@ import { PowerIcon, ShieldAlertIcon, Trash2Icon } from "lucide-react"
 import { ActionForm } from "@/components/page/action-form"
 import { CollapsibleSection } from "@/components/page/collapsible-section"
 import { CreateDialog } from "@/components/page/create-dialog"
-import { DataTable } from "@/components/page/data-table"
+import { DataTable, SearchField } from "@/components/page/data-table"
 import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
+import { FilterMenu } from "@/components/page/filter-menu"
 import {
   FormSlider,
   FormSwitch,
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/tooltip"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
+import { matches } from "@/lib/search"
 import { canWrite, getTenant } from "@/lib/session"
 import type {
   FirewallRule,
@@ -46,6 +48,24 @@ import {
 
 const CATEGORIES = ["sqli", "xss", "cmdi", "lfi", "ssrf", "protocol"] as const
 
+const ACTIONS = [
+  "block",
+  "challenge",
+  "log",
+  "skip",
+  "set_header",
+  "rate_limit",
+] as const
+
+const ACTION_LABEL = {
+  block: "firewall.block",
+  challenge: "firewall.challenge",
+  log: "firewall.log",
+  skip: "firewall.skip",
+  set_header: "firewall.setHeader",
+  rate_limit: "firewall.rateLimit",
+} as const
+
 /**
  * The tenant's firewall: custom rules in order, IP lists the rules refer to, and the managed rules
  * (WAF and spam protection). Every change goes live when saved (ADR-0082); there are no drafts.
@@ -55,10 +75,16 @@ export default async function FirewallPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ tab?: string; page?: string; lists?: string }>
+  searchParams: Promise<{
+    tab?: string
+    page?: string
+    lists?: string
+    q?: string
+    action?: string
+  }>
 }) {
-  const [{ tenant }, { tab: requested, page, lists: listsPage }] =
-    await Promise.all([params, searchParams])
+  const [{ tenant }, query] = await Promise.all([params, searchParams])
+  const { tab: requested, page, lists: listsPage, q, action } = query
   const tab =
     (["rules", "lists", "managed"] as const).find((t) => t === requested) ??
     "rules"
@@ -249,7 +275,37 @@ export default async function FirewallPage({
           </p>
           <PagedTable
             page={page}
-            params={{ tab: "rules" }}
+            params={{ tab: "rules", q, action }}
+            toolbar={
+              <>
+                <SearchField
+                  placeholder={t("search.table")}
+                  value={q}
+                  keep={{ tab: "rules", action }}
+                />
+                <FilterMenu
+                  label={t("filter.title")}
+                  active={!!action}
+                  groups={[
+                    {
+                      label: t("firewall.action"),
+                      items: [
+                        {
+                          label: t("filter.all"),
+                          href: `?${new URLSearchParams({ tab: "rules", ...(q ? { q } : {}) })}`,
+                          checked: !action,
+                        },
+                        ...ACTIONS.map((a) => ({
+                          label: t(ACTION_LABEL[a]),
+                          href: `?${new URLSearchParams({ tab: "rules", ...(q ? { q } : {}), action: a })}`,
+                          checked: action === a,
+                        })),
+                      ],
+                    },
+                  ]}
+                />
+              </>
+            }
             columns={[
               { label: "#", className: "w-10" },
               t("firewall.description"),
@@ -259,52 +315,66 @@ export default async function FirewallPage({
             ]}
             empty={t("firewall.emptyRules")}
             emptyIcon={ShieldAlertIcon}
-            rows={rules.map((r, index) => ({
-              key: r.id,
-              cells: [
-                <span key="p" className="text-muted-foreground tabular-nums">
-                  {index + 1}
-                </span>,
-                <span key="d" className="flex items-center gap-2 font-medium">
-                  {r.description || "–"}
-                  {!r.enabled && (
-                    <StatusBadge tone="neutral">
-                      {t("firewall.disabled")}
-                    </StatusBadge>
-                  )}
-                </span>,
-                <code
-                  key="e"
-                  className="block max-w-xl font-mono text-xs break-all whitespace-normal"
-                >
-                  {r.expression}
-                </code>,
-                <Badge
-                  key="a"
-                  variant={
-                    r.action.type === "block" ? "destructive" : "secondary"
-                  }
-                >
-                  {describe(r.action)}
-                </Badge>,
-                writable ? (
-                  <span key="x" className="flex justify-end gap-1">
-                    <ActionForm
-                      action={setRuleEnabled.bind(null, tenant, r, !r.enabled)}
-                      submit={
-                        r.enabled ? t("firewall.disable") : t("firewall.enable")
-                      }
-                      icon={<PowerIcon />}
-                    />
-                    <ActionForm
-                      action={deleteRule.bind(null, tenant, r.id)}
-                      submit={t("common.delete")}
-                      icon={<Trash2Icon />}
-                    />
-                  </span>
-                ) : null,
-              ],
-            }))}
+            rows={rules
+              .map((r, index) => ({ r, index }))
+              .filter(
+                ({ r }) =>
+                  (!action || r.action.type === action) &&
+                  matches(q, r.description, r.expression)
+              )
+              .map(({ r, index }) => ({
+                key: r.id,
+                cells: [
+                  <span key="p" className="text-muted-foreground tabular-nums">
+                    {index + 1}
+                  </span>,
+                  <span key="d" className="flex items-center gap-2 font-medium">
+                    {r.description || "–"}
+                    {!r.enabled && (
+                      <StatusBadge tone="neutral">
+                        {t("firewall.disabled")}
+                      </StatusBadge>
+                    )}
+                  </span>,
+                  <code
+                    key="e"
+                    className="block max-w-xl font-mono text-xs break-all whitespace-normal"
+                  >
+                    {r.expression}
+                  </code>,
+                  <Badge
+                    key="a"
+                    variant={
+                      r.action.type === "block" ? "destructive" : "secondary"
+                    }
+                  >
+                    {describe(r.action)}
+                  </Badge>,
+                  writable ? (
+                    <span key="x" className="flex justify-end gap-1">
+                      <ActionForm
+                        action={setRuleEnabled.bind(
+                          null,
+                          tenant,
+                          r,
+                          !r.enabled
+                        )}
+                        submit={
+                          r.enabled
+                            ? t("firewall.disable")
+                            : t("firewall.enable")
+                        }
+                        icon={<PowerIcon />}
+                      />
+                      <ActionForm
+                        action={deleteRule.bind(null, tenant, r.id)}
+                        submit={t("common.delete")}
+                        icon={<Trash2Icon />}
+                      />
+                    </span>
+                  ) : null,
+                ],
+              }))}
           />
         </>
       )}
