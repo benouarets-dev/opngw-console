@@ -116,10 +116,14 @@ export function AppSidebar({ me }: { me: Me }) {
     if (exact ? pathname !== path : !pathname.startsWith(path)) return false
     if (!query) return true
     const tab = new URLSearchParams(query).get("tab")
-    const first = new URLSearchParams(siblings[0]?.href.split("?")[1]).get(
-      "tab"
+    const tabs = siblings.map((s) =>
+      new URLSearchParams(s.href.split("?")[1]).get("tab")
     )
-    return (searchParams.get("tab") ?? first) === tab
+    // Detail pages of a tab live below the tab's name (`/databases/postgres/<id>`).
+    const below = pathname.slice(path.length + 1).split("/")[0]
+    const current =
+      searchParams.get("tab") ?? (tabs.includes(below) ? below : tabs[0])
+    return current === tab
   }
 
   return (

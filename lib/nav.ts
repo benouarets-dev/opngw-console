@@ -68,6 +68,16 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
           href: `${base}/databases`,
           label: "nav.databases",
           icon: DatabaseIcon,
+          children: [
+            {
+              href: `${base}/databases?tab=sqlite`,
+              label: "databases.tabSqlite",
+            },
+            {
+              href: `${base}/databases?tab=postgres`,
+              label: "databases.tabPostgres",
+            },
+          ],
         },
         {
           href: `${base}/storage`,
@@ -238,8 +248,14 @@ export function locate(
         if (best?.page === item) {
           const query = (c: NavLink) =>
             new URLSearchParams(c.href.split("?")[1]).get("tab")
-          best.tab =
-            item.children.find((c) => query(c) === tab) ?? item.children[0]
+          if (best.rest.length === 0) {
+            best.tab =
+              item.children.find((c) => query(c) === tab) ?? item.children[0]
+          } else {
+            // Detail pages of a tab live below the tab's name (`/databases/postgres/<id>`).
+            best.tab = item.children.find((c) => query(c) === best?.rest[0])
+            if (best.tab) best.rest = best.rest.slice(1)
+          }
         }
       } else {
         for (const child of item.children) consider(child, section.label, item)

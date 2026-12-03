@@ -878,6 +878,50 @@ export interface HostedDatabase {
   restored_to: string | null
 }
 
+/** An export or import of a PostgreSQL instance, run by its runner (ADR-0080). */
+export interface PostgresJob {
+  id: string
+  instance: string
+  kind: "export" | "import"
+  format: "custom" | "sql"
+  status: "pending" | "running" | "succeeded" | "failed"
+  message: string | null
+  bytes: number | null
+  file_name: string | null
+  requested_by: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+  /** Exports only: when the file is deleted. */
+  expires_at: string | null
+  downloadable: boolean
+}
+
+/** A managed PostgreSQL instance of an application environment (ADR-0068, ADR-0080). */
+export interface PostgresInstance {
+  /** The workload id: `<12 hex>-<environment>-<resource>`. */
+  id: string
+  /** `null` for a standalone database (ADR-0081). */
+  application: { id: string; name: string } | null
+  environment: string
+  resource: string
+  version: string
+  database: string
+  owner_user: string
+  user: string
+  grants: "default" | "explicit"
+  /** Whether the environment has a live deployment. */
+  deployed: boolean
+  /** Container state on the runner, if known. */
+  state: string | null
+  backups: {
+    latest_base_backup_at: string | null
+    oldest_restorable_at: string | null
+  }
+  last_export: PostgresJob | null
+  last_import: PostgresJob | null
+}
+
 /** A token of a database without its secret. */
 export interface DatabaseToken {
   id: string

@@ -62,8 +62,14 @@ export function HeaderBreadcrumb({ me }: { me: Me }) {
         href: deeper ? place.page.href.split("?")[0] : undefined,
         narrow: true,
       })
-      if (place.tab) crumbs.push({ label: t(place.tab.label), narrow: true })
-      else if (place.rest.length > 0) {
+      if (place.tab) {
+        crumbs.push({
+          label: t(place.tab.label),
+          href: place.rest.length > 0 ? place.tab.href : undefined,
+          narrow: true,
+        })
+      }
+      if (place.rest.length > 0) {
         const segment = decodeURIComponent(place.rest[0])
         crumbs.push({
           label: ID.test(segment) ? t("nav.details") : segment,

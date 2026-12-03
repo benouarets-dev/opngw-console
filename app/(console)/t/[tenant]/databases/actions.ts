@@ -98,3 +98,53 @@ export async function restoreDatabase(
     })
   )
 }
+
+// Managed PostgreSQL (ADR-0080/0081): standalone databases, exports and point-in-time restores.
+// Imports stream the file through the route handler next to the instance page.
+
+export async function createPostgres(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/postgres`, {
+      method: "POST",
+      body: {
+        name: String(formData.get("name") ?? "").trim(),
+        version: String(formData.get("version") ?? "18"),
+      },
+    })
+  )
+}
+
+export async function startExport(
+  tenant: string,
+  instance: string,
+  _state: FormState
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(
+      `/tenants/${tenant}/postgres/${encodeURIComponent(instance)}/exports`,
+      { method: "POST" }
+    )
+  )
+}
+
+export async function restorePostgresInstance(
+  tenant: string,
+  application: string,
+  environment: string,
+  resource: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  // `datetime-local` without a zone; the form asks for UTC.
+  const at = `${String(formData.get("at") ?? "")}:00Z`
+  return run(tenant, () =>
+    control(
+      `/tenants/${tenant}/applications/${application}/postgres/${encodeURIComponent(environment)}/${encodeURIComponent(resource)}/restore`,
+      { method: "POST", body: { at } }
+    )
+  )
+}
