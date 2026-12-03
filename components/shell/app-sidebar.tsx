@@ -89,7 +89,7 @@ export function AppSidebar({ me }: { me: Me }) {
       <SidebarContent>
         {groups.map((group, index) => (
           <div key={index} className="contents">
-            {index > 0 && <SidebarSeparator className="mx-3" />}
+            {index > 0 && <SidebarSeparator className="mx-0" />}
             <SidebarGroup>
               <SidebarMenu>
                 {group.map((item) =>
