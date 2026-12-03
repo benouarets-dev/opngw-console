@@ -55,7 +55,7 @@ export function AppSidebar({ me }: { me: Me }) {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="h-14 justify-center border-b py-0">
         <OrgSwitcher me={me} current={entry?.tenant.id} />
       </SidebarHeader>
       <SidebarContent>
