@@ -6,7 +6,9 @@ import { Card } from "@/components/ui/card"
 /** A responsive grid of resource cards (applications, buckets). */
 export function ResourceGrid({ children }: { children: React.ReactNode }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      {children}
+    </ul>
   )
 }
 
