@@ -1,10 +1,11 @@
-import { BanIcon } from "lucide-react"
+import { BanIcon, MonitorIcon, SmartphoneIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
 import { DataTable } from "@/components/page/data-table"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -35,10 +36,7 @@ export default async function SessionSettings() {
     load<SessionInfo[]>("/account/sessions"),
     load<AppLogin[]>("/me/app-logins"),
   ])
-  const dateTime = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  })
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
     <div className="flex max-w-5xl flex-col gap-8">
       <PageHeader title={t("sessions.title")} description={me.user.email} />
@@ -52,10 +50,10 @@ export default async function SessionSettings() {
           id="sessions"
           bare
           columns={[
+            { id: "kind", header: t("sessions.kind") },
             { id: "started", header: t("sessions.started"), sortable: true },
             { id: "lastSeen", header: t("sessions.lastSeen"), sortable: true },
             { id: "expires", header: t("sessions.expires"), sortable: true },
-            { id: "kind", header: t("sessions.kind") },
             { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty="–"
@@ -67,24 +65,30 @@ export default async function SessionSettings() {
               expires: s.expires_at,
             },
             cells: {
-              started: dateTime.format(new Date(s.created_at)),
-              lastSeen: dateTime.format(new Date(s.last_seen_at)),
-              expires: dateTime.format(new Date(s.expires_at)),
               kind: (
-                <span className="flex items-center gap-2">
+                <NameCell
+                  icon={MonitorIcon}
+                  extra={
+                    s.current && (
+                      <Badge variant="secondary">{t("sessions.current")}</Badge>
+                    )
+                  }
+                >
                   {s.persistent
                     ? t("sessions.persistent")
                     : t("sessions.temporary")}
-                  {s.current && (
-                    <Badge variant="secondary">{t("sessions.current")}</Badge>
-                  )}
-                </span>
+                </NameCell>
               ),
+              started: date.format(new Date(s.created_at)),
+              lastSeen: date.format(new Date(s.last_seen_at)),
+              expires: date.format(new Date(s.expires_at)),
               actions: s.current ? null : (
                 <ActionForm
                   action={revokeSession.bind(null, s.id)}
                   submit={t("sessions.revoke")}
+                  confirm={t("sessions.revokeConfirm")}
                   icon={<BanIcon />}
+                  variant="destructive"
                 />
               ),
             },
@@ -116,21 +120,22 @@ export default async function SessionSettings() {
             rows={apps.map((a) => ({
               id: a.id,
               sortValues: {
+                device: a.label,
                 lastSeen: a.last_used_at ?? a.created_at,
                 expires: a.expires_at,
               },
               cells: {
-                device: a.label,
-                lastSeen: dateTime.format(
-                  new Date(a.last_used_at ?? a.created_at)
-                ),
-                expires: dateTime.format(new Date(a.expires_at)),
+                device: <NameCell icon={SmartphoneIcon}>{a.label}</NameCell>,
+                lastSeen: date.format(new Date(a.last_used_at ?? a.created_at)),
+                expires: date.format(new Date(a.expires_at)),
                 push: a.push ? "✓" : "–",
                 actions: (
                   <ActionForm
                     action={revokeAppLogin.bind(null, a.id)}
                     submit={t("sessions.revoke")}
+                    confirm={t("sessions.revokeConfirm")}
                     icon={<BanIcon />}
+                    variant="destructive"
                   />
                 ),
               },

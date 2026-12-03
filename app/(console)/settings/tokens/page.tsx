@@ -1,9 +1,10 @@
-import { BanIcon } from "lucide-react"
+import { BanIcon, ContainerIcon, KeyRoundIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { ActionForm } from "@/components/page/action-form"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
@@ -70,10 +71,12 @@ export default async function TokenSettings() {
               lastUsed: k.last_used_at,
             },
             cells: {
-              name: <span className="font-medium">{k.name}</span>,
+              name: <NameCell icon={KeyRoundIcon}>{k.name}</NameCell>,
               tenant: tenantName(k.tenant_id),
               scopes: (
-                <code className="font-mono text-xs">{k.scopes.join(" ")}</code>
+                <code className="font-mono text-xs text-muted-foreground">
+                  {k.scopes.join(" ")}
+                </code>
               ),
               expires: k.expired ? (
                 <Badge variant="destructive">{t("tokens.expired")}</Badge>
@@ -87,7 +90,9 @@ export default async function TokenSettings() {
                 <ActionForm
                   action={revokeToken.bind(null, k.id)}
                   submit={t("tokens.revoke")}
+                  confirm={t("tokens.revokeConfirm")}
                   icon={<BanIcon />}
+                  variant="destructive"
                 />
               ),
             },
@@ -118,7 +123,7 @@ export default async function TokenSettings() {
               expires: l.expires_at,
             },
             cells: {
-              name: <span className="font-medium">{l.label}</span>,
+              name: <NameCell icon={ContainerIcon}>{l.label}</NameCell>,
               lastUsed: l.last_used_at
                 ? date.format(new Date(l.last_used_at))
                 : t("tokens.never"),
@@ -129,6 +134,7 @@ export default async function TokenSettings() {
                   submit={t("registry.revoke")}
                   confirm={t("registry.revokeConfirm")}
                   icon={<BanIcon />}
+                  variant="destructive"
                 />
               ),
             },

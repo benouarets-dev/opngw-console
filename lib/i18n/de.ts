@@ -1696,4 +1696,7 @@ export const de: Messages = {
   "filter.expired": "Abgelaufen",
   "members.removeConfirm":
     "Dieses Mitglied entfernen? Der Zugriff endet sofort.",
+  "tokens.revokeConfirm":
+    "Dieses Token widerrufen? Werkzeuge, die es nutzen, verlieren sofort den Zugriff.",
+  "sessions.revokeConfirm": "Diese Sitzung abmelden?",
 }

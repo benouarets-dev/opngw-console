@@ -1671,6 +1671,9 @@ export const en = {
   "filter.active": "Active",
   "filter.expired": "Expired",
   "members.removeConfirm": "Remove this member? They lose access at once.",
+  "tokens.revokeConfirm":
+    "Revoke this token? Tools that use it lose access at once.",
+  "sessions.revokeConfirm": "Sign out this session?",
 } as const
 
 export type MessageKey = keyof typeof en
