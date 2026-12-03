@@ -1674,6 +1674,8 @@ export const en = {
   "tokens.revokeConfirm":
     "Revoke this token? Tools that use it lose access at once.",
   "sessions.revokeConfirm": "Sign out this session?",
+  "settings.passkeyDeleteConfirm":
+    "Delete this passkey? It can no longer sign in.",
 } as const
 
 export type MessageKey = keyof typeof en

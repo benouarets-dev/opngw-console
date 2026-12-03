@@ -1,6 +1,5 @@
-import { MapPinIcon } from "lucide-react"
+import { BoxesIcon, MapPinIcon } from "lucide-react"
 import type { Metadata } from "next"
-import Link from "next/link"
 
 import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
@@ -11,6 +10,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { DataTable } from "@/components/page/data-table"
 import { SelectField } from "@/components/page/fields"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
@@ -86,14 +86,15 @@ export default async function TenantSettings({
               sortValues: { name: e.tenant.name },
               cells: {
                 name: (
-                  <Link
-                    href={`/t/${e.tenant.id}`}
-                    className="font-medium underline-offset-4 hover:underline"
-                  >
+                  <NameCell icon={BoxesIcon} href={`/t/${e.tenant.id}`}>
                     {e.tenant.name}
-                  </Link>
+                  </NameCell>
                 ),
-                slug: <code>{e.tenant.slug}</code>,
+                slug: (
+                  <code className="font-mono text-xs text-muted-foreground">
+                    {e.tenant.slug}
+                  </code>
+                ),
                 role: (
                   <Badge variant="secondary">
                     {e.role ? t(`roles.tenant.${e.role}`) : "–"}

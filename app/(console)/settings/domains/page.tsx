@@ -1,8 +1,10 @@
+import { GlobeIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { SelectField } from "@/components/page/fields"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { RowActions } from "@/components/page/row-actions"
 import { StatusBadge } from "@/components/page/status-badge"
@@ -59,7 +61,7 @@ export default async function DomainsSettings() {
                 id: d.domain,
                 sortValues: { domain: d.domain },
                 cells: {
-                  domain: <code className="font-medium">{d.domain}</code>,
+                  domain: <NameCell icon={GlobeIcon}>{d.domain}</NameCell>,
                   status: d.verified_at ? (
                     <StatusBadge tone="success">
                       {t("domains.verified")}

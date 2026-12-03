@@ -1699,4 +1699,6 @@ export const de: Messages = {
   "tokens.revokeConfirm":
     "Dieses Token widerrufen? Werkzeuge, die es nutzen, verlieren sofort den Zugriff.",
   "sessions.revokeConfirm": "Diese Sitzung abmelden?",
+  "settings.passkeyDeleteConfirm":
+    "Diesen Passkey löschen? Er kann sich dann nicht mehr anmelden.",
 }

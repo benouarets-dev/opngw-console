@@ -5,6 +5,7 @@ import { PasskeyForm } from "@/components/auth/passkey-form"
 import { ActionForm } from "@/components/page/action-form"
 import { DataTable } from "@/components/page/data-table"
 import { TextField } from "@/components/page/fields"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { SectionCard } from "@/components/page/section-card"
 import { SettingsRows } from "@/components/page/settings-rows"
@@ -50,6 +51,11 @@ export default async function SecuritySettings() {
           columns={[
             { id: "name", header: t("settings.passkeyName"), sortable: true },
             {
+              id: "created",
+              header: t("common.created"),
+              sortable: true,
+            },
+            {
               id: "lastUsed",
               header: t("settings.lastUsed"),
               sortable: true,
@@ -59,14 +65,14 @@ export default async function SecuritySettings() {
           empty="–"
           rows={passkeys.map((p) => ({
             id: p.id,
-            sortValues: { name: p.name, lastUsed: p.last_used_at },
+            sortValues: {
+              name: p.name,
+              created: p.created_at,
+              lastUsed: p.last_used_at,
+            },
             cells: {
-              name: (
-                <span className="flex items-center gap-2 font-medium">
-                  <KeyRoundIcon className="size-4 text-muted-foreground" />
-                  {p.name}
-                </span>
-              ),
+              name: <NameCell icon={KeyRoundIcon}>{p.name}</NameCell>,
+              created: date.format(new Date(p.created_at)),
               lastUsed: p.last_used_at
                 ? date.format(new Date(p.last_used_at))
                 : t("common.never"),
@@ -75,7 +81,9 @@ export default async function SecuritySettings() {
                   <ActionForm
                     action={removePasskey.bind(null, p.id)}
                     submit={t("common.delete")}
+                    confirm={t("settings.passkeyDeleteConfirm")}
                     icon={<Trash2Icon />}
+                    variant="destructive"
                   />
                 ) : null,
             },
