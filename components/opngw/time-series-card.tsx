@@ -31,6 +31,42 @@ import {
 } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
+/** Props recharts passes to a custom axis tick. */
+interface TickProps {
+  x?: number | string
+  y?: number | string
+  index?: number
+  visibleTicksCount?: number
+  payload?: { value: string | number }
+}
+
+/**
+ * An x-axis label in the chart's own text style; the last one is anchored at its end, so it is
+ * never clipped at the right edge (the first sits right of the y axis).
+ */
+function EdgeTick({
+  x,
+  y,
+  index = 0,
+  visibleTicksCount = 1,
+  payload,
+  format,
+}: TickProps & { format?: (value: string | number) => string }) {
+  const value = payload?.value ?? ""
+  const last = visibleTicksCount > 1 && index === visibleTicksCount - 1
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.71em"
+      textAnchor={last ? "end" : "middle"}
+      fill="currentColor"
+    >
+      {format ? format(value) : String(value)}
+    </text>
+  )
+}
+
 /** One series of the chart: a key of the data rows, its legend label and colour. */
 export interface TimeSeries {
   key: string
@@ -97,7 +133,8 @@ export function TimeSeriesCard({
         tickLine={false}
         axisLine={false}
         minTickGap={48}
-        tickFormatter={formatX}
+        tickMargin={8}
+        tick={(props: TickProps) => <EdgeTick {...props} format={formatX} />}
       />
       <YAxis
         allowDecimals={false}

@@ -12,6 +12,40 @@ import {
 /** About this many time labels under the bars. */
 const TICKS = 6
 
+/** Props recharts passes to a custom axis tick. */
+interface TickProps {
+  x?: number | string
+  y?: number | string
+  index?: number
+  visibleTicksCount?: number
+  payload?: { value: number | string }
+}
+
+/**
+ * An axis label in the chart's own text style (sans, text-xs, muted). The first label is anchored
+ * at its start and the last at its end, so neither is clipped at the edges of the chart.
+ */
+function EdgeTick({
+  x,
+  y,
+  index = 0,
+  visibleTicksCount = 1,
+  payload,
+  format,
+}: TickProps & { format: (value: number | string) => string }) {
+  const anchor =
+    visibleTicksCount > 1 && index === 0
+      ? "start"
+      : index === visibleTicksCount - 1 && visibleTicksCount > 1
+        ? "end"
+        : "middle"
+  return (
+    <text x={x} y={y} dy="0.71em" textAnchor={anchor} fill="currentColor">
+      {payload ? format(payload.value) : ""}
+    </text>
+  )
+}
+
 /** One bar of the histogram. */
 export interface HistogramBucket {
   /** Start of the bucket (Unix milliseconds). */
@@ -99,10 +133,14 @@ export function LogHistogram({
           interval={0}
           tickLine={false}
           axisLine={false}
-          height={18}
-          tickMargin={4}
-          className="font-mono text-[10px]"
-          tickFormatter={(at: number) => tick.format(new Date(at))}
+          height={24}
+          tickMargin={6}
+          tick={(props: TickProps) => (
+            <EdgeTick
+              {...props}
+              format={(at) => tick.format(new Date(Number(at)))}
+            />
+          )}
         />
         <ChartTooltip
           cursor={{ fill: "var(--muted)", opacity: 0.6 }}
