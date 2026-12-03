@@ -3,6 +3,7 @@ export const en = {
   "app.name": "opngw console",
   "common.save": "Save",
   "common.saved": "Saved",
+  "create.general": "General",
   "common.cancel": "Cancel",
   "common.confirmTitle": "Are you sure?",
   "common.copy": "Copy",

@@ -1,11 +1,10 @@
 "use client"
 
-import { PlusIcon } from "lucide-react"
+import { PlusIcon, XIcon } from "lucide-react"
 import * as React from "react"
 
 import { type Action, ActionForm } from "@/components/page/action-form"
 import { Button } from "@/components/ui/button"
-import { FieldLegend, FieldSet } from "@/components/ui/field"
 import {
   Tooltip,
   TooltipContent,
@@ -13,24 +12,20 @@ import {
 } from "@/components/ui/tooltip"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
+import { useI18n } from "@/lib/i18n/client"
+import { cn } from "@/lib/utils"
 
 /**
- * A "New …" button that opens a form: a dialog for short forms, a sheet on the right for long ones
- * (`wide`). Closes on success unless the action returns a one-time secret or download.
+ * A "New …" button that opens the form as a full-height, full-width dialog: the steps as a table of
+ * contents on the left (the current one follows the scrolling), the form in the middle with
+ * numbered sections, cancel and submit in a footer that stays in view. Closes on success unless the
+ * action returns a one-time secret or download.
  */
 export function CreateDialog({
   trigger,
@@ -40,7 +35,7 @@ export function CreateDialog({
   submit,
   children,
   sections,
-  wide: wideProp,
+  wide: _wide,
   variant: variantProp = "default",
   size: sizeProp,
   icon: iconProp,
@@ -59,7 +54,7 @@ export function CreateDialog({
     label: React.ReactNode
     content: React.ReactNode
   }[]
-  /** A sheet for long forms with sections. */
+  /** Kept for callers; every create dialog is full-screen now. */
   wide?: boolean
   variant?: React.ComponentProps<typeof Button>["variant"]
   /** Trigger size, e.g. `sm` inside cards and table rows. */
@@ -71,8 +66,8 @@ export function CreateDialog({
   /** Only the `icon` as a ghost button with `trigger` as tooltip and name (table row actions). */
   iconOnly?: boolean
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = React.useState(false)
-  const wide = wideProp || Boolean(sections)
   const variant = compact ? "outline" : variantProp
   const size = compact ? "sm" : sizeProp
   const icon = iconProp ?? !compact
@@ -96,49 +91,174 @@ export function CreateDialog({
     ) : (
       el
     )
-  const form = (
-    <ActionForm
-      action={action}
-      submit={submit}
-      onSuccess={() => setOpen(false)}
-      className={wide ? "px-4 pb-4" : undefined}
-    >
-      {children}
-      {sections?.map((section) => (
-        <FieldSet
-          key={section.value}
-          className="gap-4 border-t pt-4 first:border-t-0 first:pt-0"
-        >
-          <FieldLegend>{section.label}</FieldLegend>
-          {section.content}
-        </FieldSet>
-      ))}
-    </ActionForm>
-  )
-  if (wide) {
-    return (
-      <Sheet open={open} onOpenChange={setOpen}>
-        {withTip(<SheetTrigger render={button} />)}
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{title}</SheetTitle>
-            {description && <SheetDescription>{description}</SheetDescription>}
-          </SheetHeader>
-          {form}
-        </SheetContent>
-      </Sheet>
-    )
-  }
+  const steps = [
+    ...(children
+      ? [
+          {
+            value: "details",
+            label: sections ? t("create.general") : title,
+            content: children,
+          },
+        ]
+      : []),
+    ...(sections ?? []),
+  ]
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {withTip(<DialogTrigger render={button} />)}
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        {form}
+      <DialogContent
+        showCloseButton={false}
+        className="top-0 left-0 flex h-svh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:max-w-none"
+      >
+        <StepsForm
+          title={title}
+          description={description}
+          steps={steps}
+          action={action}
+          submit={submit}
+          onDone={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+function StepsForm({
+  title,
+  description,
+  steps,
+  action,
+  submit,
+  onDone,
+}: {
+  title: string
+  description?: React.ReactNode
+  steps: { value: string; label: React.ReactNode; content: React.ReactNode }[]
+  action: Action
+  submit: React.ReactNode
+  onDone: () => void
+}) {
+  const { t } = useI18n()
+  const id = React.useId()
+  const ids = steps.map((s) => `${id}-${s.value}`)
+  const key = ids.join(" ")
+  const [current, setCurrent] = React.useState<string | null>(null)
+  // The scroll container follows the step at its top (listener attached by a ref callback).
+  const track = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node) return
+      const onScroll = () => {
+        const top = node.getBoundingClientRect().top + 120
+        const list = key.split(" ")
+        let found = list[0]
+        for (const step of list) {
+          const el = document.getElementById(step)
+          if (el && el.getBoundingClientRect().top <= top) found = step
+        }
+        setCurrent(found)
+      }
+      node.addEventListener("scroll", onScroll, { passive: true })
+      return () => node.removeEventListener("scroll", onScroll)
+    },
+    [key]
+  )
+  const active = current ?? ids[0]
+  return (
+    <ActionForm
+      action={action}
+      submit={submit}
+      onSuccess={onDone}
+      className="flex h-full min-h-0 flex-col gap-0"
+      footer={(button) => (
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-3 lg:px-8">
+          <DialogClose render={<Button type="button" variant="outline" />}>
+            {t("common.cancel")}
+          </DialogClose>
+          {button}
+        </div>
+      )}
+    >
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4 lg:px-8">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <DialogTitle className="truncate text-base">{title}</DialogTitle>
+          {description && (
+            <DialogDescription className="truncate text-xs">
+              {description}
+            </DialogDescription>
+          )}
+        </div>
+        <DialogClose
+          render={<Button type="button" variant="ghost" size="icon-sm" />}
+          aria-label={t("common.close")}
+        >
+          <XIcon />
+        </DialogClose>
+      </header>
+      <div ref={track} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:px-8">
+          <nav aria-label={title} className="hidden lg:block">
+            <ol className="sticky top-0 flex flex-col gap-1">
+              {steps.map((step, index) => {
+                const on = active === ids[index]
+                return (
+                  <li key={step.value}>
+                    <a
+                      href={`#${ids[index]}`}
+                      aria-current={on ? "step" : undefined}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrent(ids[index])
+                        document
+                          .getElementById(ids[index])
+                          ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "start",
+                          })
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
+                        on && "font-medium text-foreground"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
+                          on &&
+                            "border-foreground bg-foreground text-background"
+                        )}
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="truncate">{step.label}</span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ol>
+          </nav>
+          <div className="flex max-w-2xl min-w-0 flex-col gap-12">
+            {steps.map((step, index) => (
+              <section
+                key={step.value}
+                id={ids[index]}
+                aria-labelledby={`${ids[index]}-title`}
+                className="flex scroll-mt-8 flex-col gap-5"
+              >
+                <h3
+                  id={`${ids[index]}-title`}
+                  className="flex items-center gap-3 text-lg font-semibold tracking-tight"
+                >
+                  <span className="flex size-7 items-center justify-center rounded-full border text-sm font-medium text-muted-foreground tabular-nums">
+                    {index + 1}
+                  </span>
+                  {step.label}
+                </h3>
+                <div className="flex flex-col gap-4">{step.content}</div>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </ActionForm>
   )
 }

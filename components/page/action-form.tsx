@@ -186,6 +186,7 @@ export function ActionForm({
   hint,
   danger,
   icon,
+  footer,
 }: {
   action: Action
   children?: React.ReactNode
@@ -210,6 +211,8 @@ export function ActionForm({
   danger?: boolean
   /** An icon-only submit (row actions): `submit` becomes its tooltip and accessible name. */
   icon?: React.ReactNode
+  /** Places the submit button yourself, e.g. in a sticky footer (receives the button). */
+  footer?: (button: React.ReactNode) => React.ReactNode
 }) {
   const { t } = useI18n()
   const form = React.useRef<HTMLFormElement>(null)
@@ -300,7 +303,7 @@ export function ActionForm({
     >
       {children}
       <Outcome state={state} />
-      {button}
+      {footer ? footer(button) : button}
     </form>
   )
 }
