@@ -14,7 +14,12 @@ export function LinkTabs({
   className,
 }: {
   value: string
-  tabs: { value: string; label: React.ReactNode; href: string; badge?: number }[]
+  tabs: {
+    value: string
+    label: React.ReactNode
+    href: string
+    badge?: number
+  }[]
   /** Accessible name of the tab list. */
   label?: string
   className?: string
@@ -23,7 +28,7 @@ export function LinkTabs({
     <nav
       aria-label={label}
       className={cn(
-        "-mt-2 flex w-full gap-1 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "-mt-2 flex w-full [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden border-b [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
