@@ -17,34 +17,27 @@ import { Kbd } from "@/components/ui/kbd"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/lib/i18n/client"
 
+const noSubscribe = () => () => {}
+const isMac = () =>
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
+
 /** A destination of the quick search. */
 export type SearchItem = { title: string; href: string; section: string }
 
-/** "Find" in the top bar: a command dialog (also `F` or ⌘K / Ctrl+K) to jump to pages and tenants. */
+/** "Find" in the top bar: a command dialog (also ⌘K / Ctrl+K) to jump to pages and tenants. */
 export function SearchCommand({ items }: { items: SearchItem[] }) {
   const { t } = useI18n()
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
+  // The platform is only known in the browser; the server renders the Ctrl hint.
+  const mac = React.useSyncExternalStore(noSubscribe, isMac, () => false)
 
   const shortcut = React.useCallback((node: HTMLButtonElement | null) => {
     if (!node) return
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      const typing =
-        !!target &&
-        (target.isContentEditable ||
-          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-      const commandK =
-        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"
-      const f =
-        event.key === "f" &&
-        !typing &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey
-      if (commandK || f) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault()
-        setOpen((o) => (commandK ? !o : true))
+        setOpen((o) => !o)
       }
     }
     document.addEventListener("keydown", onKey)
@@ -56,17 +49,17 @@ export function SearchCommand({ items }: { items: SearchItem[] }) {
     <>
       <Button
         ref={shortcut}
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={() => setOpen(true)}
         aria-label={t("search.find")}
-        className="w-8 justify-start gap-2 px-2 text-muted-foreground sm:w-52"
+        className="w-8 justify-start gap-2 border border-border bg-transparent px-2 text-muted-foreground hover:bg-transparent hover:text-foreground sm:w-52 dark:bg-transparent dark:hover:bg-transparent"
       >
         <SearchIcon />
         <span className="hidden flex-1 text-left sm:inline">
           {t("search.find")}…
         </span>
-        <Kbd className="hidden sm:inline-flex">F</Kbd>
+        <Kbd className="hidden sm:inline-flex">{mac ? "⌘K" : "Ctrl K"}</Kbd>
       </Button>
       <CommandDialog
         open={open}

@@ -83,7 +83,6 @@ export function TopBar({ me }: { me: Me }) {
       </div>
       <div className="truncate text-sm font-medium">{title}</div>
       <div className="flex items-center justify-end gap-1.5">
-        <SearchCommand items={search} />
         {base && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
@@ -111,6 +110,7 @@ export function TopBar({ me }: { me: Me }) {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        <SearchCommand items={search} />
         <HelpButtons />
       </div>
     </header>
