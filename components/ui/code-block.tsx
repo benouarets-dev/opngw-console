@@ -93,7 +93,15 @@ function CodeBlockCopyButton({
   ...props
 }: React.ComponentProps<typeof Button> & { value: string }) {
   const [copied, setCopied] = React.useState(false)
-  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  React.useEffect(() => {
+    if (!copied) {
+      return
+    }
+
+    const timeout = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timeout)
+  }, [copied])
 
   return (
     <>
@@ -108,16 +116,18 @@ function CodeBlockCopyButton({
           onClick?.(event)
           navigator.clipboard
             .writeText(value)
-            .then(() => {
-              setCopied(true)
-              clearTimeout(timer.current)
-              timer.current = setTimeout(() => setCopied(false), 2000)
-            })
+            .then(() => setCopied(true))
             .catch(() => {})
         }}
         {...props}
       >
-        {copied ? <CheckIcon /> : <CopyIcon />}
+        {copied ? (
+          <CheckIcon
+          />
+        ) : (
+          <CopyIcon
+          />
+        )}
       </Button>
       <span aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}

@@ -18,7 +18,7 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        // opngw: status colours (healthy, waiting) next to destructive.
+        // opngw: status colours next to destructive.
         success:
           "bg-success/10 text-success dark:bg-success/20 [a]:hover:bg-success/20",
         warning:

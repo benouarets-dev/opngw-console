@@ -57,13 +57,6 @@ function ChartContainer({
 }) {
   const uniqueId = React.useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
-  // Plain colors become custom properties on the container: the CSP blocks <style> elements
-  // without a nonce, style attributes are allowed. Theme-specific colors still use ChartStyle.
-  const colors = Object.fromEntries(
-    Object.entries(config).flatMap(([key, item]) =>
-      item.color && !item.theme ? [[`--color-${key}`, item.color]] : []
-    )
-  ) as React.CSSProperties
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -75,7 +68,6 @@ function ChartContainer({
           className
         )}
         {...props}
-        style={{ ...colors, ...props.style }}
       >
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer
@@ -90,7 +82,7 @@ function ChartContainer({
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme
+    ([, config]) => config.theme ?? config.color
   )
 
   if (!colorConfig.length) {
