@@ -8,18 +8,25 @@ export function NewButton({
   href,
   children,
   variant = "default",
+  size,
+  icon = <PlusIcon data-icon="inline-start" />,
 }: {
   href: string
   children: React.ReactNode
   variant?: React.ComponentProps<typeof Button>["variant"]
+  /** `sm` in card headers. */
+  size?: React.ComponentProps<typeof Button>["size"]
+  /** Leading icon instead of the plus (e.g. a repository). */
+  icon?: React.ReactElement
 }) {
   return (
     <Button
       variant={variant}
+      size={size}
       nativeButton={false}
       render={<Link href={href} />}
     >
-      <PlusIcon data-icon="inline-start" />
+      {icon}
       {children}
     </Button>
   )

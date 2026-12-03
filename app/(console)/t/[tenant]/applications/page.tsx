@@ -2,16 +2,10 @@ import { GitBranchIcon, LayersIcon, SearchXIcon } from "lucide-react"
 import Link from "next/link"
 
 import { DeploymentBadge } from "@/components/apps/deployment-status"
-import { CreateDialog } from "@/components/page/create-dialog"
 import { DataTable, SearchField } from "@/components/page/data-table"
 import { EmptyState } from "@/components/page/empty-state"
 import { FilterMenu } from "@/components/page/filter-menu"
-import {
-  CheckboxField,
-  SelectField,
-  TextAreaField,
-  TextField,
-} from "@/components/page/fields"
+import { NewButton } from "@/components/page/new-button"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
 import { ResourceCard, ResourceGrid } from "@/components/page/resource-grid"
@@ -27,21 +21,6 @@ import type {
   GitHubConnection,
   GitHubRepository,
 } from "@/lib/types"
-
-import {
-  createApplication,
-  importApplication,
-  importRepository,
-} from "./actions"
-
-/** Presets by the kind of component they build (ADR-0052). */
-const PRESETS = {
-  application: ["nextjs", "astro", "vinext", "angular", "static"],
-  api: ["go", "fastapi", "hono", "express"],
-  workflow: ["python", "typescript"],
-} as const
-
-const KINDS = ["api", "application", "workflow"] as const
 
 const STATUSES = ["live", "deploying", "failed", "none"] as const
 type Status = (typeof STATUSES)[number]
@@ -131,138 +110,34 @@ export default async function ApplicationsPage({
     dateStyle: "medium",
     timeStyle: "short",
   })
-  const create = importRepository.bind(null, tenant)
   return (
     <>
       <PageHeader title={t("apps.title")} description={t("apps.hint")}>
         {canWrite(entry) && (
           <>
-            <CreateDialog
+            <NewButton href={`/t/${tenant}/applications/new`} variant="outline">
+              {t("apps.new")}
+            </NewButton>
+            <NewButton
+              href={`/t/${tenant}/applications/new/manifest`}
               variant="outline"
-              trigger={t("apps.new")}
-              title={t("apps.new")}
-              description={t("apps.newHint")}
-              action={createApplication.bind(null, tenant)}
-              submit={t("common.create")}
             >
-              <TextField
-                name="name"
-                label={t("common.name")}
-                required
-                maxLength={63}
-                pattern="[a-z][a-z0-9\-]*"
-                placeholder="shop"
-              />
-              <SelectField
-                name="kind"
-                label={t("apps.kind")}
-                required
-                options={KINDS.map((kind) => ({
-                  value: kind,
-                  label: t(`apps.kind.${kind}`),
-                }))}
-              />
-              <SelectField
-                name="preset"
-                label={t("apps.preset")}
-                description={t("apps.presetHint")}
-                options={[
-                  { value: "", label: t("apps.preset.none") },
-                  ...KINDS.map((kind) => ({
-                    group: t(`apps.kind.${kind}`),
-                    options: PRESETS[kind].map((p) => ({ value: p, label: p })),
-                  })),
-                ]}
-              />
-            </CreateDialog>
-            <CreateDialog
-              variant="outline"
-              wide
-              trigger={t("apps.import")}
-              title={t("apps.import")}
-              description={t("apps.importHint")}
-              action={importApplication.bind(null, tenant)}
-              submit={t("common.create")}
-            >
-              <TextAreaField
-                name="manifest"
-                label={t("apps.manifest")}
-                required
-                rows={14}
-                spellCheck={false}
-                className="font-mono text-xs"
-                placeholder={"version: 1\nname: shop\ncomponents:\n  …"}
-              />
-            </CreateDialog>
-            <CreateDialog
+              {t("apps.import")}
+            </NewButton>
+            <NewButton
+              href={`/t/${tenant}/applications/new/github`}
               variant={repositories.length > 0 ? "outline" : "default"}
               icon={<GitBranchIcon data-icon="inline-start" />}
-              trigger={t("apps.fromGitHub")}
-              title={t("apps.fromGitHub")}
-              description={t("apps.fromGitHubHint")}
-              action={create}
-              submit={t("common.create")}
             >
-              <TextField
-                name="repository"
-                label={t("apps.repository")}
-                required
-                type="url"
-                pattern="https://github\.com/.+/.+"
-                placeholder="https://github.com/acme/shop"
-              />
-              <TextField
-                name="branch"
-                label={t("apps.branch")}
-                defaultValue="main"
-                required
-              />
-              <TextField
-                name="path"
-                label={t("apps.path")}
-                description={t("apps.pathHint")}
-                placeholder="."
-              />
-              <TextField
-                name="token"
-                label={t("apps.token")}
-                description={t("apps.tokenHint")}
-                type="password"
-                autoComplete="off"
-              />
-            </CreateDialog>
+              {t("apps.fromGitHub")}
+            </NewButton>
             {repositories.length > 0 && (
-              <CreateDialog
+              <NewButton
+                href={`/t/${tenant}/applications/new/repository`}
                 icon={<GitBranchIcon data-icon="inline-start" />}
-                trigger={t("apps.fromRepository")}
-                title={t("apps.fromRepository")}
-                description={t("apps.fromRepositoryHint")}
-                action={create}
-                submit={t("common.create")}
               >
-                <SelectField
-                  id="pick"
-                  name="pick"
-                  label={t("apps.repository")}
-                  required
-                  options={repositories.map((r) => ({
-                    value: `${r.installation_id} ${r.html_url} ${r.default_branch}`,
-                    label: r.full_name,
-                  }))}
-                />
-                <TextField
-                  id="pick-path"
-                  name="path"
-                  label={t("apps.path")}
-                  description={t("apps.pathHint")}
-                  placeholder="."
-                />
-                <CheckboxField
-                  name="auto_deploy"
-                  label={t("apps.autoDeploy")}
-                  defaultChecked
-                />
-              </CreateDialog>
+                {t("apps.fromRepository")}
+              </NewButton>
             )}
           </>
         )}

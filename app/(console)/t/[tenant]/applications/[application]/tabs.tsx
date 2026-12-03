@@ -13,6 +13,7 @@ import Link from "next/link"
 import { DeploymentBadge } from "@/components/apps/deployment-status"
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DangerZone } from "@/components/page/danger-zone"
 import { DataTable } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
@@ -45,7 +46,6 @@ import {
   redeploy,
   restorePostgres,
   saveInputs,
-  setSecret,
   setSource,
   updateManifest,
 } from "../actions"
@@ -684,42 +684,13 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
         flush
         action={
           ctx.writable && (
-            <CreateDialog
+            <NewButton
+              href={`/t/${tenant}/applications/${app.id}/secrets/new?environment=${encodeURIComponent(inputs.environment)}`}
               variant="outline"
               size="sm"
-              trigger={t("apps.setSecret")}
-              title={t("apps.setSecret")}
-              description={t("apps.setSecretHint")}
-              action={setSecret.bind(null, tenant, app.id)}
-              submit={t("apps.setSecret")}
             >
-              <SelectField
-                id="secret-environment"
-                name="environment"
-                label={t("apps.environment")}
-                defaultValue={app.environments[0]}
-                options={environmentOptions(app)}
-              />
-              <TextField
-                id="secret-name"
-                name="name"
-                label={t("common.name")}
-                required
-                pattern="[A-Za-z0-9_\-]{1,128}"
-                placeholder="database-url"
-                className="font-mono"
-              />
-              <TextAreaField
-                id="secret-value"
-                name="value"
-                label={t("apps.secretValue")}
-                required
-                rows={3}
-                spellCheck={false}
-                autoComplete="off"
-                className="font-mono text-xs"
-              />
-            </CreateDialog>
+              {t("apps.setSecret")}
+            </NewButton>
           )
         }
       >

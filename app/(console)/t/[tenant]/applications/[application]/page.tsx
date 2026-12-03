@@ -4,8 +4,7 @@ import { notFound } from "next/navigation"
 
 import { DeploymentBadge } from "@/components/apps/deployment-status"
 import { CopyButton } from "@/components/page/copy-button"
-import { CreateDialog } from "@/components/page/create-dialog"
-import { SelectField, TextField } from "@/components/page/fields"
+import { NewButton } from "@/components/page/new-button"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
 import { ApiError, control } from "@/lib/control"
@@ -23,7 +22,6 @@ import type {
   RealmClient,
 } from "@/lib/types"
 
-import { deploy } from "../actions"
 import {
   type Context,
   DeploymentsTab,
@@ -196,49 +194,12 @@ export default async function ApplicationPage({
         }
       >
         {ctx.writable && (
-          <CreateDialog
+          <NewButton
+            href={`/t/${tenant}/applications/${app.id}/deploy`}
             icon={<RocketIcon data-icon="inline-start" />}
-            trigger={t("apps.deploy")}
-            title={t("apps.deploy")}
-            description={t("apps.deployHint")}
-            action={deploy.bind(null, tenant, app.id)}
-            submit={t("apps.deploy")}
-            sections={[
-              {
-                value: "images",
-                label: t("apps.images"),
-                content: (
-                  <>
-                    {app.components
-                      .filter((component) => component.kind !== "workflow")
-                      .map((component) => (
-                        <TextField
-                          key={component.name}
-                          name={`image.${component.name}`}
-                          label={t("apps.imageOf", {
-                            component: component.name,
-                          })}
-                          placeholder="ghcr.io/acme/app@sha256:…"
-                          spellCheck={false}
-                          className="font-mono text-xs"
-                        />
-                      ))}
-                  </>
-                ),
-              },
-            ]}
           >
-            <SelectField
-              id="deploy-environment"
-              name="environment"
-              label={t("apps.environment")}
-              defaultValue={app.environments[0]}
-              options={app.environments.map((env) => ({
-                value: env,
-                label: env,
-              }))}
-            />
-          </CreateDialog>
+            {t("apps.deploy")}
+          </NewButton>
         )}
       </PageHeader>
       <LinkTabs
