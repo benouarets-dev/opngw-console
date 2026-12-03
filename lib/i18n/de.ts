@@ -1581,4 +1581,8 @@ export const de: Messages = {
   "invite.metaTitle": "Einladung",
   "appAuth.metaTitle": "Bei der App anmelden",
   "overview.openLiveView": "Live-Ansicht",
+  "deploy.stepImport": "Repository importieren",
+  "deploy.stepInputs": "Variablen und Secrets ergänzen",
+  "deploy.stepDeploy": "Deployen",
+  "deploy.installedHint": "Ein verbundenes GitHub-Konto kann dieses Repository lesen.",
 }

@@ -1561,6 +1561,10 @@ export const en = {
   "invite.metaTitle": "Invitation",
   "appAuth.metaTitle": "Sign in to the app",
   "overview.openLiveView": "Live view",
+  "deploy.stepImport": "Import the repository",
+  "deploy.stepInputs": "Add variables and secrets",
+  "deploy.stepDeploy": "Deploy",
+  "deploy.installedHint": "A connected GitHub account can read this repository.",
 } as const
 
 export type MessageKey = keyof typeof en
