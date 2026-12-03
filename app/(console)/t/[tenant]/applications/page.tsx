@@ -5,6 +5,7 @@ import { DeploymentBadge } from "@/components/apps/deployment-status"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { DataTable, SearchField } from "@/components/page/data-table"
 import { EmptyState } from "@/components/page/empty-state"
+import { FilterMenu } from "@/components/page/filter-menu"
 import {
   CheckboxField,
   SelectField,
@@ -42,36 +43,82 @@ const PRESETS = {
 
 const KINDS = ["api", "application", "workflow"] as const
 
+const STATUSES = ["live", "deploying", "failed", "none"] as const
+type Status = (typeof STATUSES)[number]
+
+/** Where an application stands, from its newest deployment. */
+function statusOf(app: Application): Status {
+  const s = app.latest_deployment?.status
+  if (!s) return "none"
+  if (s === "succeeded" || s === "superseded") return "live"
+  if (s === "failed") return "failed"
+  return "deploying"
+}
+
 /** Hosted applications of the tenant (opngw.yaml): import from GitHub, a manifest or a starter. */
 export default async function ApplicationsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ q?: string; page?: string; view?: string }>
+  searchParams: Promise<{
+    q?: string
+    page?: string
+    view?: string
+    status?: string
+    sort?: string
+  }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
   const { entry } = await getTenant(tenant)
   const page = pageOf(query.page)
   const view: View = query.view === "list" ? "list" : "grid"
-  const viewHref = (v: View) => {
+  const status = STATUSES.find((s) => s === query.status)
+  const sort = query.sort === "activity" ? "activity" : "name"
+  // The URL with some parameters changed (`undefined` removes one); paging starts over.
+  const url = (change: Record<string, string | undefined>) => {
     const next = new URLSearchParams()
-    if (query.q) next.set("q", query.q)
-    if (v === "list") next.set("view", "list")
+    const state = {
+      q: query.q,
+      view: query.view,
+      status,
+      sort: query.sort,
+      ...change,
+    }
+    for (const [k, v] of Object.entries(state)) if (v) next.set(k, v)
     const s = next.toString()
     return s ? `?${s}` : "?"
   }
+  const viewHref = (v: View) => url({ view: v === "list" ? "list" : undefined })
+  // Status and activity are not filters of the API: then all applications are loaded and
+  // filtered, sorted and paged here.
+  const local = !!status || sort === "activity"
   const search = new URLSearchParams({
     q: query.q ?? "",
-    offset: String((page - 1) * PAGE_SIZE),
-    limit: String(PAGE_SIZE),
+    offset: local ? "0" : String((page - 1) * PAGE_SIZE),
+    limit: local ? "200" : String(PAGE_SIZE),
   })
   const [t, locale, list, github] = await Promise.all([
     getT(),
     getLocale(),
     load<{ applications: Application[]; total: number }>(
       `/tenants/${tenant}/applications?${search}`
-    ),
+    ).then((result) => {
+      if (!local) return result
+      const filtered = result.applications
+        .filter((app) => !status || statusOf(app) === status)
+        .sort((a, b) =>
+          sort === "activity"
+            ? (b.latest_deployment?.created_at ?? "").localeCompare(
+                a.latest_deployment?.created_at ?? ""
+              )
+            : a.name.localeCompare(b.name)
+        )
+      return {
+        applications: filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+        total: filtered.length,
+      }
+    }),
     load<GitHubConnection>(`/tenants/${tenant}/github`),
   ])
   const repositories =
@@ -224,7 +271,47 @@ export default async function ApplicationsPage({
         <SearchField
           placeholder={t("apps.search")}
           value={query.q}
-          keep={{ view: view === "list" ? "list" : undefined }}
+          keep={{
+            view: view === "list" ? "list" : undefined,
+            status,
+            sort: query.sort,
+          }}
+        />
+        <FilterMenu
+          label={t("filter.title")}
+          active={!!status || sort !== "name"}
+          groups={[
+            {
+              label: t("filter.by"),
+              items: [
+                {
+                  label: t("filter.all"),
+                  href: url({ status: undefined }),
+                  checked: !status,
+                },
+                ...STATUSES.map((s) => ({
+                  label: t(`apps.filter.${s}`),
+                  href: url({ status: s }),
+                  checked: status === s,
+                })),
+              ],
+            },
+            {
+              label: t("filter.sortBy"),
+              items: [
+                {
+                  label: t("filter.activity"),
+                  href: url({ sort: "activity" }),
+                  checked: sort === "activity",
+                },
+                {
+                  label: t("common.name"),
+                  href: url({ sort: undefined }),
+                  checked: sort === "name",
+                },
+              ],
+            },
+          ]}
         />
         <ViewToggle
           view={view}
@@ -364,7 +451,12 @@ export default async function ApplicationsPage({
       <Pager
         page={page}
         total={list.total}
-        params={{ q: query.q, view: view === "list" ? "list" : undefined }}
+        params={{
+          q: query.q,
+          view: view === "list" ? "list" : undefined,
+          status,
+          sort: query.sort,
+        }}
       />
     </>
   )
