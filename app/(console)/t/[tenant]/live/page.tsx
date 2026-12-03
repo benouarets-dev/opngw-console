@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 
 import { LiveDashboard } from "@/components/observe/live-dashboard"
 import { PageHeader } from "@/components/page/page-header"
-import { StatusBadge } from "@/components/page/status-badge"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
@@ -27,15 +26,7 @@ export default async function LivePage({
   ])
   return (
     <>
-      <PageHeader
-        title={t("live.title")}
-        description={t("live.hint")}
-        badge={
-          <StatusBadge tone="success" pulse>
-            {t("live.title")}
-          </StatusBadge>
-        }
-      />
+      <PageHeader title={t("live.title")} description={t("live.hint")} />
       <LiveDashboard tenant={tenant} initial={initial} />
     </>
   )

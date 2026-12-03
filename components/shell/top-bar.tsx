@@ -4,6 +4,7 @@ import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
+import { StatusDot } from "@/components/page/status-badge"
 import { HelpButtons } from "@/components/shell/help-buttons"
 import {
   SearchCommand,
@@ -79,7 +80,11 @@ export function TopBar({ me }: { me: Me }) {
           </span>
         )}
       </div>
-      <div className="truncate text-sm font-medium">{title}</div>
+      <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
+        <span className="truncate">{title}</span>
+        {/* The live view streams: a pulsing dot next to its name. */}
+        {pathname.endsWith("/live") && <StatusDot tone="success" pulse />}
+      </div>
       <div className="flex items-center justify-end gap-1.5">
         {base && (
           <DropdownMenu>
