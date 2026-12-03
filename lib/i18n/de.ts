@@ -1701,4 +1701,9 @@ export const de: Messages = {
   "sessions.revokeConfirm": "Diese Sitzung abmelden?",
   "settings.passkeyDeleteConfirm":
     "Diesen Passkey löschen? Er kann sich dann nicht mehr anmelden.",
+  "firewall.order": "Reihenfolge",
+  "firewall.deleteRuleConfirm":
+    "Diese Regel löschen? Sie gilt ab sofort nicht mehr.",
+  "firewall.deleteListConfirm":
+    "Diese Liste löschen? Regeln, die sie nutzen, treffen ihre Einträge nicht mehr.",
 }

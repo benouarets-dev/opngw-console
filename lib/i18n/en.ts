@@ -1676,6 +1676,10 @@ export const en = {
   "sessions.revokeConfirm": "Sign out this session?",
   "settings.passkeyDeleteConfirm":
     "Delete this passkey? It can no longer sign in.",
+  "firewall.order": "Order",
+  "firewall.deleteRuleConfirm": "Delete this rule? It stops applying at once.",
+  "firewall.deleteListConfirm":
+    "Delete this list? Rules that refer to it no longer match its entries.",
 } as const
 
 export type MessageKey = keyof typeof en

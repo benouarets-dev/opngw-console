@@ -1,18 +1,19 @@
-import { ShieldAlertIcon, Trash2Icon } from "lucide-react"
+import { ListIcon, ShieldAlertIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CollapsibleSection } from "@/components/page/collapsible-section"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
-import { DataTable, SearchField } from "@/components/page/data-table"
+import { DataTable } from "@/components/page/data-table"
 import { TextField } from "@/components/page/fields"
-import { FilterMenu } from "@/components/page/filter-menu"
 import {
   FormSlider,
   FormSwitch,
   FormTagInput,
 } from "@/components/page/form-controls"
 import { LinkTabs } from "@/components/page/link-tabs"
+import { ListToolbar } from "@/components/page/list-toolbar"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { PagedTable } from "@/components/page/paged-table"
 import { RowActions } from "@/components/page/row-actions"
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/tooltip"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
+import { listUrl, oneOf } from "@/lib/list"
 import { matches } from "@/lib/search"
 import { canWrite, getTenant } from "@/lib/session"
 import type {
@@ -78,18 +80,22 @@ export default async function FirewallPage({
   searchParams: Promise<{
     tab?: string
     page?: string
-    lists?: string
     q?: string
     action?: string
     sort?: string
-    listsSort?: string
   }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
-  const { tab: requested, page, lists: listsPage, q, action } = query
+  const { page, q } = query
   const tab =
-    (["rules", "lists", "managed"] as const).find((t) => t === requested) ??
-    "rules"
+    oneOf(["rules", "lists", "managed"] as const, query.tab) ?? "rules"
+  const action = tab === "rules" ? oneOf(ACTIONS, query.action) : undefined
+  const sort =
+    tab === "rules"
+      ? oneOf(["name"] as const, query.sort)
+      : oneOf(["count"] as const, query.sort)
+  const state = { tab, q, action, sort }
+  const url = listUrl(state)
   const { entry } = await getTenant(tenant)
   const t = await getT()
   const [rules, lists, waf] = await Promise.all([
@@ -98,6 +104,16 @@ export default async function FirewallPage({
     load<WafSettings>(`/tenants/${tenant}/firewall/waf`),
   ])
   const writable = canWrite(entry)
+  const newRule = writable && (
+    <NewButton href={`/t/${tenant}/firewall/new`}>
+      {t("firewall.newRule")}
+    </NewButton>
+  )
+  const newList = writable && (
+    <NewButton href={`/t/${tenant}/firewall/lists/new`}>
+      {t("firewall.newList")}
+    </NewButton>
+  )
   const describe = (a: RuleAction) => {
     switch (a.type) {
       case "block":
@@ -117,16 +133,8 @@ export default async function FirewallPage({
   return (
     <>
       <PageHeader title={t("firewall.title")} description={t("firewall.hint")}>
-        {writable && tab === "rules" && (
-          <NewButton href={`/t/${tenant}/firewall/new`}>
-            {t("firewall.newRule")}
-          </NewButton>
-        )}
-        {writable && tab === "lists" && (
-          <NewButton href={`/t/${tenant}/firewall/lists/new`}>
-            {t("firewall.newList")}
-          </NewButton>
-        )}
+        {tab === "rules" && newRule}
+        {tab === "lists" && newList}
       </PageHeader>
       <LinkTabs
         value={tab}
@@ -144,56 +152,47 @@ export default async function FirewallPage({
           <PagedTable
             id="firewall-rules"
             page={page}
-            params={{ tab: "rules", q, action }}
-            sort={{ value: query.sort }}
+            params={state}
             toolbar={
-              <>
-                <SearchField
-                  placeholder={t("search.table")}
-                  value={q}
-                  keep={{ tab: "rules", action, sort: query.sort }}
-                />
-                <FilterMenu
-                  label={t("filter.title")}
-                  active={!!action}
-                  groups={[
-                    {
-                      label: t("firewall.action"),
-                      items: [
-                        {
-                          label: t("filter.all"),
-                          href: `?${new URLSearchParams({ tab: "rules", ...(q ? { q } : {}) })}`,
-                          checked: !action,
-                        },
-                        ...ACTIONS.map((a) => ({
-                          label: t(ACTION_LABEL[a]),
-                          href: `?${new URLSearchParams({ tab: "rules", ...(q ? { q } : {}), action: a })}`,
-                          checked: action === a,
-                        })),
-                      ],
-                    },
-                  ]}
-                />
-              </>
+              <ListToolbar
+                state={state}
+                filters={[
+                  {
+                    param: "action",
+                    label: t("firewall.action"),
+                    options: ACTIONS.map((a) => ({
+                      value: a,
+                      label: t(ACTION_LABEL[a]),
+                    })),
+                  },
+                ]}
+                sorts={[
+                  { label: t("firewall.order") },
+                  { value: "name", label: t("common.name") },
+                ]}
+              />
             }
             columns={[
               {
                 id: "position",
                 header: "#",
                 className: "w-10",
-                sortable: true,
+                sortHref: url({ sort: undefined }),
+                sorted: !sort ? "asc" : undefined,
               },
               {
                 id: "description",
                 header: t("firewall.description"),
-                sortable: true,
+                sortHref: url({ sort: "name" }),
+                sorted: sort === "name" ? "asc" : undefined,
               },
               { id: "expression", header: t("firewall.expression") },
-              { id: "action", header: t("firewall.action"), sortable: true },
+              { id: "action", header: t("firewall.action") },
               { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
-            empty={t("firewall.emptyRules")}
+            empty={q || action ? t("search.empty") : t("firewall.emptyRules")}
             emptyIcon={ShieldAlertIcon}
+            emptyAction={!q && !action && newRule}
             rows={rules
               .map((r, index) => ({ r, index }))
               .filter(
@@ -201,13 +200,13 @@ export default async function FirewallPage({
                   (!action || r.action.type === action) &&
                   matches(q, r.description, r.expression)
               )
+              .sort((a, b) =>
+                sort === "name"
+                  ? a.r.description.localeCompare(b.r.description)
+                  : a.index - b.index
+              )
               .map(({ r, index }) => ({
                 id: r.id,
-                sortValues: {
-                  position: index + 1,
-                  description: r.description,
-                  action: describe(r.action),
-                },
                 cells: {
                   position: (
                     <span className="text-muted-foreground tabular-nums">
@@ -215,17 +214,21 @@ export default async function FirewallPage({
                     </span>
                   ),
                   description: (
-                    <span className="flex items-center gap-2 font-medium">
+                    <NameCell
+                      icon={ShieldAlertIcon}
+                      extra={
+                        !r.enabled && (
+                          <StatusBadge tone="neutral">
+                            {t("firewall.disabled")}
+                          </StatusBadge>
+                        )
+                      }
+                    >
                       {r.description || "–"}
-                      {!r.enabled && (
-                        <StatusBadge tone="neutral">
-                          {t("firewall.disabled")}
-                        </StatusBadge>
-                      )}
-                    </span>
+                    </NameCell>
                   ),
                   expression: (
-                    <code className="block max-w-xl font-mono text-xs break-all whitespace-normal">
+                    <code className="block max-w-xl font-mono text-xs break-all whitespace-normal text-muted-foreground">
                       {r.expression}
                     </code>
                   ),
@@ -256,6 +259,7 @@ export default async function FirewallPage({
                         {
                           label: t("common.delete"),
                           action: deleteRule.bind(null, tenant, r.id),
+                          confirm: t("firewall.deleteRuleConfirm"),
                           destructive: true,
                         },
                       ]}
@@ -273,43 +277,66 @@ export default async function FirewallPage({
           </p>
           <PagedTable
             id="firewall-lists"
-            page={listsPage}
-            name="lists"
-            params={{ tab: "lists" }}
-            sort={{ value: query.listsSort, name: "listsSort" }}
+            page={page}
+            params={state}
+            toolbar={
+              <ListToolbar
+                state={state}
+                sorts={[
+                  { label: t("common.name") },
+                  { value: "count", label: t("firewall.itemCount") },
+                ]}
+              />
+            }
             columns={[
-              { id: "name", header: t("firewall.listName"), sortable: true },
+              {
+                id: "name",
+                header: t("firewall.listName"),
+                sortHref: url({ sort: undefined }),
+                sorted: !sort ? "asc" : undefined,
+              },
               {
                 id: "count",
                 header: t("firewall.itemCount"),
                 align: "right",
-                sortable: true,
+                sortHref: url({ sort: "count" }),
+                sorted: sort === "count" ? "desc" : undefined,
               },
               { id: "items", header: t("firewall.items") },
               { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
-            empty={t("firewall.emptyLists")}
-            rows={lists.map((l) => ({
-              id: l.id,
-              sortValues: { name: l.name, count: l.items.length },
-              cells: {
-                name: <code className="font-mono font-medium">${l.name}</code>,
-                count: l.items.length,
-                items: (
-                  <code className="block font-mono text-xs break-all whitespace-normal text-muted-foreground">
-                    {l.items.slice(0, 5).join(" ")}
-                    {l.items.length > 5 ? " …" : ""}
-                  </code>
-                ),
-                actions: writable ? (
-                  <ActionForm
-                    action={deleteRuleList.bind(null, tenant, l.id)}
-                    submit={t("common.delete")}
-                    icon={<Trash2Icon />}
-                  />
-                ) : null,
-              },
-            }))}
+            empty={q ? t("search.empty") : t("firewall.emptyLists")}
+            emptyIcon={ListIcon}
+            emptyAction={!q && newList}
+            rows={lists
+              .filter((l) => matches(q, l.name, ...l.items))
+              .sort((a, b) =>
+                sort === "count"
+                  ? b.items.length - a.items.length
+                  : a.name.localeCompare(b.name)
+              )
+              .map((l) => ({
+                id: l.id,
+                cells: {
+                  name: <NameCell icon={ListIcon}>{`$${l.name}`}</NameCell>,
+                  count: l.items.length,
+                  items: (
+                    <code className="block font-mono text-xs break-all whitespace-normal text-muted-foreground">
+                      {l.items.slice(0, 5).join(" ")}
+                      {l.items.length > 5 ? " …" : ""}
+                    </code>
+                  ),
+                  actions: writable ? (
+                    <ActionForm
+                      action={deleteRuleList.bind(null, tenant, l.id)}
+                      submit={t("common.delete")}
+                      confirm={t("firewall.deleteListConfirm")}
+                      icon={<Trash2Icon />}
+                      variant="destructive"
+                    />
+                  ) : null,
+                },
+              }))}
           />
         </>
       )}

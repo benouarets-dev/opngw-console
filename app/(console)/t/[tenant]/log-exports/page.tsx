@@ -1,8 +1,10 @@
+import { SendIcon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
+import { NameCell } from "@/components/page/name-cell"
 import { PageHeader } from "@/components/page/page-header"
 import { RowActions } from "@/components/page/row-actions"
 import { StatusBadge } from "@/components/page/status-badge"
@@ -36,16 +38,16 @@ export default async function LogExportsPage({
     getLocale(),
     load<LogExport[]>(`/tenants/${tenant}/log-exports`),
   ])
-  const date = new Intl.DateTimeFormat(locale, {
-    dateStyle: "short",
-    timeStyle: "medium",
-  })
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+  const newExport = (
+    <NewButton href={`/t/${tenant}/log-exports/new`}>
+      {t("exports.new")}
+    </NewButton>
+  )
   return (
     <>
       <PageHeader title={t("exports.title")} description={t("exports.hint")}>
-        <NewButton href={`/t/${tenant}/log-exports/new`}>
-          {t("exports.new")}
-        </NewButton>
+        {newExport}
       </PageHeader>
       <DataTable
         id="log-exports"
@@ -57,17 +59,21 @@ export default async function LogExportsPage({
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("exports.empty")}
+        emptyIcon={SendIcon}
+        emptyAction={newExport}
         rows={exports.map((e) => ({
           id: e.id,
           sortValues: { name: e.name },
           cells: {
             name: (
-              <span className="flex flex-col">
-                <span className="font-medium">{e.name}</span>
-                <code className="text-xs text-muted-foreground">
-                  {e.endpoint}
-                </code>
-              </span>
+              <NameCell
+                icon={SendIcon}
+                description={
+                  <code className="font-mono text-xs">{e.endpoint}</code>
+                }
+              >
+                {e.name}
+              </NameCell>
             ),
             kind: t(`exports.kind.${e.kind}`),
             streams: (
