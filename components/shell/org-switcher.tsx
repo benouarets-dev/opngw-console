@@ -1,20 +1,27 @@
 "use client"
 
-import { ArrowRightIcon, ChevronsUpDownIcon } from "lucide-react"
+import { Command as CommandPrimitive } from "cmdk"
+import {
+  ArrowRightIcon,
+  ChevronsUpDownIcon,
+  LayersIcon,
+  PlusIcon,
+  SearchIcon,
+} from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
-  CommandShortcut,
 } from "@/components/ui/command"
+import { Kbd } from "@/components/ui/kbd"
 import {
   Popover,
   PopoverContent,
@@ -58,6 +65,8 @@ export function OrgSwitcher({
   const tenant = active?.tenants.find((e) => e.tenant.id === current)
   const dot = (index: number, size = "size-5") =>
     `${size} shrink-0 rounded-full bg-gradient-to-br ${DOTS[index % DOTS.length]}`
+  const tenants = orgs.reduce((n, o) => n + o.tenants.length, 0)
+  const admin = orgs.some((o) => o.role === "owner" || o.role === "admin")
   const go = (href: string) => {
     setOpen(false)
     router.push(href)
@@ -97,16 +106,27 @@ export function OrgSwitcher({
       >
         {label}
       </PopoverTrigger>
-      <PopoverContent className="w-(--anchor-width) min-w-64 p-0" align="start">
+      <PopoverContent
+        className="w-96 max-w-[calc(100vw-2rem)] p-0"
+        align="start"
+      >
         <Command
           filter={(value, search) =>
             value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
           }
         >
-          <CommandInput placeholder={t("tenants.search")} autoFocus />
-          <CommandList>
+          <div className="flex h-12 items-center gap-2.5 border-b px-3.5">
+            <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+            <CommandPrimitive.Input
+              autoFocus
+              placeholder={t("tenants.find")}
+              className="h-full flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
+            />
+            <Kbd>Esc</Kbd>
+          </div>
+          <CommandList className="max-h-80 p-1.5">
             <CommandEmpty>{t("search.empty")}</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup className="p-0">
               {orgs.flatMap((o, index) =>
                 o.tenants.map((e) => (
                   <CommandItem
@@ -114,31 +134,53 @@ export function OrgSwitcher({
                     value={`${e.tenant.name} ${o.organization.name} ${e.tenant.id}`}
                     data-checked={e.tenant.id === current}
                     onSelect={() => go(`/t/${e.tenant.id}`)}
+                    className="gap-3 px-2.5 py-2"
                   >
-                    <span className={dot(index, "size-3")} />
+                    <span className={dot(index)} />
                     <span className="truncate">{e.tenant.name}</span>
                     {orgs.length > 1 && (
-                      <span className="truncate text-xs text-muted-foreground">
+                      <Badge variant="secondary" className="font-normal">
                         {o.organization.name}
-                      </span>
+                      </Badge>
                     )}
                   </CommandItem>
                 ))
               )}
             </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup>
-              <CommandItem
-                value="all-tenants"
-                onSelect={() => go("/settings/tenants")}
-              >
-                {t("tenants.all")}
-                <CommandShortcut>
-                  <ArrowRightIcon className="size-4" />
-                </CommandShortcut>
-              </CommandItem>
-            </CommandGroup>
+            {tenants <= 1 && (
+              <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
+                <span className="flex size-9 items-center justify-center rounded-lg border">
+                  <LayersIcon className="size-4 text-muted-foreground" />
+                </span>
+                <p className="max-w-60 text-sm text-muted-foreground">
+                  {t("tenants.switchHint")}
+                </p>
+              </div>
+            )}
           </CommandList>
+          <div className="border-t p-1.5">
+            <Link
+              href={admin ? "/settings/tenants/new" : "/settings/tenants"}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-md px-2.5 py-2 text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-hidden"
+            >
+              {admin ? (
+                <PlusIcon className="size-4 text-muted-foreground" />
+              ) : (
+                <ArrowRightIcon className="size-4 text-muted-foreground" />
+              )}
+              <span className="grid">
+                <span className="font-medium">
+                  {admin ? t("settings.newTenant") : t("tenants.all")}
+                </span>
+                {admin && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("tenants.newHint")}
+                  </span>
+                )}
+              </span>
+            </Link>
+          </div>
         </Command>
       </PopoverContent>
     </Popover>
