@@ -1,14 +1,21 @@
 import {
+  BoxIcon,
+  ContainerIcon,
+  DatabaseIcon,
   ExternalLinkIcon,
   GitBranchIcon,
+  HardDriveIcon,
   KeyRoundIcon,
+  type LucideIcon,
+  RocketIcon,
   RotateCcwIcon,
   ScrollTextIcon,
+  ShieldCheckIcon,
   TerminalIcon,
   Trash2Icon,
   TriangleAlertIcon,
+  VariableIcon,
 } from "lucide-react"
-import Link from "next/link"
 
 import { DeploymentBadge } from "@/components/apps/deployment-status"
 import { ActionForm } from "@/components/page/action-form"
@@ -22,6 +29,7 @@ import { EmptyState } from "@/components/page/empty-state"
 import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
 import { DetailLayout, TocLayout } from "@/components/page/layouts"
 import { NextSteps } from "@/components/page/link-list"
+import { NameCell } from "@/components/page/name-cell"
 import { Pager } from "@/components/page/pager"
 import { SectionCard } from "@/components/page/section-card"
 import { StatusBadge } from "@/components/page/status-badge"
@@ -95,6 +103,18 @@ function resourceHref(base: string, resource: ApplicationResource): string {
       return `${base}/directories`
     default:
       return `${base}/databases`
+  }
+}
+
+/** The icon of a binding's resource, as on its list page. */
+function resourceIcon(resource: ApplicationResource): LucideIcon {
+  switch (resource.kind) {
+    case "bucket":
+      return HardDriveIcon
+    case "oidc":
+      return ShieldCheckIcon
+    default:
+      return DatabaseIcon
   }
 }
 
@@ -323,22 +343,21 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
               { id: "bindings", header: t("apps.bindings") },
             ]}
             empty={t("apps.empty")}
+            emptyIcon={BoxIcon}
             rows={app.components
               .filter((component) => !component.postgres)
               .map((component) => ({
                 id: component.name,
                 sortValues: { name: component.name },
                 cells: {
-                  name: (
-                    <code className="font-mono text-xs">{component.name}</code>
-                  ),
+                  name: <NameCell icon={BoxIcon}>{component.name}</NameCell>,
                   kind: t(`apps.kind.${component.kind}`),
                   port: component.port ?? "–",
                   routes:
                     component.routes.length > 0 ? (
-                      <span className="font-mono text-xs">
+                      <code className="font-mono text-xs text-muted-foreground">
                         {component.routes.join(", ")}
-                      </span>
+                      </code>
                     ) : (
                       <Muted>–</Muted>
                     ),
@@ -359,17 +378,18 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
                 { id: "usedBy", header: t("apps.usedBy") },
               ]}
               empty="–"
+              emptyIcon={DatabaseIcon}
               rows={app.resources.map((resource) => ({
                 id: resource.name,
                 sortValues: { name: resource.name },
                 cells: {
                   name: (
-                    <Link
+                    <NameCell
+                      icon={resourceIcon(resource)}
                       href={resourceHref(base, resource)}
-                      className="font-mono text-xs underline-offset-4 hover:underline"
                     >
                       {resource.name}
-                    </Link>
+                    </NameCell>
                   ),
                   kind: (
                     <span className="flex items-center gap-2">
@@ -411,11 +431,12 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
                 { id: "detail", header: t("apps.detail") },
               ]}
               empty="–"
+              emptyIcon={ContainerIcon}
               rows={latest.containers.map((c) => ({
                 id: `${c.component}-${c.replica}-${c.current}`,
                 cells: {
                   component: (
-                    <code className="font-mono text-xs">{c.component}</code>
+                    <NameCell icon={ContainerIcon}>{c.component}</NameCell>
                   ),
                   replica: c.replica,
                   state: c.state,
@@ -443,25 +464,28 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
             bare
             id="app-recent-deployments"
             columns={[
-              { id: "deployedAt", header: t("apps.deployedAt") },
               { id: "environment", header: t("apps.environment") },
               { id: "status", header: t("apps.status") },
+              { id: "deployedAt", header: t("apps.deployedAt") },
             ]}
             empty={t("apps.noDeployments")}
+            emptyIcon={RocketIcon}
             rows={history.deployments.slice(0, 5).map((d) => ({
               id: d.id,
               cells: {
-                deployedAt: (
-                  <span className="whitespace-nowrap">
-                    {dateTime.format(new Date(d.created_at))}
-                  </span>
+                environment: (
+                  <NameCell icon={RocketIcon}>{d.environment}</NameCell>
                 ),
-                environment: d.environment,
                 status: (
                   <DeploymentBadge
                     status={ctx.shown(d)}
                     label={t(`apps.status.${ctx.shown(d)}`)}
                   />
+                ),
+                deployedAt: (
+                  <span className="whitespace-nowrap text-muted-foreground">
+                    {dateTime.format(new Date(d.created_at))}
+                  </span>
                 ),
               },
             }))}
@@ -486,24 +510,37 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
           id="app-deployments"
           // The API has no sort: these headers sort only the loaded page in the browser.
           columns={[
-            { id: "deployment", header: t("apps.deployment") },
+            {
+              id: "environment",
+              header: t("apps.environment"),
+              sortable: true,
+            },
+            { id: "id", header: "ID" },
             { id: "status", header: t("apps.status"), sortable: true },
             { id: "images", header: t("apps.images") },
             { id: "deployedAt", header: t("apps.deployedAt"), sortable: true },
             { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("apps.noDeployments")}
+          emptyIcon={RocketIcon}
           rows={history.deployments.map((d) => ({
             id: d.id,
-            sortValues: { status: ctx.shown(d), deployedAt: d.created_at },
+            sortValues: {
+              environment: d.environment,
+              status: ctx.shown(d),
+              deployedAt: d.created_at,
+            },
             cells: {
-              deployment: (
-                <div className="flex flex-col">
-                  <code className="font-mono text-xs font-semibold">
-                    {d.id.slice(-8)}
-                  </code>
-                  <Muted>{d.environment}</Muted>
-                </div>
+              environment: (
+                <NameCell icon={RocketIcon}>{d.environment}</NameCell>
+              ),
+              id: (
+                <code
+                  className="font-mono text-xs text-muted-foreground"
+                  title={d.id}
+                >
+                  {d.id.slice(-8)}
+                </code>
               ),
               status: (
                 <div className="flex flex-col items-start gap-1">
@@ -534,15 +571,9 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
                 ctx.writable && d.status !== "pending" ? (
                   <ActionForm
                     action={redeploy.bind(null, tenant, app.id, d.id)}
-                    submit={
-                      <>
-                        <RotateCcwIcon data-icon="inline-start" />
-                        {t("apps.redeploy")}
-                      </>
-                    }
+                    submit={t("apps.redeploy")}
                     confirm={t("apps.redeployConfirm")}
-                    size="sm"
-                    variant="outline"
+                    icon={<RotateCcwIcon />}
                   />
                 ) : null,
             },
@@ -664,6 +695,18 @@ export function LogsTab({ ctx }: { ctx: Context }) {
 
 export function EnvironmentTab({ ctx }: { ctx: Context }) {
   const { t, app, tenant, inputs, secrets, dateTime } = ctx
+  const day = new Intl.DateTimeFormat(dateTime.resolvedOptions().locale, {
+    dateStyle: "medium",
+  })
+  const newSecret = ctx.writable && (
+    <NewButton
+      href={`/t/${tenant}/applications/${app.id}/secrets/new?environment=${encodeURIComponent(inputs.environment)}`}
+      variant="outline"
+      size="sm"
+    >
+      {t("apps.setSecret")}
+    </NewButton>
+  )
   return (
     <>
       <MissingInputs ctx={ctx} />
@@ -705,11 +748,12 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
                 { id: "value", header: t("apps.value") },
               ]}
               empty="–"
+              emptyIcon={VariableIcon}
               rows={inputs.variables.map((v) => ({
                 id: v.name,
                 sortValues: { name: v.name },
                 cells: {
-                  name: <code className="font-mono text-xs">{v.name}</code>,
+                  name: <NameCell icon={VariableIcon}>{v.name}</NameCell>,
                   value: v.value ?? v.default ?? "–",
                 },
               }))}
@@ -720,45 +764,41 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
         title={t("apps.secrets")}
         description={t("apps.secretsHint")}
         flush
-        action={
-          ctx.writable && (
-            <NewButton
-              href={`/t/${tenant}/applications/${app.id}/secrets/new?environment=${encodeURIComponent(inputs.environment)}`}
-              variant="outline"
-              size="sm"
-            >
-              {t("apps.setSecret")}
-            </NewButton>
-          )
-        }
+        action={newSecret}
       >
         <DataTable
           bare
           id="app-secrets"
           columns={[
+            { id: "name", header: t("common.name"), sortable: true },
             {
               id: "environment",
               header: t("apps.environment"),
               sortable: true,
             },
-            { id: "name", header: t("common.name"), sortable: true },
             { id: "source", header: t("apps.source") },
             { id: "changedAt", header: t("apps.changedAt"), sortable: true },
             { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("apps.noSecrets")}
+          emptyIcon={KeyRoundIcon}
+          emptyAction={newSecret}
           rows={secrets.map((s) => ({
             id: `${s.environment}/${s.name}`,
-            sortValues: { name: s.name, changedAt: s.updated_at },
-            cells: {
+            sortValues: {
+              name: s.name,
               environment: s.environment,
-              name: <code className="font-mono text-xs">{s.name}</code>,
+              changedAt: s.updated_at,
+            },
+            cells: {
+              name: <NameCell icon={KeyRoundIcon}>{s.name}</NameCell>,
+              environment: s.environment,
               source: t(
                 `apps.source.${inputs.secrets.find((i) => i.name === s.name)?.source ?? "input"}`
               ),
               changedAt: (
-                <span className="whitespace-nowrap text-muted-foreground">
-                  {dateTime.format(new Date(s.updated_at))}
+                <span className="whitespace-nowrap">
+                  {day.format(new Date(s.updated_at))}
                 </span>
               ),
               actions: ctx.writable ? (
@@ -770,15 +810,9 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
                     s.environment,
                     s.name
                   )}
-                  submit={
-                    <>
-                      <Trash2Icon />
-                      <span className="sr-only">{t("apps.deleteSecret")}</span>
-                    </>
-                  }
-                  confirmLabel={t("apps.deleteSecret")}
+                  submit={t("apps.deleteSecret")}
                   confirm={t("apps.deleteSecretConfirm")}
-                  size="icon-sm"
+                  icon={<Trash2Icon />}
                   variant="destructive"
                 />
               ) : null,
