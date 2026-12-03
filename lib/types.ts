@@ -795,6 +795,42 @@ export interface ApplicationDeployment {
   }[]
 }
 
+/**
+ * An environment of an application (ADR-0100): production, a branch, the preview template
+ * (`previews`, no URLs) or one open pull request (`preview`, named `<base>-pr-<n>`).
+ */
+export interface EnvironmentView {
+  name: string
+  kind: "production" | "branch" | "previews" | "preview"
+  branch: string | null
+  pull_request: {
+    number: number
+    title: string
+    url: string
+    sha: string
+  } | null
+  urls: string[]
+  /** The newest deployment of the environment. */
+  deployment: {
+    id: string
+    status: DeploymentStatus
+    message: string | null
+    created_at: string
+    updated_at: string
+  } | null
+  /** The live deployment, if any. */
+  live: string | null
+}
+
+/** Replicas of a component in an environment: the manifest's, an override and what runs (ADR-0082). */
+export interface ComponentReplicas {
+  environment: string
+  component: string
+  manifest: number
+  override: number | null
+  replicas: number
+}
+
 /** Whose GitHub connection an installation is: the organization's or the person's own. */
 export type GitHubSource = "organization" | "personal"
 

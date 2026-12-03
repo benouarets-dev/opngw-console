@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { control, errorMessage } from "@/lib/control"
+import { getT } from "@/lib/i18n/server"
 import type { Application, FormState } from "@/lib/types"
 
 // Server Actions for hosted applications. The control plane validates the manifest and authorizes
@@ -316,6 +317,56 @@ export async function restorePostgres(
         body: { at: `${String(formData.get("at") ?? "")}:00Z` },
       }
     )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
+/** Removes the preview of a pull request (ADR-0100). */
+export async function removePreview(
+  tenant: string,
+  id: string,
+  number: number,
+  _state: FormState
+): Promise<FormState> {
+  try {
+    await control(`/tenants/${tenant}/applications/${id}/previews/${number}`, {
+      method: "DELETE",
+    })
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
+/**
+ * Overrides the replicas of a component in an environment (ADR-0082); without a `replicas` field
+ * the manifest's value applies again. The live version changes right away.
+ */
+export async function setReplicas(
+  tenant: string,
+  id: string,
+  environment: string,
+  component: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  let replicas: number | null = null
+  if (formData.has("replicas")) {
+    const value = text(formData, "replicas")
+    replicas = value === "" ? Number.NaN : Number(value)
+    if (!Number.isInteger(replicas) || replicas < 0 || replicas > 100) {
+      return { error: (await getT())("appEnvs.replicasInvalid") }
+    }
+  }
+  try {
+    await control(`/tenants/${tenant}/applications/${id}/replicas`, {
+      method: "PUT",
+      body: { environment, component, replicas },
+    })
   } catch (error) {
     return { error: errorMessage(error) }
   }

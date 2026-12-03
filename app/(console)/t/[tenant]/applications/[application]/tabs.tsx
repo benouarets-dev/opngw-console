@@ -1,8 +1,12 @@
 import {
   ArrowUpRightIcon,
+  BoxesIcon,
+  FileJsonIcon,
   GlobeIcon,
   GitBranchIcon,
+  GitPullRequestIcon,
   KeyRoundIcon,
+  LayersIcon,
   RocketIcon,
   RotateCcwIcon,
   TerminalIcon,
@@ -47,7 +51,9 @@ import type {
   ApplicationInputs,
   ApplicationSecret,
   ApplicationSource,
+  ComponentReplicas,
   DeploymentStatus,
+  EnvironmentView,
   Realm,
   RealmClient,
 } from "@/lib/types"
@@ -57,8 +63,10 @@ import {
   deleteApplication,
   deleteSecret,
   redeploy,
+  removePreview,
   restorePostgres,
   saveInputs,
+  setReplicas,
   setSource,
   updateManifest,
 } from "../actions"
@@ -81,6 +89,13 @@ export interface Context {
   dateTime: Intl.DateTimeFormat
   /** Routes, metrics and deployers; only loaded for the overview. */
   overview: AppOverview | null
+  /** Environments, replicas and deployed OpenAPI documents; only loaded for their tab. */
+  environments: {
+    list: EnvironmentView[]
+    replicas: ComponentReplicas[]
+    /** `<environment>/<component>` of `api` components with a deployed OpenAPI document. */
+    openapi: string[]
+  } | null
   /** "3 hours ago" for an ISO time. */
   ago: (iso: string) => string
   /** "1.5 min" for milliseconds. */
@@ -674,6 +689,293 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
         </SectionCard>
       )}
     </>
+  )
+}
+
+const ENVIRONMENT_ICON = {
+  production: GlobeIcon,
+  branch: GitBranchIcon,
+  previews: LayersIcon,
+  preview: GitPullRequestIcon,
+} as const
+
+/** Production, branch and preview environments with their last deployment, and replicas. */
+export function EnvironmentsTab({ ctx }: { ctx: Context }) {
+  const { t, app, tenant } = ctx
+  const list = ctx.environments?.list ?? []
+  const openapi = new Set(ctx.environments?.openapi ?? [])
+  const documents = (environment: string) =>
+    app.components
+      .filter((c) => openapi.has(`${environment}/${c.name}`))
+      .map((c) => c.name)
+  return (
+    <>
+      <SectionCard
+        title={t("appEnvs.title")}
+        description={t("appEnvs.hint")}
+        flush
+      >
+        <DataTable
+          bare
+          id="app-environments"
+          columns={[
+            { id: "name", header: t("common.name"), sortable: true },
+            { id: "source", header: t("appEnvs.source") },
+            { id: "urls", header: t("appEnvs.urls") },
+            {
+              id: "deployment",
+              header: t("appEnvs.lastDeployment"),
+              sortable: true,
+            },
+            { id: "actions", header: "", align: "right", className: "w-0" },
+          ]}
+          empty={t("appEnvs.empty")}
+          emptyIcon={LayersIcon}
+          rows={list.map((e) => {
+            const docs = documents(e.name)
+            return {
+              id: e.name,
+              sortValues: {
+                name: e.name,
+                deployment: e.deployment?.updated_at ?? "",
+              },
+              cells: {
+                name: (
+                  <NameCell
+                    icon={ENVIRONMENT_ICON[e.kind]}
+                    extra={
+                      <Badge variant="secondary" className="font-normal">
+                        {t(`appEnvs.kind.${e.kind}`)}
+                      </Badge>
+                    }
+                  >
+                    {e.name}
+                  </NameCell>
+                ),
+                source: e.pull_request ? (
+                  <a
+                    href={e.pull_request.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block max-w-xs truncate hover:underline"
+                    title={e.pull_request.title}
+                  >
+                    #{e.pull_request.number} {e.pull_request.title}
+                  </a>
+                ) : e.branch ? (
+                  <code className="font-mono text-xs">{e.branch}</code>
+                ) : (
+                  <Muted>–</Muted>
+                ),
+                urls:
+                  e.urls.length > 0 || docs.length > 0 ? (
+                    <span className="flex flex-col items-start gap-1">
+                      {e.urls.map((url) => (
+                        <a
+                          key={url}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-xs hover:underline"
+                        >
+                          {url.replace(/^https?:\/\//, "")}
+                        </a>
+                      ))}
+                      {docs.length > 0 && (
+                        <span className="flex flex-wrap gap-1">
+                          {docs.map((component) => (
+                            <Badge
+                              key={component}
+                              variant="outline"
+                              className="font-normal"
+                              render={
+                                <a
+                                  href={`/t/${tenant}/applications/${app.id}/openapi/${encodeURIComponent(e.name)}/${encodeURIComponent(component)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title={t("appEnvs.openapiHint", {
+                                    component,
+                                  })}
+                                />
+                              }
+                            >
+                              <FileJsonIcon />
+                              {docs.length > 1
+                                ? `${t("appEnvs.openapi")} · ${component}`
+                                : t("appEnvs.openapi")}
+                            </Badge>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <Muted>–</Muted>
+                  ),
+                deployment: e.deployment ? (
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <DeploymentBadge
+                        status={e.deployment.status}
+                        label={t(`apps.status.${e.deployment.status}`)}
+                      />
+                      <Muted>
+                        <span
+                          className="whitespace-nowrap"
+                          title={ctx.dateTime.format(
+                            new Date(e.deployment.updated_at)
+                          )}
+                        >
+                          {ctx.ago(e.deployment.updated_at)}
+                        </span>
+                      </Muted>
+                    </span>
+                    {e.deployment.message && (
+                      <span className="max-w-xs text-xs whitespace-normal text-muted-foreground">
+                        {e.deployment.message}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <Muted>{t("apps.notDeployed")}</Muted>
+                ),
+                actions:
+                  ctx.deployable && e.kind === "preview" && e.pull_request ? (
+                    <ActionForm
+                      action={removePreview.bind(
+                        null,
+                        tenant,
+                        app.id,
+                        e.pull_request.number
+                      )}
+                      submit={t("appEnvs.removePreview")}
+                      confirm={t("appEnvs.removePreviewConfirm", {
+                        number: String(e.pull_request.number),
+                      })}
+                      success={t("appEnvs.previewRemoved")}
+                      icon={<Trash2Icon />}
+                      variant="destructive"
+                    />
+                  ) : null,
+              },
+            }
+          })}
+        />
+      </SectionCard>
+      <ReplicasCard ctx={ctx} />
+    </>
+  )
+}
+
+/** Replicas per environment and component: manifest, override and what runs (ADR-0082). */
+function ReplicasCard({ ctx }: { ctx: Context }) {
+  const { t, app, tenant } = ctx
+  const replicas = ctx.environments?.replicas ?? []
+  const key = (r: ComponentReplicas) => `${r.environment}/${r.component}`
+  return (
+    <SectionCard
+      title={t("appEnvs.replicas")}
+      description={t("appEnvs.replicasHint")}
+      flush
+    >
+      <DataTable
+        bare
+        id="app-replicas"
+        columns={[
+          {
+            id: "environment",
+            header: t("apps.environment"),
+            sortable: true,
+          },
+          { id: "component", header: t("apps.component"), sortable: true },
+          { id: "manifest", header: t("appEnvs.manifest"), align: "right" },
+          { id: "override", header: t("appEnvs.override"), align: "right" },
+          { id: "running", header: t("appEnvs.running"), align: "right" },
+          ...(ctx.deployable
+            ? [
+                {
+                  id: "actions",
+                  header: "",
+                  align: "right" as const,
+                  className: "w-0",
+                },
+              ]
+            : []),
+        ]}
+        empty={t("appEnvs.noReplicas")}
+        emptyIcon={BoxesIcon}
+        rows={replicas.map((r) => ({
+          id: key(r),
+          sortValues: { environment: r.environment, component: r.component },
+          cells: {
+            environment: <NameCell icon={LayersIcon}>{r.environment}</NameCell>,
+            component: <code className="font-mono text-xs">{r.component}</code>,
+            manifest: <span className="tabular-nums">{r.manifest}</span>,
+            override:
+              r.override === null ? (
+                <Muted>–</Muted>
+              ) : (
+                <span className="font-medium tabular-nums">{r.override}</span>
+              ),
+            running: <span className="tabular-nums">{r.replicas}</span>,
+            actions: ctx.deployable ? (
+              <span className="flex items-end justify-end gap-1">
+                <ActionForm
+                  action={setReplicas.bind(
+                    null,
+                    tenant,
+                    app.id,
+                    r.environment,
+                    r.component
+                  )}
+                  submit={t("appEnvs.setReplicas")}
+                  size="sm"
+                  variant="outline"
+                  success={t("appEnvs.replicasSaved")}
+                  className="flex-row items-end gap-2"
+                >
+                  <div className="w-20">
+                    <TextField
+                      id={`replicas-${key(r)}`}
+                      name="replicas"
+                      label={
+                        <span className="sr-only">
+                          {t("appEnvs.replicasFor", {
+                            component: r.component,
+                            environment: r.environment,
+                          })}
+                        </span>
+                      }
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={100}
+                      step={1}
+                      required
+                      defaultValue={r.override ?? r.replicas}
+                      className="h-8 tabular-nums"
+                    />
+                  </div>
+                </ActionForm>
+                {r.override !== null && (
+                  <ActionForm
+                    action={setReplicas.bind(
+                      null,
+                      tenant,
+                      app.id,
+                      r.environment,
+                      r.component
+                    )}
+                    submit={t("appEnvs.resetReplicas")}
+                    success={t("appEnvs.replicasSaved")}
+                    icon={<RotateCcwIcon />}
+                  />
+                )}
+              </span>
+            ) : null,
+          },
+        }))}
+      />
+    </SectionCard>
   )
 }
 

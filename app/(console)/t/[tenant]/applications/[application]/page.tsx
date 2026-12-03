@@ -8,7 +8,7 @@ import { NewButton } from "@/components/page/new-button"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
 import { loadOverview } from "@/lib/app-overview"
-import { ApiError, control } from "@/lib/control"
+import { ApiError, control, controlFetch } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { now } from "@/lib/logs"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
@@ -19,7 +19,9 @@ import type {
   ApplicationInputs,
   ApplicationSecret,
   ApplicationSource,
+  ComponentReplicas,
   DeploymentStatus,
+  EnvironmentView,
   Realm,
   RealmClient,
 } from "@/lib/types"
@@ -28,12 +30,20 @@ import {
   type Context,
   DeploymentsTab,
   EnvironmentTab,
+  EnvironmentsTab,
   LogsTab,
   OverviewTab,
   SettingsTab,
 } from "./tabs"
 
-const TABS = ["overview", "deployments", "logs", "environment", "settings"]
+const TABS = [
+  "overview",
+  "deployments",
+  "environments",
+  "logs",
+  "environment",
+  "settings",
+]
 
 export async function generateMetadata({
   params,
@@ -147,6 +157,8 @@ export default async function ApplicationPage({
       : "overview"
   // Routes, request metrics and deployers only for the overview (the traffic log can be slow).
   const overview = tab === "overview" ? await loadOverview(tenant, app) : null
+  const environments =
+    tab === "environments" ? await loadEnvironments(base, app) : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
@@ -167,6 +179,7 @@ export default async function ApplicationPage({
       timeStyle: "short",
     }),
     overview,
+    environments,
     ago: (iso) => {
       const seconds = Math.round((Date.parse(iso) - at) / 1000)
       const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -248,9 +261,41 @@ export default async function ApplicationPage({
       />
       {tab === "overview" && <OverviewTab ctx={ctx} />}
       {tab === "deployments" && <DeploymentsTab ctx={ctx} />}
+      {tab === "environments" && <EnvironmentsTab ctx={ctx} />}
       {tab === "logs" && <LogsTab ctx={ctx} />}
       {tab === "environment" && <EnvironmentTab ctx={ctx} />}
       {tab === "settings" && <SettingsTab ctx={ctx} />}
     </>
   )
+}
+
+/**
+ * Environments, replicas and which `api` components have a deployed OpenAPI document
+ * (`<environment>/<component>`): the API does not say, so each live one is asked.
+ */
+async function loadEnvironments(base: string, app: Application) {
+  const [list, replicas] = await Promise.all([
+    control<EnvironmentView[]>(`${base}/environments`),
+    control<ComponentReplicas[]>(`${base}/replicas`),
+  ])
+  const apis = app.components.filter((c) => c.kind === "api")
+  const candidates = list
+    .filter((e) => e.live !== null)
+    .flatMap((e) => apis.map((c) => `${e.name}/${c.name}`))
+  const found = await Promise.all(
+    candidates.map(async (key) => {
+      const [environment, component] = key.split("/")
+      const response = await controlFetch(
+        `${base}/environments/${encodeURIComponent(environment)}/openapi/${encodeURIComponent(component)}`,
+        { method: "GET" }
+      ).catch(() => null)
+      await response?.body?.cancel()
+      return response?.ok ? key : null
+    })
+  )
+  return {
+    list,
+    replicas,
+    openapi: found.filter((key): key is string => key !== null),
+  }
 }
