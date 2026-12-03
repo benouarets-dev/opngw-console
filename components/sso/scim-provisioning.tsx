@@ -1,7 +1,8 @@
-import { BanIcon } from "lucide-react"
+import { BanIcon, KeyRoundIcon, UsersIcon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
 import { DataTable } from "@/components/page/data-table"
+import { NameCell } from "@/components/page/name-cell"
 import { PagedTable } from "@/components/page/paged-table"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
@@ -22,10 +23,6 @@ export async function ScimProvisioning({
 }) {
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
-  const time = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  })
   return (
     <SectionCard title={t("scim.title")} description={t("scim.hint")}>
       <p className="mb-3 text-sm">
@@ -54,14 +51,16 @@ export async function ScimProvisioning({
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("scim.empty")}
+        emptyIcon={KeyRoundIcon}
         rows={scim.tokens.map((token) => ({
           id: token.id,
           sortValues: {
+            name: token.name,
             expires: token.expires_at,
             lastUsed: token.last_used_at,
           },
           cells: {
-            name: token.name,
+            name: <NameCell icon={KeyRoundIcon}>{token.name}</NameCell>,
             expires:
               new Date(token.expires_at) < new Date() ? (
                 <Badge variant="destructive">{t("tokens.expired")}</Badge>
@@ -69,17 +68,16 @@ export async function ScimProvisioning({
                 date.format(new Date(token.expires_at))
               ),
             lastUsed: token.last_used_at
-              ? time.format(new Date(token.last_used_at))
+              ? date.format(new Date(token.last_used_at))
               : "–",
             actions: (
-              <div className="flex justify-end">
-                <ActionForm
-                  action={revokeScimToken.bind(null, base, token.id)}
-                  submit={t("scim.revoke")}
-                  confirm={t("scim.revokeConfirm")}
-                  icon={<BanIcon />}
-                />
-              </div>
+              <ActionForm
+                action={revokeScimToken.bind(null, base, token.id)}
+                submit={t("scim.revoke")}
+                confirm={t("scim.revokeConfirm")}
+                variant="destructive"
+                icon={<BanIcon />}
+              />
             ),
           },
         }))}
@@ -95,10 +93,14 @@ export async function ScimProvisioning({
               { id: "members", header: t("scim.members"), sortable: true },
             ]}
             empty="–"
+            emptyIcon={UsersIcon}
             rows={scim.groups.map((g) => ({
               id: g.name,
               sortValues: { name: g.name, members: g.members },
-              cells: { name: g.name, members: String(g.members) },
+              cells: {
+                name: <NameCell icon={UsersIcon}>{g.name}</NameCell>,
+                members: String(g.members),
+              },
             }))}
           />
         </div>

@@ -1,6 +1,7 @@
-import { LockIcon, LockOpenIcon } from "lucide-react"
+import { LockIcon, LockOpenIcon, UserIcon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
+import { NameCell } from "@/components/page/name-cell"
 import { PagedTable } from "@/components/page/paged-table"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
@@ -46,11 +47,11 @@ export async function SsoMembers({
         id="sso-members"
         columns={[
           { id: "name", header: t("common.name"), sortable: true },
-          { id: "email", header: t("common.email"), sortable: true },
           { id: "signIn", header: t("sso.signIn") },
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
-        empty="–"
+        empty={t("common.empty")}
+        emptyIcon={UserIcon}
         rows={users.map((u) => {
           const status = u.super_admin ? (
             <Badge variant="outline">{t("sso.neverForced")}</Badge>
@@ -78,8 +79,11 @@ export async function SsoMembers({
             id: u.id,
             sortValues: { name: u.display_name },
             cells: {
-              name: <span className="font-medium">{u.display_name}</span>,
-              email: u.email,
+              name: (
+                <NameCell icon={UserIcon} description={u.email}>
+                  {u.display_name}
+                </NameCell>
+              ),
               signIn: status,
               actions: action,
             },

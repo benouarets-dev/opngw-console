@@ -1,4 +1,7 @@
+import { UsersIcon } from "lucide-react"
+
 import { DataTable } from "@/components/page/data-table"
+import { NameCell } from "@/components/page/name-cell"
 import { RowActions } from "@/components/page/row-actions"
 import { SectionCard } from "@/components/page/section-card"
 import { getT } from "@/lib/i18n/server"
@@ -26,10 +29,11 @@ export async function GroupRoles({
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("groups.empty")}
+        emptyIcon={UsersIcon}
         rows={roles.map(({ group, role }, i) => ({
           id: group,
           cells: {
-            group: <code className="break-all">{group}</code>,
+            group: <NameCell icon={UsersIcon}>{group}</NameCell>,
             role: t(`roles.tenant.${role}`),
             actions: (
               <RowActions
