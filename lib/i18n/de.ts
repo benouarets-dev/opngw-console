@@ -264,6 +264,7 @@ export const de: Messages = {
   "overview.gatewayHint":
     "Routen, Pools und die aktive Konfiguration des API-Gateways.",
   "overview.routes": "Routen",
+  "overview.readyTargets": "Bereite Container",
   "overview.pools": "Target-Pools",
   "overview.revision": "Aktive Revision",
   "overview.notDeployed": "nicht deployt",
@@ -716,6 +717,7 @@ export const de: Messages = {
   "firewall.hint":
     "Eigene Regeln laufen der Reihe nach für jede Anfrage an die Routen dieses Tenants. Sie werden beim Speichern auf allen Gateways aktiv.",
   "firewall.tabRules": "Regeln",
+  "firewall.tabHistory": "Verlauf",
   "firewall.tabLists": "Listen",
   "firewall.newRule": "Neue Regel",
   "firewall.newList": "Neue Liste",

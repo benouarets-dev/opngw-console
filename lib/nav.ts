@@ -1,7 +1,6 @@
 import {
   ActivityIcon,
   ArchiveXIcon,
-  BoxesIcon,
   ContainerIcon,
   DatabaseIcon,
   FileBadgeIcon,
@@ -91,23 +90,11 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
         { href: `${base}/github`, label: "nav.github", icon: GitBranchIcon },
       ],
     },
-    // Low-level gateway building blocks: applications create their routes themselves, so these
-    // are for APIs run elsewhere and stay folded until one of their pages is open.
+    // Applications route themselves (ADR-0054); APIs are application components, so there are no
+    // hand-made routes, pools or APIs in the console (ADR-0082).
     {
       label: "nav.gateway",
       items: [
-        {
-          href: `${base}/apis`,
-          label: "nav.apiGateway",
-          icon: BoxesIcon,
-          children: [
-            { href: `${base}/apis`, label: "nav.apis" },
-            { href: `${base}/routes`, label: "nav.routes" },
-            { href: `${base}/targets`, label: "nav.targets" },
-            { href: `${base}/target-pools`, label: "nav.targetPools" },
-            { href: `${base}/deployments`, label: "nav.rollout" },
-          ],
-        },
         {
           href: `${base}/certificates`,
           label: "nav.certificates",
@@ -136,6 +123,10 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
             { href: `${base}/firewall?tab=rules`, label: "firewall.tabRules" },
             { href: `${base}/firewall?tab=lists`, label: "firewall.tabLists" },
             { href: `${base}/firewall?tab=managed`, label: "waf.tab" },
+            {
+              href: `${base}/firewall?tab=history`,
+              label: "firewall.tabHistory",
+            },
           ],
         },
         {
@@ -200,7 +191,6 @@ export function tenantNav(base: string, admin: boolean): NavSection[] {
 
 /** Pages reached from elsewhere (wizards), named in the breadcrumb but not in the sidebar. */
 export const EXTRA_PAGES: Record<string, MessageKey> = {
-  setup: "setup.title",
   deploy: "deploy.title",
 }
 

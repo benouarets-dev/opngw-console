@@ -1,25 +1,27 @@
 import { Undo2Icon } from "lucide-react"
 
+import { deploy, rollback } from "@/app/(console)/t/[tenant]/actions"
 import { ActionForm } from "@/components/action-form"
 import { PagedTable } from "@/components/paged-table"
 import { SettingsSection } from "@/components/settings-list"
-import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canDeploy, getTenant } from "@/lib/session"
 import type { Deployment, Rollout } from "@/lib/types"
 
-import { deploy, rollback } from "../actions"
-
-export default async function DeploymentsPage({
-  params,
-  searchParams,
+/**
+ * Revisions of the tenant's gateway configuration (firewall rules, lists, WAF; ADR-0082): the
+ * rollout state on the gateway nodes, deploying the draft and rolling back to an earlier revision.
+ * Applications route themselves and are not part of these revisions (ADR-0054).
+ */
+export async function GatewayHistory({
+  tenant,
+  page,
 }: {
-  params: Promise<{ tenant: string }>
-  searchParams: Promise<{ page?: string }>
+  tenant: string
+  page?: string
 }) {
-  const [{ tenant }, { page }] = await Promise.all([params, searchParams])
   const { entry } = await getTenant(tenant)
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const [deployments, rollout] = await Promise.all([
@@ -50,23 +52,11 @@ export default async function DeploymentsPage({
           : t("deployments.applying")
   return (
     <>
-      <PageHeader
-        title={t("deployments.title")}
-        description={t("deployments.hint")}
-      >
-        {deployable && (
-          <ActionForm
-            action={deploy.bind(null, tenant)}
-            submit={t("deployments.deploy")}
-            pendingLabel={t("deployments.deploying")}
-          />
-        )}
-      </PageHeader>
       <SettingsSection
         title={t("deployments.rollout")}
         description={t("deployments.rolloutHint")}
       >
-        <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3">
           <Badge
             variant={
               rejected ? "destructive" : active ? "default" : "secondary"
@@ -74,17 +64,24 @@ export default async function DeploymentsPage({
           >
             {rolloutStatus}
           </Badge>
-          <span className="text-sm text-muted-foreground">
+          <span className="flex-1 text-sm text-muted-foreground">
             {t("deployments.rolloutStateHint")}
           </span>
+          {deployable && (
+            <ActionForm
+              action={deploy.bind(null, tenant)}
+              submit={t("deployments.deploy")}
+              pendingLabel={t("deployments.deploying")}
+              variant="outline"
+            />
+          )}
         </div>
       </SettingsSection>
       <PagedTable
-        paged={{ page }}
+        paged={{ page, params: { tab: "history" } }}
         columns={[
           t("deployments.revision"),
           t("deployments.version"),
-          t("overview.routes"),
           t("deployments.at"),
           "",
         ]}
@@ -94,7 +91,6 @@ export default async function DeploymentsPage({
             #{d.revision}
           </span>,
           d.config_version,
-          d.routes,
           date.format(new Date(d.created_at)),
           deployable && i > 0 ? (
             <ActionForm

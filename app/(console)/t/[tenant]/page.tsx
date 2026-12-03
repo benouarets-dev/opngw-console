@@ -26,12 +26,14 @@ import { Button } from "@/components/ui/button"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
-import { setupState } from "@/lib/setup"
+import { guideDismissed } from "@/lib/setup"
 import type {
   Application,
   CertificateInfo,
   GitHubConnection,
   HostedDatabase,
+  ManagedRoute,
+  Rollout,
   StorageBucket,
 } from "@/lib/types"
 
@@ -47,23 +49,35 @@ export default async function Overview({
   params: Promise<{ tenant: string }>
 }) {
   const { tenant } = await params
-  const [{ entry }, t, certificates, setup, apps, databases, buckets, github] =
-    await Promise.all([
-      getTenant(tenant),
-      getT(),
-      load<CertificateInfo[]>(`/tenants/${tenant}/certificates`),
-      setupState(tenant),
-      load<{ applications: Application[]; total: number }>(
-        `/tenants/${tenant}/applications`
-      ),
-      load<{ databases: HostedDatabase[]; total: number }>(
-        `/tenants/${tenant}/databases`
-      ),
-      load<{ buckets: StorageBucket[]; total: number }>(
-        `/tenants/${tenant}/storage/buckets`
-      ),
-      load<GitHubConnection>(`/tenants/${tenant}/github`),
-    ])
+  const [
+    { entry },
+    t,
+    certificates,
+    dismissed,
+    apps,
+    databases,
+    buckets,
+    github,
+    rollout,
+    managed,
+  ] = await Promise.all([
+    getTenant(tenant),
+    getT(),
+    load<CertificateInfo[]>(`/tenants/${tenant}/certificates`),
+    guideDismissed(tenant),
+    load<{ applications: Application[]; total: number }>(
+      `/tenants/${tenant}/applications`
+    ),
+    load<{ databases: HostedDatabase[]; total: number }>(
+      `/tenants/${tenant}/databases`
+    ),
+    load<{ buckets: StorageBucket[]; total: number }>(
+      `/tenants/${tenant}/storage/buckets`
+    ),
+    load<GitHubConnection>(`/tenants/${tenant}/github`),
+    load<Rollout>(`/tenants/${tenant}/rollout`),
+    load<ManagedRoute[]>(`/tenants/${tenant}/managed-routes`),
+  ])
   const base = `/t/${tenant}`
   // Rendered per request on the server, so the current time is the request time.
   // eslint-disable-next-line react-hooks/purity
@@ -106,7 +120,7 @@ export default async function Overview({
       href: `${base}/databases`,
     },
   ]
-  const showStart = !setup.dismissed && steps.some((s) => !s.done)
+  const showStart = !dismissed && steps.some((s) => !s.done)
 
   return (
     <>
@@ -151,18 +165,18 @@ export default async function Overview({
           <>
             <Panel
               title={t("overview.gateway")}
-              href={`${base}/routes`}
+              href={`${base}/firewall?tab=history`}
               chip={
-                setup.rollout.revision === null ? undefined : (
-                  <Badge variant="secondary">#{setup.rollout.revision}</Badge>
+                rollout.revision === null ? undefined : (
+                  <Badge variant="secondary">#{rollout.revision}</Badge>
                 )
               }
             >
               <SummaryRow label={t("overview.routes")}>
-                {setup.routes.length}
+                {managed.length}
               </SummaryRow>
-              <SummaryRow label={t("overview.pools")}>
-                {setup.pools.length}
+              <SummaryRow label={t("overview.readyTargets")}>
+                {managed.reduce((sum, r) => sum + r.targets, 0)}
               </SummaryRow>
               <SummaryRow label={t("overview.expiring")}>{expiring}</SummaryRow>
             </Panel>

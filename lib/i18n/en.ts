@@ -254,6 +254,7 @@ export const en = {
   "overview.gatewayHint":
     "Routes, pools and the active configuration of the API gateway.",
   "overview.routes": "Routes",
+  "overview.readyTargets": "Ready containers",
   "overview.pools": "Target pools",
   "overview.revision": "Deployed revision",
   "overview.notDeployed": "not deployed",
@@ -703,6 +704,7 @@ export const en = {
   "firewall.hint":
     "Custom rules run in order on every request of this tenant's routes. They go live on all gateways when saved.",
   "firewall.tabRules": "Rules",
+  "firewall.tabHistory": "History",
   "firewall.tabLists": "Lists",
   "firewall.newRule": "New rule",
   "firewall.newList": "New list",
