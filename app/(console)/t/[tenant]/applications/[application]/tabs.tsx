@@ -12,6 +12,7 @@ import Link from "next/link"
 
 import { DeploymentBadge } from "@/components/apps/deployment-status"
 import { ActionForm } from "@/components/page/action-form"
+import { Code } from "@/components/page/code"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { DangerZone } from "@/components/page/danger-zone"
@@ -557,9 +558,12 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
                       </span>
                     )}
                   </summary>
-                  <pre className="mx-4 mb-4 max-h-96 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs">
-                    {b.log || "–"}
-                  </pre>
+                  <Code
+                    value={b.log || "–"}
+                    size="sm"
+                    className="mx-4 mb-4 w-auto"
+                    contentClassName="max-h-96"
+                  />
                 </details>
               </li>
             ))}
@@ -611,16 +615,21 @@ export function LogsTab({ ctx }: { ctx: Context }) {
           <p className="text-sm text-destructive">{result.error}</p>
         )}
         {result && !result.error && (
-          <pre className="max-h-[32rem] overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs leading-relaxed">
-            {result.lines.length === 0
-              ? t("apps.noLogs")
-              : result.lines
-                  .map(
-                    (l) =>
-                      `${l.time.slice(0, 19).replace("T", " ")} #${l.replica}${l.stream === "stderr" ? " !" : "  "} ${l.text}`
-                  )
-                  .join("\n")}
-          </pre>
+          <Code
+            value={
+              result.lines.length === 0
+                ? t("apps.noLogs")
+                : result.lines
+                    .map(
+                      (l) =>
+                        `${l.time.slice(0, 19).replace("T", " ")} #${l.replica}${l.stream === "stderr" ? " !" : "  "} ${l.text}`
+                    )
+                    .join("\n")
+            }
+            size="sm"
+            copy={result.lines.length > 0}
+            contentClassName="max-h-[32rem]"
+          />
         )}
       </div>
     </SectionCard>
@@ -968,9 +977,12 @@ export function SettingsTab({ ctx }: { ctx: Context }) {
           title={t("apps.manifest")}
           description={t("apps.importHint")}
         >
-          <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs">
-            {app.manifest}
-          </pre>
+          <Code
+            value={app.manifest ?? ""}
+            language="yaml"
+            title="opngw.yaml"
+            lineNumbers
+          />
         </SectionCard>
       )}
       {ctx.writable && (

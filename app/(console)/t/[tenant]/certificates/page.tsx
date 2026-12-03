@@ -1,7 +1,8 @@
 import { BanIcon, FileBadgeIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
-import { CopyButton, CopyValue } from "@/components/page/copy-button"
+import { Code } from "@/components/page/code"
+import { CopyValue } from "@/components/page/copy-button"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable, SearchField } from "@/components/page/data-table"
 import { FilterMenu } from "@/components/page/filter-menu"
@@ -218,11 +219,14 @@ export default async function CertificatesPage({
             <SectionCard
               title={t("certs.root")}
               description={t("certs.rootHint")}
-              action={<CopyButton value={root.pem} label={t("common.copy")} />}
             >
-              <pre className="max-h-64 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs">
-                {root.pem}
-              </pre>
+              <Code
+                value={root.pem}
+                language="pem"
+                title="ca.pem"
+                size="sm"
+                contentClassName="max-h-64"
+              />
             </SectionCard>
           )}
         </>

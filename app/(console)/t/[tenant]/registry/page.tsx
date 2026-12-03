@@ -7,7 +7,7 @@ import {
 import Link from "next/link"
 
 import { ActionForm } from "@/components/page/action-form"
-import { CommandLine } from "@/components/page/command-line"
+import { Code } from "@/components/page/code"
 import { CopyButton } from "@/components/page/copy-button"
 import { DataTable, SearchField } from "@/components/page/data-table"
 import { DetailList } from "@/components/page/detail-list"
@@ -144,19 +144,26 @@ export default async function RegistryPage({
       <SectionCard title={t("registry.signIn")}>
         <div className="flex flex-col gap-3">
           <p className="text-muted-foreground">{t("registry.signInBrowser")}</p>
-          <CommandLine value={`opngw registry login ${loginTarget}`} />
+          <Code
+            size="sm"
+            language="bash"
+            value={`opngw registry login ${loginTarget}`}
+          />
           <p className="text-muted-foreground">{t("registry.signInToken")}</p>
-          <CommandLine
+          <Code
+            size="sm"
+            language="bash"
             value={`echo "$OPNGW_TOKEN" | docker login ${host} -u token --password-stdin`}
           />
         </div>
       </SectionCard>
       {list?.can_push && (
         <SectionCard title={t("registry.push")}>
-          <div className="flex flex-col gap-3">
-            <CommandLine value={`docker tag shop-api ${example}:1.0`} />
-            <CommandLine value={`docker push ${example}:1.0`} />
-          </div>
+          <Code
+            size="sm"
+            language="bash"
+            value={`docker tag shop-api ${example}:1.0\ndocker push ${example}:1.0`}
+          />
         </SectionCard>
       )}
     </>
