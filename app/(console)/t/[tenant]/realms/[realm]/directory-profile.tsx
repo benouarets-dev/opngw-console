@@ -1,9 +1,10 @@
-import { FingerprintIcon, PencilIcon, TagsIcon, Trash2Icon } from "lucide-react"
+import { FingerprintIcon, TagsIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { DataTable } from "@/components/page/data-table"
 import { SelectField, TextField } from "@/components/page/fields"
+import { RowActions } from "@/components/page/row-actions"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
@@ -31,42 +32,56 @@ export async function ProfileSchema({ tenant, realm }: Directory) {
   ])
   return (
     <DataTable
+      id="realm-attributes"
       columns={[
-        t("common.name"),
-        t("realms.attribute.key"),
-        t("realms.attribute.kind"),
-        "",
+        { id: "name", header: t("common.name"), sortable: true },
+        { id: "key", header: t("realms.attribute.key"), sortable: true },
+        { id: "kind", header: t("realms.attribute.kind") },
+        { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.attribute.empty")}
-      rows={fields.map((field) => [
-        field.label,
-        field.key,
-        t(`realms.attribute.${field.kind}`),
-        <div key="actions" className="flex justify-end gap-1">
-          <CreateDialog
-            icon={<PencilIcon />}
-            iconOnly
-            trigger={t("realms.client.edit")}
-            title={field.label}
-            action={saveProfileAttribute.bind(null, tenant, realm, field)}
-            submit={t("common.save")}
-          >
-            <TextField
-              name="label"
-              label={t("common.name")}
-              defaultValue={field.label}
-              maxLength={80}
-              required
+      rows={fields.map((field) => ({
+        id: field.key,
+        cells: {
+          name: field.label,
+          key: field.key,
+          kind: t(`realms.attribute.${field.kind}`),
+          actions: (
+            <RowActions
+              label={field.label}
+              actions={[
+                {
+                  kind: "form",
+                  label: t("realms.client.edit"),
+                  title: field.label,
+                  action: saveProfileAttribute.bind(null, tenant, realm, field),
+                  submit: t("common.save"),
+                  fields: (
+                    <TextField
+                      name="label"
+                      label={t("common.name")}
+                      defaultValue={field.label}
+                      maxLength={80}
+                      required
+                    />
+                  ),
+                },
+                {
+                  label: t("common.delete"),
+                  action: removeProfileAttribute.bind(
+                    null,
+                    tenant,
+                    realm,
+                    field.key
+                  ),
+                  confirm: t("realms.attribute.remove"),
+                  destructive: true,
+                },
+              ]}
             />
-          </CreateDialog>
-          <ActionForm
-            action={removeProfileAttribute.bind(null, tenant, realm, field.key)}
-            submit={t("common.delete")}
-            icon={<Trash2Icon />}
-            confirm={t("realms.attribute.remove")}
-          />
-        </div>,
-      ])}
+          ),
+        },
+      }))}
     />
   )
 }
@@ -78,20 +93,35 @@ export async function ExternalProviders({ tenant, realm }: Directory) {
   ])
   return (
     <DataTable
-      columns={[t("common.name"), t("realms.provider.issuer"), ""]}
+      id="realm-providers"
+      columns={[
+        { id: "name", header: t("common.name"), sortable: true },
+        { id: "issuer", header: t("realms.provider.issuer"), sortable: true },
+        { id: "actions", header: "", align: "right", className: "w-0" },
+      ]}
       empty={t("realms.provider.empty")}
-      rows={providers.map((provider) => [
-        provider.name,
-        provider.issuer,
-        <div key="action" className="flex justify-end">
-          <ActionForm
-            action={removeRealmProvider.bind(null, tenant, realm, provider.id)}
-            submit={t("common.delete")}
-            icon={<Trash2Icon />}
-            confirm={t("realms.provider.remove")}
-          />
-        </div>,
-      ])}
+      rows={providers.map((provider) => ({
+        id: provider.id,
+        cells: {
+          name: provider.name,
+          issuer: provider.issuer,
+          actions: (
+            <div className="flex justify-end">
+              <ActionForm
+                action={removeRealmProvider.bind(
+                  null,
+                  tenant,
+                  realm,
+                  provider.id
+                )}
+                submit={t("common.delete")}
+                icon={<Trash2Icon />}
+                confirm={t("realms.provider.remove")}
+              />
+            </div>
+          ),
+        },
+      }))}
     />
   )
 }

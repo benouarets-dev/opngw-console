@@ -1,14 +1,14 @@
-import { TagsIcon, Trash2Icon } from "lucide-react"
+import { Trash2Icon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CopyValue } from "@/components/page/copy-button"
-import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { CheckboxField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
+import { RowActions } from "@/components/page/row-actions"
 import { RoleFields } from "@/components/realms/realm-fields"
 import { SearchField } from "@/components/page/data-table"
 import { DangerZone } from "@/components/page/danger-zone"
@@ -107,68 +107,104 @@ export default async function OrganizationPage({
             value={query.q}
           />
         }
+        id="realm-org-members"
+        // The API has no sort: these headers sort only the loaded page in the browser.
         columns={[
-          t("common.name"),
-          t("common.email"),
-          t("realms.tab.roles"),
-          "",
+          { id: "name", header: t("common.name"), sortable: true },
+          { id: "email", header: t("common.email"), sortable: true },
+          { id: "roles", header: t("realms.tab.roles") },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("realms.org.noMembers")}
-        rows={list.members.map((m) => [
-          <span key="n" className="font-medium">
-            {m.display_name}
-          </span>,
-          m.email,
-          names(m.roles),
-          <div key="x" className="flex justify-end gap-1">
-            <CreateDialog
-              icon={<TagsIcon />}
-              iconOnly
-              trigger={t("realms.tab.roles")}
-              title={m.display_name}
-              action={setMember.bind(null, tenant, realm.id, id, m.user_id)}
-              submit={t("common.save")}
-            >
-              <RoleFields roles={roles} chosen={m.roles} id={m.user_id} />
-            </CreateDialog>
-            <ActionForm
-              action={removeMember.bind(null, tenant, realm.id, id, m.user_id)}
-              submit={t("realms.org.removeMember")}
-              confirm={t("realms.org.removeConfirm")}
-              icon={<Trash2Icon />}
-            />
-          </div>,
-        ])}
+        rows={list.members.map((m) => ({
+          id: m.user_id,
+          sortValues: { name: m.display_name },
+          cells: {
+            name: <span className="font-medium">{m.display_name}</span>,
+            email: m.email,
+            roles: names(m.roles),
+            actions: (
+              <RowActions
+                label={m.display_name}
+                actions={[
+                  {
+                    kind: "form",
+                    label: t("realms.tab.roles"),
+                    title: m.display_name,
+                    action: setMember.bind(
+                      null,
+                      tenant,
+                      realm.id,
+                      id,
+                      m.user_id
+                    ),
+                    submit: t("common.save"),
+                    fields: (
+                      <RoleFields
+                        roles={roles}
+                        chosen={m.roles}
+                        id={m.user_id}
+                      />
+                    ),
+                  },
+                  {
+                    label: t("realms.org.removeMember"),
+                    action: removeMember.bind(
+                      null,
+                      tenant,
+                      realm.id,
+                      id,
+                      m.user_id
+                    ),
+                    confirm: t("realms.org.removeConfirm"),
+                    destructive: true,
+                  },
+                ]}
+              />
+            ),
+          },
+        }))}
       />
       <Pager page={page} total={list.total} params={{ q: query.q }} />
       <SectionCard title={t("realms.tab.invitations")} flush>
         <DataTable
           bare
+          id="realm-org-invitations"
           columns={[
-            t("common.email"),
-            t("realms.tab.roles"),
-            t("realms.inviteExpires"),
-            "",
+            { id: "email", header: t("common.email"), sortable: true },
+            { id: "roles", header: t("realms.tab.roles") },
+            {
+              id: "expires",
+              header: t("realms.inviteExpires"),
+              sortable: true,
+            },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("realms.inviteEmpty")}
-          rows={invitations.map((i) => [
-            i.email,
-            names(i.roles),
-            date.format(new Date(i.expires_at)),
-            <div key="x" className="flex justify-end">
-              <ActionForm
-                action={withdrawInvitation.bind(
-                  null,
-                  tenant,
-                  realm.id,
-                  i.email,
-                  id
-                )}
-                submit={t("realms.inviteWithdraw")}
-                icon={<Trash2Icon />}
-              />
-            </div>,
-          ])}
+          rows={invitations.map((i) => ({
+            id: i.email,
+            sortValues: { expires: i.expires_at },
+            cells: {
+              email: i.email,
+              roles: names(i.roles),
+              expires: date.format(new Date(i.expires_at)),
+              actions: (
+                <div className="flex justify-end">
+                  <ActionForm
+                    action={withdrawInvitation.bind(
+                      null,
+                      tenant,
+                      realm.id,
+                      i.email,
+                      id
+                    )}
+                    submit={t("realms.inviteWithdraw")}
+                    icon={<Trash2Icon />}
+                  />
+                </div>
+              ),
+            },
+          }))}
         />
       </SectionCard>
       <ActionForm

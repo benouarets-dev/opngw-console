@@ -258,33 +258,52 @@ export default async function DatabasesPage({
     return (
       <DataTable
         toolbar={toolbar}
+        id="databases"
         columns={[
-          t("common.name"),
-          "ID",
-          { label: t("databases.maxSize"), align: "right" },
-          t("databases.created"),
-          { label: "", align: "right", className: "w-0" },
+          {
+            id: "name",
+            header: t("common.name"),
+            sortHref: url({ sort: undefined }),
+            sorted: sort === "name" ? "asc" : undefined,
+          },
+          { id: "id", header: "ID" },
+          {
+            id: "size",
+            header: t("databases.maxSize"),
+            align: "right",
+            sortHref: url({ sort: "size" }),
+            sorted: sort === "size" ? "desc" : undefined,
+          },
+          {
+            id: "created",
+            header: t("databases.created"),
+            sortHref: url({ sort: "newest" }),
+            sorted: sort === "newest" ? "desc" : undefined,
+          },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("databases.empty")}
         emptyIcon={DatabaseIcon}
         rows={list.databases.map((d) => ({
-          key: d.id,
-          cells: [
-            <Link
-              key="n"
-              href={`${base}/${d.id}`}
-              className="font-medium underline-offset-4 hover:underline"
-            >
-              {d.name}
-            </Link>,
-            <code key="i" className="font-mono text-xs text-muted-foreground">
-              {d.id}
-            </code>,
-            `${size.format(d.max_bytes / 1024 / 1024)} MiB`,
-            date.format(new Date(d.created_at)),
-            writable ? (
+          id: d.id,
+          cells: {
+            name: (
+              <Link
+                href={`${base}/${d.id}`}
+                className="font-medium underline-offset-4 hover:underline"
+              >
+                {d.name}
+              </Link>
+            ),
+            id: (
+              <code className="font-mono text-xs text-muted-foreground">
+                {d.id}
+              </code>
+            ),
+            size: `${size.format(d.max_bytes / 1024 / 1024)} MiB`,
+            created: date.format(new Date(d.created_at)),
+            actions: writable ? (
               <ActionForm
-                key="x"
                 action={deleteDatabase.bind(null, tenant, d.id)}
                 submit={t("databases.delete")}
                 confirm={t("databases.deleteConfirm")}
@@ -292,7 +311,7 @@ export default async function DatabasesPage({
                 variant="destructive"
               />
             ) : null,
-          ],
+          },
         }))}
         footer={<Pager page={page} total={list.total} params={pagerParams} />}
       />
@@ -358,27 +377,39 @@ export default async function DatabasesPage({
     return (
       <DataTable
         toolbar={toolbar}
+        id="postgres"
         columns={[
-          t("common.name"),
-          t("databases.usedBy"),
-          t("databases.version"),
-          t("databases.status"),
-          t("databases.latestBackup"),
+          {
+            id: "name",
+            header: t("common.name"),
+            sortHref: url({ sort: undefined }),
+            sorted: sort === "name" ? "asc" : undefined,
+          },
+          { id: "usedBy", header: t("databases.usedBy") },
+          {
+            id: "version",
+            header: t("databases.version"),
+            sortHref: url({ sort: "version" }),
+            sorted: sort === "version" ? "desc" : undefined,
+          },
+          { id: "status", header: t("databases.status") },
+          { id: "backup", header: t("databases.latestBackup") },
         ]}
         empty={t("databases.emptyPostgres")}
         emptyIcon={DatabaseIcon}
         rows={list.instances.map((p) => ({
-          key: p.id,
-          cells: [
-            <Link
-              key="n"
-              href={`${base}/postgres/${encodeURIComponent(p.id)}`}
-              className="font-medium underline-offset-4 hover:underline"
-            >
-              {p.resource}
-            </Link>,
-            p.application ? (
-              <span key="a" className="flex flex-col">
+          id: p.id,
+          cells: {
+            name: (
+              <Link
+                href={`${base}/postgres/${encodeURIComponent(p.id)}`}
+                className="font-medium underline-offset-4 hover:underline"
+              >
+                {p.resource}
+              </Link>
+            ),
+            usedBy: p.application ? (
+              <span className="flex flex-col">
                 <Link
                   href={`/t/${tenant}/applications/${p.application.id}`}
                   className="underline-offset-4 hover:underline"
@@ -390,26 +421,27 @@ export default async function DatabasesPage({
                 </span>
               </span>
             ) : (
-              <span key="a" className="text-muted-foreground">
+              <span className="text-muted-foreground">
                 {t("databases.standalone")}
               </span>
             ),
-            p.version,
-            <InstanceStatus
-              key="s"
-              instance={p}
-              labels={{
-                notDeployed: t("databases.notDeployed"),
-                running: t("databases.running"),
-                unknown: t("databases.unknown"),
-              }}
-            />,
-            p.backups.latest_base_backup_at ? (
+            version: p.version,
+            status: (
+              <InstanceStatus
+                instance={p}
+                labels={{
+                  notDeployed: t("databases.notDeployed"),
+                  running: t("databases.running"),
+                  unknown: t("databases.unknown"),
+                }}
+              />
+            ),
+            backup: p.backups.latest_base_backup_at ? (
               time.format(new Date(p.backups.latest_base_backup_at))
             ) : (
               <span className="text-muted-foreground">–</span>
             ),
-          ],
+          },
         }))}
         footer={<Pager page={page} total={list.total} params={pagerParams} />}
       />

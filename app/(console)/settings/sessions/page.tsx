@@ -49,36 +49,46 @@ export default async function SessionSettings() {
         flush
       >
         <DataTable
+          id="sessions"
           bare
           columns={[
-            t("sessions.started"),
-            t("sessions.lastSeen"),
-            t("sessions.expires"),
-            t("sessions.kind"),
-            "",
+            { id: "started", header: t("sessions.started"), sortable: true },
+            { id: "lastSeen", header: t("sessions.lastSeen"), sortable: true },
+            { id: "expires", header: t("sessions.expires"), sortable: true },
+            { id: "kind", header: t("sessions.kind") },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty="–"
-          rows={sessions.map((s) => [
-            dateTime.format(new Date(s.created_at)),
-            dateTime.format(new Date(s.last_seen_at)),
-            dateTime.format(new Date(s.expires_at)),
-            <span key="k" className="flex items-center gap-2">
-              {s.persistent
-                ? t("sessions.persistent")
-                : t("sessions.temporary")}
-              {s.current && (
-                <Badge variant="secondary">{t("sessions.current")}</Badge>
-              )}
-            </span>,
-            s.current ? null : (
-              <ActionForm
-                key="r"
-                action={revokeSession.bind(null, s.id)}
-                submit={t("sessions.revoke")}
-                icon={<BanIcon />}
-              />
-            ),
-          ])}
+          rows={sessions.map((s) => ({
+            id: s.id,
+            sortValues: {
+              started: s.created_at,
+              lastSeen: s.last_seen_at,
+              expires: s.expires_at,
+            },
+            cells: {
+              started: dateTime.format(new Date(s.created_at)),
+              lastSeen: dateTime.format(new Date(s.last_seen_at)),
+              expires: dateTime.format(new Date(s.expires_at)),
+              kind: (
+                <span className="flex items-center gap-2">
+                  {s.persistent
+                    ? t("sessions.persistent")
+                    : t("sessions.temporary")}
+                  {s.current && (
+                    <Badge variant="secondary">{t("sessions.current")}</Badge>
+                  )}
+                </span>
+              ),
+              actions: s.current ? null : (
+                <ActionForm
+                  action={revokeSession.bind(null, s.id)}
+                  submit={t("sessions.revoke")}
+                  icon={<BanIcon />}
+                />
+              ),
+            },
+          }))}
         />
       </SectionCard>
       {apps.length > 0 && (
@@ -89,27 +99,42 @@ export default async function SessionSettings() {
           flush
         >
           <DataTable
+            id="app-logins"
             bare
             columns={[
-              t("sessions.device"),
-              t("sessions.lastSeen"),
-              t("sessions.expires"),
-              t("sessions.notifications"),
-              "",
+              { id: "device", header: t("sessions.device"), sortable: true },
+              {
+                id: "lastSeen",
+                header: t("sessions.lastSeen"),
+                sortable: true,
+              },
+              { id: "expires", header: t("sessions.expires"), sortable: true },
+              { id: "push", header: t("sessions.notifications") },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty="–"
-            rows={apps.map((a) => [
-              a.label,
-              dateTime.format(new Date(a.last_used_at ?? a.created_at)),
-              dateTime.format(new Date(a.expires_at)),
-              a.push ? "✓" : "–",
-              <ActionForm
-                key="r"
-                action={revokeAppLogin.bind(null, a.id)}
-                submit={t("sessions.revoke")}
-                icon={<BanIcon />}
-              />,
-            ])}
+            rows={apps.map((a) => ({
+              id: a.id,
+              sortValues: {
+                lastSeen: a.last_used_at ?? a.created_at,
+                expires: a.expires_at,
+              },
+              cells: {
+                device: a.label,
+                lastSeen: dateTime.format(
+                  new Date(a.last_used_at ?? a.created_at)
+                ),
+                expires: dateTime.format(new Date(a.expires_at)),
+                push: a.push ? "✓" : "–",
+                actions: (
+                  <ActionForm
+                    action={revokeAppLogin.bind(null, a.id)}
+                    submit={t("sessions.revoke")}
+                    icon={<BanIcon />}
+                  />
+                ),
+              },
+            }))}
           />
         </SectionCard>
       )}

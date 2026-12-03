@@ -354,84 +354,105 @@ export default async function PostgresPage({
         <SectionCard title={t("postgres.jobs")} flush>
           <DataTable
             bare
+            id="postgres-jobs"
+            // The API has no sort: these headers sort only the loaded page in the browser.
             columns={[
-              t("postgres.job"),
-              t("databases.status"),
-              t("postgres.file"),
-              t("postgres.requested"),
-              { label: "", align: "right", className: "w-0" },
+              { id: "job", header: t("postgres.job"), sortable: true },
+              { id: "status", header: t("databases.status"), sortable: true },
+              { id: "file", header: t("postgres.file") },
+              {
+                id: "requested",
+                header: t("postgres.requested"),
+                sortable: true,
+              },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("postgres.noJobs")}
             rows={jobs.jobs.map((job) => ({
-              key: job.id,
-              cells: [
-                <span key="k" className="font-medium">
-                  {job.kind === "export"
-                    ? t("postgres.kindExport")
-                    : t("postgres.kindImport")}
-                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                    {job.format === "sql" ? "SQL" : "custom"}
+              id: job.id,
+              sortValues: {
+                job: job.kind,
+                status: job.status,
+                requested: job.created_at,
+              },
+              cells: {
+                job: (
+                  <span className="font-medium">
+                    {job.kind === "export"
+                      ? t("postgres.kindExport")
+                      : t("postgres.kindImport")}
+                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                      {job.format === "sql" ? "SQL" : "custom"}
+                    </span>
                   </span>
-                </span>,
-                <span key="s" className="flex flex-col items-start gap-1">
-                  <StatusBadge
-                    tone={TONE[job.status]}
-                    pulse={job.status === "pending" || job.status === "running"}
-                  >
-                    {t(`postgres.status.${job.status}`)}
-                  </StatusBadge>
-                  {job.message && (
-                    <span
-                      className={
-                        job.status === "failed"
-                          ? "text-xs whitespace-normal text-destructive"
-                          : "text-xs whitespace-normal text-muted-foreground"
+                ),
+                status: (
+                  <span className="flex flex-col items-start gap-1">
+                    <StatusBadge
+                      tone={TONE[job.status]}
+                      pulse={
+                        job.status === "pending" || job.status === "running"
                       }
                     >
-                      {job.message}
-                    </span>
-                  )}
-                </span>,
-                <span key="f" className="flex flex-col">
-                  <span className="truncate">{job.file_name ?? "–"}</span>
-                  {job.bytes !== null && (
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {size.format(job.bytes / 1024 / 1024)} MiB
-                    </span>
-                  )}
-                </span>,
-                <span key="r" className="flex flex-col">
-                  <span>{date.format(new Date(job.created_at))}</span>
-                  {job.requested_by && (
-                    <span className="text-xs text-muted-foreground">
-                      {job.requested_by}
-                    </span>
-                  )}
-                </span>,
-                deploy && job.downloadable ? (
-                  <Button
-                    key="x"
-                    size="sm"
-                    variant="outline"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={`${base}/download/${job.id}`}
-                        title={
-                          job.expires_at
-                            ? t("postgres.expires", {
-                                date: date.format(new Date(job.expires_at)),
-                              })
-                            : undefined
+                      {t(`postgres.status.${job.status}`)}
+                    </StatusBadge>
+                    {job.message && (
+                      <span
+                        className={
+                          job.status === "failed"
+                            ? "text-xs whitespace-normal text-destructive"
+                            : "text-xs whitespace-normal text-muted-foreground"
                         }
-                      />
-                    }
-                  >
-                    <DownloadIcon data-icon="inline-start" />
-                    {t("postgres.download")}
-                  </Button>
-                ) : null,
-              ],
+                      >
+                        {job.message}
+                      </span>
+                    )}
+                  </span>
+                ),
+                file: (
+                  <span className="flex flex-col">
+                    <span className="truncate">{job.file_name ?? "–"}</span>
+                    {job.bytes !== null && (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {size.format(job.bytes / 1024 / 1024)} MiB
+                      </span>
+                    )}
+                  </span>
+                ),
+                requested: (
+                  <span className="flex flex-col">
+                    <span>{date.format(new Date(job.created_at))}</span>
+                    {job.requested_by && (
+                      <span className="text-xs text-muted-foreground">
+                        {job.requested_by}
+                      </span>
+                    )}
+                  </span>
+                ),
+                actions:
+                  deploy && job.downloadable ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      nativeButton={false}
+                      render={
+                        <a
+                          href={`${base}/download/${job.id}`}
+                          title={
+                            job.expires_at
+                              ? t("postgres.expires", {
+                                  date: date.format(new Date(job.expires_at)),
+                                })
+                              : undefined
+                          }
+                        />
+                      }
+                    >
+                      <DownloadIcon data-icon="inline-start" />
+                      {t("postgres.download")}
+                    </Button>
+                  ) : null,
+              },
             }))}
           />
         </SectionCard>

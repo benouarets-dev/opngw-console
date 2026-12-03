@@ -1,7 +1,5 @@
-import { ArrowUpIcon, Trash2Icon } from "lucide-react"
-
-import { ActionForm } from "@/components/page/action-form"
 import { DataTable } from "@/components/page/data-table"
+import { RowActions } from "@/components/page/row-actions"
 import { SectionCard } from "@/components/page/section-card"
 import { getT } from "@/lib/i18n/server"
 import { moveGroupRoleUp, removeGroupRole } from "@/lib/sso-actions"
@@ -20,29 +18,42 @@ export async function GroupRoles({
     <SectionCard title={t("groups.title")} description={t("groups.hint")} flush>
       <DataTable
         bare
-        columns={[t("groups.group"), t("settings.tenantRole"), ""]}
+        id="sso-group-roles"
+        // The order decides (first match), so the headers do not sort.
+        columns={[
+          { id: "group", header: t("groups.group") },
+          { id: "role", header: t("settings.tenantRole") },
+          { id: "actions", header: "", align: "right", className: "w-0" },
+        ]}
         empty={t("groups.empty")}
-        rows={roles.map(({ group, role }, i) => [
-          <code key="g" className="break-all">
-            {group}
-          </code>,
-          t(`roles.tenant.${role}`),
-          <div key="x" className="flex justify-end gap-1">
-            {i > 0 && (
-              <ActionForm
-                action={moveGroupRoleUp.bind(null, base, group)}
-                submit={t("groups.up")}
-                icon={<ArrowUpIcon />}
+        rows={roles.map(({ group, role }, i) => ({
+          id: group,
+          cells: {
+            group: <code className="break-all">{group}</code>,
+            role: t(`roles.tenant.${role}`),
+            actions: (
+              <RowActions
+                label={group}
+                actions={[
+                  ...(i > 0
+                    ? [
+                        {
+                          label: t("groups.up"),
+                          action: moveGroupRoleUp.bind(null, base, group),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: t("common.delete"),
+                    action: removeGroupRole.bind(null, base, group),
+                    confirm: t("groups.removeConfirm"),
+                    destructive: true,
+                  },
+                ]}
               />
-            )}
-            <ActionForm
-              action={removeGroupRole.bind(null, base, group)}
-              submit={t("common.delete")}
-              confirm={t("groups.removeConfirm")}
-              icon={<Trash2Icon />}
-            />
-          </div>,
-        ])}
+            ),
+          },
+        }))}
       />
     </SectionCard>
   )

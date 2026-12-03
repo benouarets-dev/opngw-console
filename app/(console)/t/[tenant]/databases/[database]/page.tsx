@@ -109,29 +109,28 @@ export default async function DatabasePage({
         <SectionCard title={t("databases.tokens")} flush>
           <DataTable
             bare
+            id="database-tokens"
             columns={[
-              t("common.name"),
-              t("databases.created"),
-              { label: "", align: "right", className: "w-0" },
+              { id: "name", header: t("common.name"), sortable: true },
+              { id: "created", header: t("databases.created"), sortable: true },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("databases.noTokens")}
             rows={tokens.map((token) => ({
-              key: token.id,
-              cells: [
-                <span key="n" className="font-medium">
-                  {token.name}
-                </span>,
-                date.format(new Date(token.created_at)),
-                writable ? (
+              id: token.id,
+              sortValues: { name: token.name, created: token.created_at },
+              cells: {
+                name: <span className="font-medium">{token.name}</span>,
+                created: date.format(new Date(token.created_at)),
+                actions: writable ? (
                   <ActionForm
-                    key="x"
                     action={deleteToken.bind(null, tenant, id, token.id)}
                     submit={t("databases.revokeToken")}
                     confirm={t("databases.revokeConfirm")}
                     icon={<BanIcon />}
                   />
                 ) : null,
-              ],
+              },
             }))}
           />
         </SectionCard>

@@ -46,41 +46,60 @@ export async function ScimProvisioning({
           .replace("{groups}", String(scim.groups.length))}
       </p>
       <DataTable
+        id="scim-tokens"
         columns={[
-          t("scim.token"),
-          t("tokens.expires"),
-          t("tokens.lastUsed"),
-          "",
+          { id: "name", header: t("scim.token"), sortable: true },
+          { id: "expires", header: t("tokens.expires"), sortable: true },
+          { id: "lastUsed", header: t("tokens.lastUsed"), sortable: true },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("scim.empty")}
-        rows={scim.tokens.map((token) => [
-          token.name,
-          new Date(token.expires_at) < new Date() ? (
-            <Badge key="e" variant="destructive">
-              {t("tokens.expired")}
-            </Badge>
-          ) : (
-            date.format(new Date(token.expires_at))
-          ),
-          token.last_used_at ? time.format(new Date(token.last_used_at)) : "–",
-          <div key="x" className="flex justify-end">
-            <ActionForm
-              action={revokeScimToken.bind(null, base, token.id)}
-              submit={t("scim.revoke")}
-              confirm={t("scim.revokeConfirm")}
-              icon={<BanIcon />}
-            />
-          </div>,
-        ])}
+        rows={scim.tokens.map((token) => ({
+          id: token.id,
+          sortValues: {
+            expires: token.expires_at,
+            lastUsed: token.last_used_at,
+          },
+          cells: {
+            name: token.name,
+            expires:
+              new Date(token.expires_at) < new Date() ? (
+                <Badge variant="destructive">{t("tokens.expired")}</Badge>
+              ) : (
+                date.format(new Date(token.expires_at))
+              ),
+            lastUsed: token.last_used_at
+              ? time.format(new Date(token.last_used_at))
+              : "–",
+            actions: (
+              <div className="flex justify-end">
+                <ActionForm
+                  action={revokeScimToken.bind(null, base, token.id)}
+                  submit={t("scim.revoke")}
+                  confirm={t("scim.revokeConfirm")}
+                  icon={<BanIcon />}
+                />
+              </div>
+            ),
+          },
+        }))}
       />
       {scim.groups.length > 0 && (
         <div className="mt-4">
           <PagedTable
             page={page}
             name="groups"
-            columns={[t("scim.group"), t("scim.members")]}
+            id="scim-groups"
+            columns={[
+              { id: "name", header: t("scim.group"), sortable: true },
+              { id: "members", header: t("scim.members"), sortable: true },
+            ]}
             empty="–"
-            rows={scim.groups.map((g) => [g.name, String(g.members)])}
+            rows={scim.groups.map((g) => ({
+              id: g.name,
+              sortValues: { name: g.name, members: g.members },
+              cells: { name: g.name, members: String(g.members) },
+            }))}
           />
         </div>
       )}

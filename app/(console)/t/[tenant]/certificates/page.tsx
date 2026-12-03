@@ -53,6 +53,8 @@ export default async function CertificatesPage({
     public?: string
     q?: string
     status?: string
+    sort?: string
+    publicSort?: string
   }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
@@ -122,6 +124,8 @@ export default async function CertificatesPage({
           <PagedTable
             page={page}
             params={{ tab: "internal", q, status }}
+            id="certificates"
+            sort={{ value: query.sort }}
             toolbar={
               <>
                 <SearchField
@@ -156,11 +160,15 @@ export default async function CertificatesPage({
               </>
             }
             columns={[
-              t("certs.commonName"),
-              t("certs.names"),
-              t("certs.profile"),
-              t("certs.expires"),
-              { label: "", align: "right", className: "w-0" },
+              {
+                id: "commonName",
+                header: t("certs.commonName"),
+                sortable: true,
+              },
+              { id: "names", header: t("certs.names") },
+              { id: "profile", header: t("certs.profile"), sortable: true },
+              { id: "expires", header: t("certs.expires"), sortable: true },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("certs.empty")}
             emptyIcon={FileBadgeIcon}
@@ -180,38 +188,47 @@ export default async function CertificatesPage({
               .map((c) => {
                 const expires = new Date(c.not_after).getTime()
                 return {
-                  key: c.serial,
-                  cells: [
-                    <span key="n" className="font-medium">
-                      {c.common_name}
-                    </span>,
-                    <code key="s" className="font-mono text-xs">
-                      {c.names.join(" ") || "–"}
-                    </code>,
-                    c.profile,
-                    <span key="e" className="flex items-center gap-2">
-                      {date.format(expires)}
-                      {c.revoked_at ? (
-                        <StatusBadge tone="danger">
-                          {t("certs.revoked")}
-                        </StatusBadge>
-                      ) : (
-                        expires - now < SOON_MS && (
-                          <StatusBadge tone="warning">
-                            {t("certs.expiringSoon")}
+                  id: c.serial,
+                  sortValues: { commonName: c.common_name, expires },
+                  cells: {
+                    commonName: (
+                      <span className="font-medium">{c.common_name}</span>
+                    ),
+                    names: (
+                      <code className="font-mono text-xs">
+                        {c.names.join(" ") || "–"}
+                      </code>
+                    ),
+                    profile: c.profile,
+                    expires: (
+                      <span className="flex items-center gap-2">
+                        {date.format(expires)}
+                        {c.revoked_at ? (
+                          <StatusBadge tone="danger">
+                            {t("certs.revoked")}
                           </StatusBadge>
-                        )
-                      )}
-                    </span>,
-                    writable && !c.revoked_at ? (
-                      <ActionForm
-                        key="r"
-                        action={revokeCertificate.bind(null, tenant, c.serial)}
-                        submit={t("certs.revoke")}
-                        icon={<BanIcon />}
-                      />
-                    ) : null,
-                  ],
+                        ) : (
+                          expires - now < SOON_MS && (
+                            <StatusBadge tone="warning">
+                              {t("certs.expiringSoon")}
+                            </StatusBadge>
+                          )
+                        )}
+                      </span>
+                    ),
+                    actions:
+                      writable && !c.revoked_at ? (
+                        <ActionForm
+                          action={revokeCertificate.bind(
+                            null,
+                            tenant,
+                            c.serial
+                          )}
+                          submit={t("certs.revoke")}
+                          icon={<BanIcon />}
+                        />
+                      ) : null,
+                  },
                 }
               })}
           />
@@ -240,53 +257,61 @@ export default async function CertificatesPage({
             page={publicPage}
             name="public"
             params={{ tab: "public" }}
+            id="public-certificates"
+            sort={{ value: query.publicSort, name: "publicSort" }}
             columns={[
-              t("public.hosts"),
-              t("public.challenge"),
-              t("databases.status"),
-              t("certs.expires"),
-              { label: "", align: "right", className: "w-0" },
+              { id: "hosts", header: t("public.hosts"), sortable: true },
+              { id: "challenge", header: t("public.challenge") },
+              { id: "status", header: t("databases.status"), sortable: true },
+              { id: "expires", header: t("certs.expires"), sortable: true },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("public.empty")}
             emptyIcon={FileBadgeIcon}
             rows={publicCerts.map((c) => ({
-              key: c.id,
-              cells: [
-                <code key="h" className="font-mono text-xs">
-                  {c.hosts.join(" ")}
-                </code>,
-                c.dns_provider_id
+              id: c.id,
+              sortValues: {
+                hosts: c.hosts.join(" "),
+                status: c.status,
+                expires: c.not_after,
+              },
+              cells: {
+                hosts: (
+                  <code className="font-mono text-xs">{c.hosts.join(" ")}</code>
+                ),
+                challenge: c.dns_provider_id
                   ? `${CHALLENGE[c.challenge]} · ${providerName.get(c.dns_provider_id) ?? "?"}`
                   : CHALLENGE[c.challenge],
-                <span key="s" className="flex flex-col items-start gap-1">
-                  <StatusBadge
-                    tone={
-                      c.status === "failed"
-                        ? "danger"
-                        : c.status === "valid"
-                          ? "success"
-                          : "warning"
-                    }
-                    pulse={c.status !== "failed" && c.status !== "valid"}
-                  >
-                    {t(`public.${c.status}`)}
-                  </StatusBadge>
-                  {c.last_error && (
-                    <span className="text-xs whitespace-normal text-muted-foreground">
-                      {c.last_error}
-                    </span>
-                  )}
-                </span>,
-                c.not_after ? date.format(new Date(c.not_after)) : "–",
-                writable ? (
+                status: (
+                  <span className="flex flex-col items-start gap-1">
+                    <StatusBadge
+                      tone={
+                        c.status === "failed"
+                          ? "danger"
+                          : c.status === "valid"
+                            ? "success"
+                            : "warning"
+                      }
+                      pulse={c.status !== "failed" && c.status !== "valid"}
+                    >
+                      {t(`public.${c.status}`)}
+                    </StatusBadge>
+                    {c.last_error && (
+                      <span className="text-xs whitespace-normal text-muted-foreground">
+                        {c.last_error}
+                      </span>
+                    )}
+                  </span>
+                ),
+                expires: c.not_after ? date.format(new Date(c.not_after)) : "–",
+                actions: writable ? (
                   <ActionForm
-                    key="d"
                     action={deletePublicCertificate.bind(null, tenant, c.id)}
                     submit={t("common.delete")}
                     icon={<Trash2Icon />}
                   />
                 ) : null,
-              ],
+              },
             }))}
           />
           <SectionCard
@@ -308,38 +333,39 @@ export default async function CertificatesPage({
           >
             <DataTable
               bare
+              id="dns-providers"
               columns={[
-                t("common.name"),
-                t("dns.kind"),
-                t("dns.url"),
-                { label: t("dns.propagation"), align: "right" },
-                { label: "", align: "right", className: "w-0" },
+                { id: "name", header: t("common.name"), sortable: true },
+                { id: "kind", header: t("dns.kind") },
+                { id: "url", header: t("dns.url") },
+                {
+                  id: "propagation",
+                  header: t("dns.propagation"),
+                  align: "right",
+                },
+                { id: "actions", header: "", align: "right", className: "w-0" },
               ]}
               empty={t("dns.empty")}
               rows={dnsProviders.map((p) => ({
-                key: p.id,
-                cells: [
-                  <span key="n" className="font-medium">
-                    {p.name}
-                  </span>,
-                  p.kind === "cloudflare" ? "Cloudflare" : "Webhook",
-                  p.url ? (
-                    <code key="u" className="font-mono text-xs">
-                      {p.url}
-                    </code>
+                id: p.id,
+                sortValues: { name: p.name },
+                cells: {
+                  name: <span className="font-medium">{p.name}</span>,
+                  kind: p.kind === "cloudflare" ? "Cloudflare" : "Webhook",
+                  url: p.url ? (
+                    <code className="font-mono text-xs">{p.url}</code>
                   ) : (
                     "–"
                   ),
-                  `${p.propagation_seconds} s`,
-                  writable ? (
+                  propagation: `${p.propagation_seconds} s`,
+                  actions: writable ? (
                     <ActionForm
-                      key="d"
                       action={deleteDnsProvider.bind(null, tenant, p.id)}
                       submit={t("common.delete")}
                       icon={<Trash2Icon />}
                     />
                   ) : null,
-                ],
+                },
               }))}
             />
           </SectionCard>
@@ -367,30 +393,27 @@ export default async function CertificatesPage({
           </div>
           <DataTable
             bare
+            id="eab-keys"
             columns={[
-              t("common.name"),
-              t("acmeServer.keyId"),
-              { label: "", align: "right", className: "w-0" },
+              { id: "name", header: t("common.name"), sortable: true },
+              { id: "keyId", header: t("acmeServer.keyId") },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("acmeServer.empty")}
             rows={acmeServer.eab_keys.map((k) => ({
-              key: k.id,
-              cells: [
-                <span key="n" className="font-medium">
-                  {k.name}
-                </span>,
-                <code key="i" className="font-mono text-xs">
-                  {k.id}
-                </code>,
-                writable ? (
+              id: k.id,
+              sortValues: { name: k.name },
+              cells: {
+                name: <span className="font-medium">{k.name}</span>,
+                keyId: <code className="font-mono text-xs">{k.id}</code>,
+                actions: writable ? (
                   <ActionForm
-                    key="d"
                     action={deleteEabKey.bind(null, tenant, k.id)}
                     submit={t("common.delete")}
                     icon={<Trash2Icon />}
                   />
                 ) : null,
-              ],
+              },
             }))}
           />
         </SectionCard>

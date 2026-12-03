@@ -55,43 +55,41 @@ export default async function StorageKeysPage({
         toolbar={
           <SearchField placeholder={t("search.table")} value={query.q} />
         }
+        id="storage-keys"
+        // The API has no sort: these headers sort only the loaded page in the browser.
         columns={[
-          t("common.name"),
-          t("storage.accessKeyId"),
-          t("storage.buckets"),
-          t("storage.access"),
-          t("storage.created"),
-          { label: "", align: "right", className: "w-0" },
+          { id: "name", header: t("common.name"), sortable: true },
+          { id: "accessKeyId", header: t("storage.accessKeyId") },
+          { id: "buckets", header: t("storage.buckets") },
+          { id: "access", header: t("storage.access") },
+          { id: "created", header: t("storage.created"), sortable: true },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("storage.emptyKeys")}
         emptyIcon={KeyRoundIcon}
         rows={list.keys.map((k) => ({
-          key: k.id,
-          cells: [
-            <span key="n" className="font-medium">
-              {k.name}
-            </span>,
-            <code key="i" className="font-mono text-xs">
-              {k.id}
-            </code>,
-            k.all_buckets ? (
+          id: k.id,
+          sortValues: { name: k.name, created: k.created_at },
+          cells: {
+            name: <span className="font-medium">{k.name}</span>,
+            accessKeyId: <code className="font-mono text-xs">{k.id}</code>,
+            buckets: k.all_buckets ? (
               t("storage.allBuckets")
             ) : k.buckets.length ? (
-              <code key="b" className="font-mono text-xs">
-                {k.buckets.join(", ")}
-              </code>
+              <code className="font-mono text-xs">{k.buckets.join(", ")}</code>
             ) : (
               <span className="text-muted-foreground">
                 {t("storage.noBuckets")}
               </span>
             ),
-            <StatusBadge key="a" tone={k.write ? "warning" : "neutral"}>
-              {k.write ? t("storage.readWrite") : t("storage.readOnly")}
-            </StatusBadge>,
-            date.format(new Date(k.created_at)),
-            writable ? (
+            access: (
+              <StatusBadge tone={k.write ? "warning" : "neutral"}>
+                {k.write ? t("storage.readWrite") : t("storage.readOnly")}
+              </StatusBadge>
+            ),
+            created: date.format(new Date(k.created_at)),
+            actions: writable ? (
               <ActionForm
-                key="x"
                 action={deleteKey.bind(null, tenant, k.id)}
                 submit={t("storage.deleteKey")}
                 confirm={t("storage.deleteKeyConfirm")}
@@ -99,7 +97,7 @@ export default async function StorageKeysPage({
                 variant="destructive"
               />
             ) : null,
-          ],
+          },
         }))}
         footer={
           <Pager page={page} total={list.total} params={{ q: query.q }} />

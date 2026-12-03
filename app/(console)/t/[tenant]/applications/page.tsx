@@ -217,12 +217,23 @@ export default async function ApplicationsPage({
         )
       ) : view === "list" ? (
         <DataTable
+          id="applications"
           columns={[
-            t("common.name"),
-            t("apps.state"),
-            t("apps.domains"),
-            t("apps.components"),
-            t("apps.lastDeployment"),
+            {
+              id: "name",
+              header: t("common.name"),
+              sortHref: url({ sort: undefined }),
+              sorted: sort === "name" ? "asc" : undefined,
+            },
+            { id: "state", header: t("apps.state") },
+            { id: "domains", header: t("apps.domains") },
+            { id: "components", header: t("apps.components") },
+            {
+              id: "lastDeployment",
+              header: t("apps.lastDeployment"),
+              sortHref: url({ sort: "activity" }),
+              sorted: sort === "activity" ? "desc" : undefined,
+            },
           ]}
           empty={t("search.empty")}
           rows={list.applications.map((app) => {
@@ -235,35 +246,36 @@ export default async function ApplicationsPage({
               ),
             ]
             return {
-              key: app.id,
-              cells: [
-                <Link
-                  key="n"
-                  href={`/t/${tenant}/applications/${app.id}`}
-                  className="font-medium hover:underline"
-                >
-                  {app.name}
-                </Link>,
-                <DeploymentBadge
-                  key="s"
-                  status={latest?.status ?? null}
-                  label={
-                    latest
-                      ? t(`apps.status.${latest.status}`)
-                      : t("apps.notDeployed")
-                  }
-                />,
-                <span
-                  key="d"
-                  className="font-mono text-xs text-muted-foreground"
-                >
-                  {hosts.join(" · ") || "–"}
-                </span>,
-                app.components.map((c) => c.name).join(", ") || "–",
-                latest
+              id: app.id,
+              cells: {
+                name: (
+                  <Link
+                    href={`/t/${tenant}/applications/${app.id}`}
+                    className="font-medium hover:underline"
+                  >
+                    {app.name}
+                  </Link>
+                ),
+                state: (
+                  <DeploymentBadge
+                    status={latest?.status ?? null}
+                    label={
+                      latest
+                        ? t(`apps.status.${latest.status}`)
+                        : t("apps.notDeployed")
+                    }
+                  />
+                ),
+                domains: (
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {hosts.join(" · ") || "–"}
+                  </span>
+                ),
+                components: app.components.map((c) => c.name).join(", ") || "–",
+                lastDeployment: latest
                   ? `${latest.environment} · ${dateTime.format(new Date(latest.created_at))}`
                   : "–",
-              ],
+              },
             }
           })}
         />

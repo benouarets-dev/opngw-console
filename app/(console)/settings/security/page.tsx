@@ -46,31 +46,39 @@ export default async function SecuritySettings() {
       <SectionCard title={t("settings.passkeys")} flush>
         <DataTable
           bare
+          id="passkeys"
           columns={[
-            t("settings.passkeyName"),
-            t("settings.lastUsed"),
-            { label: "", align: "right", className: "w-0" },
+            { id: "name", header: t("settings.passkeyName"), sortable: true },
+            {
+              id: "lastUsed",
+              header: t("settings.lastUsed"),
+              sortable: true,
+            },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty="–"
           rows={passkeys.map((p) => ({
-            key: p.id,
-            cells: [
-              <span key="n" className="flex items-center gap-2 font-medium">
-                <KeyRoundIcon className="size-4 text-muted-foreground" />
-                {p.name}
-              </span>,
-              p.last_used_at
+            id: p.id,
+            sortValues: { name: p.name, lastUsed: p.last_used_at },
+            cells: {
+              name: (
+                <span className="flex items-center gap-2 font-medium">
+                  <KeyRoundIcon className="size-4 text-muted-foreground" />
+                  {p.name}
+                </span>
+              ),
+              lastUsed: p.last_used_at
                 ? date.format(new Date(p.last_used_at))
                 : t("common.never"),
-              passkeys.length > 1 ? (
-                <ActionForm
-                  key="d"
-                  action={removePasskey.bind(null, p.id)}
-                  submit={t("common.delete")}
-                  icon={<Trash2Icon />}
-                />
-              ) : null,
-            ],
+              actions:
+                passkeys.length > 1 ? (
+                  <ActionForm
+                    action={removePasskey.bind(null, p.id)}
+                    submit={t("common.delete")}
+                    icon={<Trash2Icon />}
+                  />
+                ) : null,
+            },
           }))}
         />
         <div className="border-t p-4">

@@ -1,12 +1,10 @@
-import { ShieldIcon, UserCogIcon, UserMinusIcon } from "lucide-react"
 import type { Metadata } from "next"
 
-import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { PagedTable } from "@/components/page/paged-table"
 import { SelectField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
+import { RowActions } from "@/components/page/row-actions"
 import { SearchField } from "@/components/page/data-table"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
@@ -93,11 +91,16 @@ export default async function MembersSettings({
               page={query[`page-${o.organization.slug}`]}
               name={`page-${o.organization.slug}`}
               params={query}
+              id="members"
+              sort={{
+                value: query[`sort-${o.organization.slug}`],
+                name: `sort-${o.organization.slug}`,
+              }}
               columns={[
-                t("common.name"),
-                t("common.role"),
-                t("settings.tenantAccess"),
-                "",
+                { id: "name", header: t("common.name"), sortable: true },
+                { id: "role", header: t("common.role"), sortable: true },
+                { id: "access", header: t("settings.tenantAccess") },
+                { id: "actions", header: "", align: "right", className: "w-0" },
               ]}
               empty="–"
               rows={members[i]
@@ -111,100 +114,118 @@ export default async function MembersSettings({
                   )
                   const changeable =
                     !self && (m.role !== "owner" || o.role === "owner")
-                  return [
-                    <span key="n" className="flex flex-col">
-                      <span className="font-medium">{m.user.display_name}</span>
-                      <span className="text-muted-foreground">
-                        {m.user.email}
-                      </span>
-                    </span>,
-                    <Badge
-                      key="r"
-                      variant={m.role === "owner" ? "default" : "secondary"}
-                    >
-                      {t(`roles.org.${m.role}`)}
-                    </Badge>,
-                    implicit ? (
-                      <span key="a" className="text-muted-foreground">
-                        {t("settings.allTenants")}
-                      </span>
-                    ) : granted.length > 0 ? (
-                      <span key="a" className="flex flex-wrap gap-1">
-                        {granted.map((e) => (
-                          <Badge key={e.id} variant="outline">
-                            {`${e.name}: ${t(`roles.tenant.${e.role}`)}`}
-                          </Badge>
-                        ))}
-                      </span>
-                    ) : (
-                      <span key="a" className="text-muted-foreground">
-                        {t("settings.noAccess")}
-                      </span>
-                    ),
-                    changeable ? (
-                      <div key="x" className="flex justify-end gap-1">
-                        <CreateDialog
-                          icon={<UserCogIcon />}
-                          iconOnly
-                          trigger={t("members.changeRole")}
-                          title={`${t("members.changeRole")}: ${m.user.display_name}`}
-                          description={t(`roles.org.${m.role}.hint`)}
-                          action={setOrgRole.bind(
-                            null,
-                            o.organization.id,
-                            m.user.id
-                          )}
-                          submit={t("common.save")}
+                  return {
+                    id: m.user.id,
+                    sortValues: {
+                      name: m.user.display_name,
+                      role: ORG_ROLES.indexOf(m.role),
+                    },
+                    cells: {
+                      name: (
+                        <span className="flex flex-col">
+                          <span className="font-medium">
+                            {m.user.display_name}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {m.user.email}
+                          </span>
+                        </span>
+                      ),
+                      role: (
+                        <Badge
+                          variant={m.role === "owner" ? "default" : "secondary"}
                         >
-                          <SelectField
-                            name="role"
-                            label={t("common.role")}
-                            defaultValue={m.role}
-                          >
-                            {orgOptions(assignable(o.role))}
-                          </SelectField>
-                        </CreateDialog>
-                        {!implicit && tenants.length > 0 && (
-                          <CreateDialog
-                            icon={<ShieldIcon />}
-                            iconOnly
-                            trigger={t("settings.editAccess")}
-                            title={`${t("settings.editAccess")}: ${m.user.display_name}`}
-                            description={t("settings.accessHint")}
-                            action={setTenantAccess.bind(
-                              null,
-                              m.user.id,
-                              tenants.map(({ id, role }) => ({ id, role }))
-                            )}
-                            submit={t("common.save")}
-                          >
-                            {tenants.map((e) => (
-                              <SelectField
-                                key={e.id}
-                                name={`tenant:${e.id}`}
-                                label={e.name}
-                                defaultValue={e.role ?? ""}
-                              >
-                                <option value="">
-                                  {t("settings.noAccess")}
-                                </option>
-                                {tenantOptions}
-                              </SelectField>
-                            ))}
-                          </CreateDialog>
-                        )}
-                        <ActionForm
-                          action={removeMember.bind(
-                            null,
-                            o.organization.id,
-                            m.user.id
-                          )}
-                          submit={t("members.remove")}
-                          icon={<UserMinusIcon />}
+                          {t(`roles.org.${m.role}`)}
+                        </Badge>
+                      ),
+                      access: implicit ? (
+                        <span className="text-muted-foreground">
+                          {t("settings.allTenants")}
+                        </span>
+                      ) : granted.length > 0 ? (
+                        <span className="flex flex-wrap gap-1">
+                          {granted.map((e) => (
+                            <Badge key={e.id} variant="outline">
+                              {`${e.name}: ${t(`roles.tenant.${e.role}`)}`}
+                            </Badge>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {t("settings.noAccess")}
+                        </span>
+                      ),
+                      actions: changeable ? (
+                        <RowActions
+                          label={m.user.display_name}
+                          actions={[
+                            {
+                              kind: "form",
+                              label: t("members.changeRole"),
+                              title: `${t("members.changeRole")}: ${m.user.display_name}`,
+                              description: t(`roles.org.${m.role}.hint`),
+                              action: setOrgRole.bind(
+                                null,
+                                o.organization.id,
+                                m.user.id
+                              ),
+                              submit: t("common.save"),
+                              fields: (
+                                <SelectField
+                                  name="role"
+                                  label={t("common.role")}
+                                  defaultValue={m.role}
+                                >
+                                  {orgOptions(assignable(o.role))}
+                                </SelectField>
+                              ),
+                            },
+                            ...(!implicit && tenants.length > 0
+                              ? [
+                                  {
+                                    kind: "form" as const,
+                                    label: t("settings.editAccess"),
+                                    title: `${t("settings.editAccess")}: ${m.user.display_name}`,
+                                    description: t("settings.accessHint"),
+                                    action: setTenantAccess.bind(
+                                      null,
+                                      m.user.id,
+                                      tenants.map(({ id, role }) => ({
+                                        id,
+                                        role,
+                                      }))
+                                    ),
+                                    submit: t("common.save"),
+                                    fields: tenants.map((e) => (
+                                      <SelectField
+                                        key={e.id}
+                                        name={`tenant:${e.id}`}
+                                        label={e.name}
+                                        defaultValue={e.role ?? ""}
+                                      >
+                                        <option value="">
+                                          {t("settings.noAccess")}
+                                        </option>
+                                        {tenantOptions}
+                                      </SelectField>
+                                    )),
+                                  },
+                                ]
+                              : []),
+                            {
+                              label: t("members.remove"),
+                              action: removeMember.bind(
+                                null,
+                                o.organization.id,
+                                m.user.id
+                              ),
+                              destructive: true,
+                            },
+                          ]}
                         />
-                      </div>
-                    ) : null,
-                  ]
+                      ) : null,
+                    },
+                  }
                 })}
             />
           </SectionCard>

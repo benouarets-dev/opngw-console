@@ -72,69 +72,76 @@ export default async function TenantSettings({
         <SectionCard key={o.organization.id} title={o.organization.name} flush>
           <DataTable
             bare
+            id="tenants"
             columns={[
-              t("common.name"),
-              t("settings.slug"),
-              t("common.role"),
-              t("region.title"),
-              "",
+              { id: "name", header: t("common.name"), sortable: true },
+              { id: "slug", header: t("settings.slug") },
+              { id: "role", header: t("common.role") },
+              { id: "region", header: t("region.title") },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty="–"
-            rows={o.tenants.map((e) => [
-              <Link
-                key="n"
-                href={`/t/${e.tenant.id}`}
-                className="font-medium underline-offset-4 hover:underline"
-              >
-                {e.tenant.name}
-              </Link>,
-              <code key="s">{e.tenant.slug}</code>,
-              <Badge key="r" variant="secondary">
-                {e.role ? t(`roles.tenant.${e.role}`) : "–"}
-              </Badge>,
-              e.tenant.region ? (
-                <Badge key="g" variant="outline">
-                  {e.tenant.region}
-                </Badge>
-              ) : (
-                <span key="g" className="text-muted-foreground">
-                  {t("region.none")}
-                </span>
-              ),
-              o.role === "owner" || o.role === "admin" ? (
-                <div key="x" className="flex justify-end gap-1">
-                  {!e.tenant.region && regions.length > 0 && (
-                    <CreateDialog
-                      icon={<MapPinIcon />}
-                      iconOnly
-                      trigger={t("region.pin")}
-                      title={`${t("region.pin")}: ${e.tenant.name}`}
-                      description={t("region.pinHint")}
-                      action={setTenantRegion.bind(
-                        null,
-                        o.organization.id,
-                        e.tenant.id
+            rows={o.tenants.map((e) => ({
+              id: e.tenant.id,
+              sortValues: { name: e.tenant.name },
+              cells: {
+                name: (
+                  <Link
+                    href={`/t/${e.tenant.id}`}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    {e.tenant.name}
+                  </Link>
+                ),
+                slug: <code>{e.tenant.slug}</code>,
+                role: (
+                  <Badge variant="secondary">
+                    {e.role ? t(`roles.tenant.${e.role}`) : "–"}
+                  </Badge>
+                ),
+                region: e.tenant.region ? (
+                  <Badge variant="outline">{e.tenant.region}</Badge>
+                ) : (
+                  <span className="text-muted-foreground">
+                    {t("region.none")}
+                  </span>
+                ),
+                actions:
+                  o.role === "owner" || o.role === "admin" ? (
+                    <div className="flex justify-end gap-1">
+                      {!e.tenant.region && regions.length > 0 && (
+                        <CreateDialog
+                          icon={<MapPinIcon />}
+                          iconOnly
+                          trigger={t("region.pin")}
+                          title={`${t("region.pin")}: ${e.tenant.name}`}
+                          description={t("region.pinHint")}
+                          action={setTenantRegion.bind(
+                            null,
+                            o.organization.id,
+                            e.tenant.id
+                          )}
+                          submit={t("region.pinSubmit")}
+                        >
+                          <SelectField
+                            id={`region-${e.tenant.id}`}
+                            name="region"
+                            label={t("region.title")}
+                            required
+                          >
+                            {regions.map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </SelectField>
+                        </CreateDialog>
                       )}
-                      submit={t("region.pinSubmit")}
-                    >
-                      <SelectField
-                        id={`region-${e.tenant.id}`}
-                        name="region"
-                        label={t("region.title")}
-                        required
-                      >
-                        {regions.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </CreateDialog>
-                  )}
-                  <TenantExport tenant={e.tenant.id} name={e.tenant.name} />
-                </div>
-              ) : null,
-            ])}
+                      <TenantExport tenant={e.tenant.id} name={e.tenant.name} />
+                    </div>
+                  ) : null,
+              },
+            }))}
           />
         </SectionCard>
       ))}

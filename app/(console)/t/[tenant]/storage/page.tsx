@@ -51,24 +51,28 @@ export default async function StoragePage({
         toolbar={
           <SearchField placeholder={t("search.table")} value={query.q} />
         }
+        id="storage-buckets"
+        // The API has no sort: these headers sort only the loaded page in the browser.
         columns={[
-          t("common.name"),
-          t("storage.created"),
-          { label: "", align: "right", className: "w-0" },
+          { id: "name", header: t("common.name"), sortable: true },
+          { id: "created", header: t("storage.created"), sortable: true },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("storage.emptyBuckets")}
         emptyIcon={HardDriveIcon}
         rows={list.buckets.map((b) => ({
-          key: b.id,
-          cells: [
-            <span key="n" className="flex items-center gap-2">
-              <HardDriveIcon className="size-4 text-muted-foreground" />
-              <code className="font-mono font-medium">{b.name}</code>
-            </span>,
-            date.format(new Date(b.created_at)),
-            writable ? (
+          id: b.id,
+          sortValues: { name: b.name, created: b.created_at },
+          cells: {
+            name: (
+              <span className="flex items-center gap-2">
+                <HardDriveIcon className="size-4 text-muted-foreground" />
+                <code className="font-mono font-medium">{b.name}</code>
+              </span>
+            ),
+            created: date.format(new Date(b.created_at)),
+            actions: writable ? (
               <ActionForm
-                key="x"
                 action={deleteBucket.bind(null, tenant, b.name)}
                 submit={t("storage.deleteBucket")}
                 confirm={t("storage.deleteBucketConfirm")}
@@ -76,7 +80,7 @@ export default async function StoragePage({
                 variant="destructive"
               />
             ) : null,
-          ],
+          },
         }))}
         footer={
           <Pager page={page} total={list.total} params={{ q: query.q }} />

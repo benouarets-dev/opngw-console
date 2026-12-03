@@ -193,35 +193,59 @@ export default async function RegistryPage({
             <SectionCard title={t("registry.tags")} flush>
               <DataTable
                 bare
+                id="registry-tags"
+                // The API has no sort: these headers sort only the loaded page in the browser.
                 columns={[
-                  t("registry.tag"),
-                  t("registry.digest"),
-                  { label: t("registry.size"), align: "right" },
-                  t("registry.platforms"),
-                  t("registry.created"),
-                  { label: "", align: "right", className: "w-0" },
+                  { id: "tag", header: t("registry.tag"), sortable: true },
+                  { id: "digest", header: t("registry.digest") },
+                  {
+                    id: "size",
+                    header: t("registry.size"),
+                    align: "right",
+                    sortable: true,
+                  },
+                  { id: "platforms", header: t("registry.platforms") },
+                  {
+                    id: "created",
+                    header: t("registry.created"),
+                    sortable: true,
+                  },
+                  {
+                    id: "actions",
+                    header: "",
+                    align: "right",
+                    className: "w-0",
+                  },
                 ]}
                 empty={t("registry.noTags")}
                 rows={tags.tags.map((tag) => ({
-                  key: tag.digest + tag.tag,
-                  cells: [
-                    <code key="t" className="font-mono font-medium">
-                      {tag.tag}
-                    </code>,
-                    <span key="d" className="flex items-center gap-1">
-                      <code className="font-mono text-xs text-muted-foreground">
-                        {tag.digest.slice(0, 19)}
-                      </code>
-                      <CopyButton
-                        value={`${host}/${organization.slug}/${query.repository}@${tag.digest}`}
-                      />
-                    </span>,
-                    SIZE.format(tag.size),
-                    tag.platforms.join(", ") || "–",
-                    tag.created ? date.format(new Date(tag.created)) : "–",
-                    list.can_delete ? (
+                  id: tag.digest + tag.tag,
+                  sortValues: {
+                    tag: tag.tag,
+                    size: tag.size,
+                    created: tag.created,
+                  },
+                  cells: {
+                    tag: (
+                      <code className="font-mono font-medium">{tag.tag}</code>
+                    ),
+                    digest: (
+                      <span className="flex items-center gap-1">
+                        <code className="font-mono text-xs text-muted-foreground">
+                          {tag.digest.slice(0, 19)}
+                        </code>
+                        <CopyButton
+                          value={`${host}/${organization.slug}/${query.repository}@${tag.digest}`}
+                        />
+                      </span>
+                    ),
+                    size: SIZE.format(tag.size),
+                    platforms: tag.platforms.join(", ") || "–",
+                    created: tag.created
+                      ? date.format(new Date(tag.created))
+                      : "–",
+                    actions: list.can_delete ? (
                       <ActionForm
-                        key="x"
                         action={deleteManifest.bind(
                           null,
                           tenant,
@@ -235,7 +259,7 @@ export default async function RegistryPage({
                         variant="destructive"
                       />
                     ) : null,
-                  ],
+                  },
                 }))}
               />
             </SectionCard>
@@ -256,27 +280,37 @@ export default async function RegistryPage({
             toolbar={
               <SearchField placeholder={t("registry.search")} value={query.q} />
             }
-            columns={[t("registry.repository"), t("registry.image")]}
+            id="registry-repositories"
+            // The API has no sort: these headers sort only the loaded page in the browser.
+            columns={[
+              {
+                id: "repository",
+                header: t("registry.repository"),
+                sortable: true,
+              },
+              { id: "image", header: t("registry.image") },
+            ]}
             empty={t("registry.empty")}
             emptyIcon={ContainerIcon}
             rows={list.repositories.map((r) => ({
-              key: r.path,
-              cells: [
-                <Link
-                  key="n"
-                  href={`?${new URLSearchParams({ repository: r.path })}`}
-                  className="flex items-center gap-2 font-medium underline-offset-4 hover:underline"
-                >
-                  <ContainerIcon className="size-4 text-muted-foreground" />
-                  {r.path}
-                </Link>,
-                <code
-                  key="i"
-                  className="font-mono text-xs text-muted-foreground"
-                >
-                  {r.image}
-                </code>,
-              ],
+              id: r.path,
+              sortValues: { repository: r.path },
+              cells: {
+                repository: (
+                  <Link
+                    href={`?${new URLSearchParams({ repository: r.path })}`}
+                    className="flex items-center gap-2 font-medium underline-offset-4 hover:underline"
+                  >
+                    <ContainerIcon className="size-4 text-muted-foreground" />
+                    {r.path}
+                  </Link>
+                ),
+                image: (
+                  <code className="font-mono text-xs text-muted-foreground">
+                    {r.image}
+                  </code>
+                ),
+              },
             }))}
             footer={
               <Pager page={page} total={list.total} params={{ q: query.q }} />

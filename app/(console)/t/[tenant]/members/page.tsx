@@ -1,14 +1,12 @@
-import { UserCogIcon, UserMinusIcon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { PagedTable } from "@/components/page/paged-table"
 import { SelectField } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
+import { RowActions } from "@/components/page/row-actions"
 import { SectionCard } from "@/components/page/section-card"
 import { Badge } from "@/components/ui/badge"
 import { load } from "@/lib/control"
@@ -33,9 +31,9 @@ export default async function TenantMembersPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ page?: string }>
+  searchParams: Promise<{ page?: string; sort?: string }>
 }) {
-  const [{ tenant }, { page }] = await Promise.all([params, searchParams])
+  const [{ tenant }, { page, sort }] = await Promise.all([params, searchParams])
   const [{ entry }, me, t] = await Promise.all([
     getTenant(tenant),
     getMe(),
@@ -67,7 +65,7 @@ export default async function TenantMembersPage({
     </option>
   ))
   const person = (m: Member<unknown>) => (
-    <span key="p" className="flex flex-col">
+    <span className="flex flex-col">
       <span className="font-medium">
         {m.user.display_name}
         {m.user.id === me.user.id && (
@@ -89,62 +87,84 @@ export default async function TenantMembersPage({
         )}
       </PageHeader>
       <PagedTable
+        id="members"
         page={page}
+        sort={{ value: sort }}
         columns={[
-          t("members.person"),
-          t("common.role"),
-          t("members.access"),
-          "",
+          { id: "person", header: t("members.person"), sortable: true },
+          { id: "role", header: t("common.role"), sortable: true },
+          { id: "access", header: t("members.access"), sortable: true },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty="–"
         rows={[
-          ...viaOrg.map((m) => [
-            person(m),
-            <Badge key="r" variant="default">
-              {t("roles.tenant.admin")}
-            </Badge>,
-            <span key="a" className="text-muted-foreground">
-              {`${t("members.viaOrg")} (${t(`roles.org.${m.role}`)})`}
-            </span>,
-            null,
-          ]),
-          ...direct.map((m) => [
-            person(m),
-            <Badge
-              key="r"
-              variant={m.role === "admin" ? "default" : "secondary"}
-            >
-              {t(`roles.tenant.${m.role}`)}
-            </Badge>,
-            <span key="a" className="text-muted-foreground">
-              {t("members.direct")}
-            </span>,
-            editable(m.user.id) ? (
-              <div key="x" className="flex justify-end gap-1">
-                <CreateDialog
-                  icon={<UserCogIcon />}
-                  iconOnly
-                  trigger={t("members.changeRole")}
-                  title={`${t("members.changeRole")}: ${m.user.display_name}`}
-                  action={setTenantRole.bind(null, tenant, m.user.id)}
-                  submit={t("common.save")}
-                >
-                  <SelectField
-                    name="role"
-                    label={t("common.role")}
-                    defaultValue={m.role}
-                  >
-                    {roleOptions}
-                  </SelectField>
-                </CreateDialog>
-                <ActionForm
-                  action={removeTenantMember.bind(null, tenant, m.user.id)}
-                  submit={t("members.remove")}
-                  icon={<UserMinusIcon />}
+          ...viaOrg.map((m) => ({
+            id: `org-${m.user.id}`,
+            sortValues: {
+              person: m.user.display_name,
+              role: t("roles.tenant.admin"),
+              access: t("members.viaOrg"),
+            },
+            cells: {
+              person: person(m),
+              role: <Badge variant="default">{t("roles.tenant.admin")}</Badge>,
+              access: (
+                <span className="text-muted-foreground">
+                  {`${t("members.viaOrg")} (${t(`roles.org.${m.role}`)})`}
+                </span>
+              ),
+              actions: null,
+            },
+          })),
+          ...direct.map((m) => ({
+            id: m.user.id,
+            sortValues: {
+              person: m.user.display_name,
+              role: t(`roles.tenant.${m.role}`),
+              access: t("members.direct"),
+            },
+            cells: {
+              person: person(m),
+              role: (
+                <Badge variant={m.role === "admin" ? "default" : "secondary"}>
+                  {t(`roles.tenant.${m.role}`)}
+                </Badge>
+              ),
+              access: (
+                <span className="text-muted-foreground">
+                  {t("members.direct")}
+                </span>
+              ),
+              actions: editable(m.user.id) ? (
+                <RowActions
+                  label={m.user.display_name}
+                  actions={[
+                    {
+                      kind: "form",
+                      label: t("members.changeRole"),
+                      title: `${t("members.changeRole")}: ${m.user.display_name}`,
+                      action: setTenantRole.bind(null, tenant, m.user.id),
+                      submit: t("common.save"),
+                      fields: (
+                        <SelectField
+                          name="role"
+                          label={t("common.role")}
+                          defaultValue={m.role}
+                        >
+                          {roleOptions}
+                        </SelectField>
+                      ),
+                    },
+                    {
+                      label: t("members.remove"),
+                      action: removeTenantMember.bind(null, tenant, m.user.id),
+                      destructive: true,
+                    },
+                  ]}
                 />
-              </div>
-            ) : null,
-          ]),
+              ) : null,
+            },
+          })),
         ]}
       />
       <SectionCard
@@ -154,16 +174,25 @@ export default async function TenantMembersPage({
       >
         <DataTable
           bare
-          columns={[t("common.role"), t("members.access")]}
+          id="member-roles"
+          columns={[
+            { id: "role", header: t("common.role") },
+            { id: "access", header: t("members.access") },
+          ]}
           empty="–"
-          rows={TENANT_ROLES.map((r) => [
-            <span key="r" className="font-medium">
-              {t(`roles.tenant.${r}`)}
-            </span>,
-            <span key="h" className="text-muted-foreground">
-              {t(`roles.tenant.${r}.hint`)}
-            </span>,
-          ])}
+          rows={TENANT_ROLES.map((r) => ({
+            id: r,
+            cells: {
+              role: (
+                <span className="font-medium">{t(`roles.tenant.${r}`)}</span>
+              ),
+              access: (
+                <span className="text-muted-foreground">
+                  {t(`roles.tenant.${r}.hint`)}
+                </span>
+              ),
+            },
+          }))}
         />
       </SectionCard>
     </>

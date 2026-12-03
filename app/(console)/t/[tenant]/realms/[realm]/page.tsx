@@ -1,17 +1,8 @@
 import {
   BadgeCheckIcon,
-  BanIcon,
-  CheckIcon,
   DownloadIcon,
   ExternalLinkIcon,
-  KeyRoundIcon,
-  LifeBuoyIcon,
-  LogOutIcon,
-  PencilIcon,
-  ShieldOffIcon,
-  TagsIcon,
   Trash2Icon,
-  UsersIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -19,7 +10,6 @@ import { notFound } from "next/navigation"
 import { ActionForm } from "@/components/page/action-form"
 import { BrandingForm } from "@/components/realms/branding-form"
 import { CopyValue } from "@/components/page/copy-button"
-import { CreateDialog } from "@/components/page/create-dialog"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import {
@@ -30,6 +20,7 @@ import {
 } from "@/components/page/fields"
 import { PageHeader } from "@/components/page/page-header"
 import { PagedTable } from "@/components/page/paged-table"
+import { RowActions } from "@/components/page/row-actions"
 import { Pager } from "@/components/page/pager"
 import { MailFields, RoleFields } from "@/components/realms/realm-fields"
 import { SearchField } from "@/components/page/data-table"
@@ -41,7 +32,7 @@ import { DetailList } from "@/components/page/detail-list"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
-import { PAGE_SIZE, pageOf, paginate } from "@/lib/paging"
+import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
 import type {
   Realm,
@@ -89,7 +80,7 @@ interface Context {
   tenant: string
   realm: Realm
   writable: boolean
-  query: { q?: string; page?: string; client?: string }
+  query: { q?: string; page?: string; client?: string; sort?: string }
 }
 
 export default async function RealmPage({
@@ -102,6 +93,7 @@ export default async function RealmPage({
     q?: string
     page?: string
     client?: string
+    sort?: string
   }>
 }) {
   const [{ tenant, realm: id }, query] = await Promise.all([
@@ -369,57 +361,70 @@ async function Applications({
   const t = await getT()
   return (
     <DataTable
+      id="realm-clients"
       columns={[
-        t("common.name"),
-        t("realms.client.kind"),
-        "Client ID",
-        t("realms.client.scopes"),
-        "",
+        { id: "name", header: t("common.name"), sortable: true },
+        { id: "kind", header: t("realms.client.kind"), sortable: true },
+        { id: "clientId", header: "Client ID" },
+        { id: "scopes", header: t("realms.client.scopes") },
+        { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.client.empty")}
-      rows={clients.map((client) => [
-        <span key="n" className="font-medium">
-          {client.name}
-        </span>,
-        t(`realms.kind.${client.kind}`),
-        <code key="i" className="font-mono text-xs select-all">
-          {client.id}
-        </code>,
-        <code key="s" className="font-mono text-xs">
-          {client.scopes.join(" ") || "–"}
-        </code>,
-        writable ? (
-          <div key="x" className="flex justify-end gap-1">
-            <CreateDialog
-              icon={<PencilIcon />}
-              iconOnly
-              trigger={t("realms.client.edit")}
-              title={client.name}
-              action={updateClient.bind(null, tenant, realm.id, client.id)}
-              submit={t("common.save")}
-            >
-              <ClientFields client={client} />
-            </CreateDialog>
-            {client.has_secret && (
-              <CreateDialog
-                icon={<KeyRoundIcon />}
-                iconOnly
-                trigger={t("realms.client.secret")}
-                title={t("realms.client.secret")}
-                description={t("realms.client.secretHint")}
-                action={newClientSecret.bind(null, tenant, realm.id, client.id)}
-                submit={t("realms.client.secret")}
-              />
-            )}
-            <ActionForm
-              action={deleteClient.bind(null, tenant, realm.id, client.id)}
-              submit={t("common.delete")}
-              confirm={t("realms.client.deleteConfirm")}
-              icon={<Trash2Icon />}
+      rows={clients.map((client) => ({
+        id: client.id,
+        sortValues: { name: client.name },
+        cells: {
+          name: <span className="font-medium">{client.name}</span>,
+          kind: t(`realms.kind.${client.kind}`),
+          clientId: (
+            <code className="font-mono text-xs select-all">{client.id}</code>
+          ),
+          scopes: (
+            <code className="font-mono text-xs">
+              {client.scopes.join(" ") || "–"}
+            </code>
+          ),
+          actions: writable ? (
+            <RowActions
+              label={client.name}
+              actions={[
+                {
+                  kind: "form",
+                  label: t("realms.client.edit"),
+                  title: client.name,
+                  action: updateClient.bind(null, tenant, realm.id, client.id),
+                  submit: t("common.save"),
+                  fields: <ClientFields client={client} />,
+                },
+                ...(client.has_secret
+                  ? [
+                      {
+                        kind: "form" as const,
+                        label: t("realms.client.secret"),
+                        title: t("realms.client.secret"),
+                        description: t("realms.client.secretHint"),
+                        action: newClientSecret.bind(
+                          null,
+                          tenant,
+                          realm.id,
+                          client.id
+                        ),
+                        submit: t("realms.client.secret"),
+                        fields: null,
+                      },
+                    ]
+                  : []),
+                {
+                  label: t("common.delete"),
+                  action: deleteClient.bind(null, tenant, realm.id, client.id),
+                  confirm: t("realms.client.deleteConfirm"),
+                  destructive: true,
+                },
+              ]}
             />
-          </div>
-        ) : null,
-      ])}
+          ) : null,
+        },
+      }))}
     />
   )
 }
@@ -490,166 +495,218 @@ async function People({ tenant, realm, query }: Context) {
         keep={{ tab: "people" }}
       />
       <DataTable
+        id="realm-people"
+        // The API has no sort: these headers sort only the loaded page in the browser.
         columns={[
-          t("common.name"),
-          t("common.email"),
-          t("realms.people.methods"),
-          t("realms.people.lastSignIn"),
-          "",
+          { id: "name", header: t("common.name"), sortable: true },
+          { id: "email", header: t("common.email"), sortable: true },
+          { id: "methods", header: t("realms.people.methods") },
+          {
+            id: "lastSignIn",
+            header: t("realms.people.lastSignIn"),
+            sortable: true,
+          },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("realms.people.empty")}
-        rows={people.users.map((user) => [
-          <span key="n" className="flex flex-col gap-0.5">
-            <span className="flex items-center gap-2 font-medium">
-              {user.display_name}
-              {user.disabled_at && (
-                <Badge variant="destructive">
-                  {t("realms.people.disabled")}
-                </Badge>
-              )}
-            </span>
-            <CopyValue value={user.id} label={t("realms.people.copyId")} />
-          </span>,
-          user.email,
-          [
-            user.passkeys > 0
-              ? t("realms.people.passkeys", { count: user.passkeys })
-              : null,
-            user.has_password
-              ? t(
-                  user.totp
-                    ? "realms.people.passwordTotp"
-                    : "realms.people.password"
-                )
-              : null,
-          ]
-            .filter(Boolean)
-            .join(", ") || "–",
-          user.last_sign_in_at
-            ? time.format(new Date(user.last_sign_in_at))
-            : "–",
-          <div key="x" className="flex justify-end gap-1">
-            {fields.length > 0 && (
-              <PersonProfile
-                tenant={tenant}
-                realm={realm.id}
-                user={user.id}
-                fields={fields}
-              />
-            )}
-            {providers.length > 0 && (
-              <PersonProviders
-                tenant={tenant}
-                realm={realm.id}
-                user={user.id}
-                providers={providers}
-              />
-            )}
-            {groups.length > 0 && (
-              <CreateDialog
-                icon={<UsersIcon />}
-                iconOnly
-                trigger={t("realms.tab.groups")}
-                title={t("realms.tab.groups")}
-                action={setUserGroups.bind(null, tenant, realm.id, user.id)}
-                submit={t("common.save")}
-              >
-                {groups.map((group) => (
-                  <CheckboxField
-                    key={group}
-                    id={`group-${user.id}-${group}`}
-                    name="groups"
-                    value={group}
-                    label={group}
-                    defaultChecked={memberships.get(user.id)?.includes(group)}
+        rows={people.users.map((user) => ({
+          id: user.id,
+          sortValues: {
+            name: user.display_name,
+            lastSignIn: user.last_sign_in_at,
+          },
+          cells: {
+            name: (
+              <span className="flex flex-col gap-0.5">
+                <span className="flex items-center gap-2 font-medium">
+                  {user.display_name}
+                  {user.disabled_at && (
+                    <Badge variant="destructive">
+                      {t("realms.people.disabled")}
+                    </Badge>
+                  )}
+                </span>
+                <CopyValue value={user.id} label={t("realms.people.copyId")} />
+              </span>
+            ),
+            email: user.email,
+            methods:
+              [
+                user.passkeys > 0
+                  ? t("realms.people.passkeys", { count: user.passkeys })
+                  : null,
+                user.has_password
+                  ? t(
+                      user.totp
+                        ? "realms.people.passwordTotp"
+                        : "realms.people.password"
+                    )
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(", ") || "–",
+            lastSignIn: user.last_sign_in_at
+              ? time.format(new Date(user.last_sign_in_at))
+              : "–",
+            actions: (
+              <div className="flex justify-end gap-1">
+                {fields.length > 0 && (
+                  <PersonProfile
+                    tenant={tenant}
+                    realm={realm.id}
+                    user={user.id}
+                    fields={fields}
                   />
-                ))}
-              </CreateDialog>
-            )}
-            {directoryRoles.length > 0 && (
-              <CreateDialog
-                icon={<TagsIcon />}
-                iconOnly
-                trigger={t("realms.tab.roles")}
-                title={t("realms.tab.roles")}
-                description={t("realms.role.everywhere")}
-                action={setUserRoles.bind(null, tenant, realm.id, user.id)}
-                submit={t("common.save")}
-              >
-                <RoleFields
-                  roles={directoryRoles}
-                  chosen={own.get(user.id)}
-                  id={user.id}
-                />
-              </CreateDialog>
-            )}
-            {!user.disabled_at && (
-              <CreateDialog
-                icon={<LifeBuoyIcon />}
-                iconOnly
-                trigger={t("realms.people.recover")}
-                title={t("realms.people.recover")}
-                description={t("realms.people.recoverHint", {
-                  email: user.email,
-                })}
-                action={recoverRealmUser.bind(null, tenant, realm.id, user.id)}
-                submit={t("realms.people.recoverSubmit")}
-              >
-                <MailFields realm={realm} id={user.id} />
-              </CreateDialog>
-            )}
-            {user.totp && (
-              <ActionForm
-                action={removeRealmUserTotp.bind(
-                  null,
-                  tenant,
-                  realm.id,
-                  user.id
                 )}
-                submit={t("realms.people.removeTotp")}
-                confirm={t("realms.people.removeTotpConfirm")}
-                icon={<ShieldOffIcon />}
-              />
-            )}
-            <ActionForm
-              action={exportRealmUser.bind(null, tenant, realm.id, user.id)}
-              submit={t("realms.people.export")}
-              success={false}
-              icon={<DownloadIcon />}
-            />
-            <ActionForm
-              action={signOutRealmUser.bind(null, tenant, realm.id, user.id)}
-              submit={t("realms.people.signOut")}
-              confirm={t("realms.people.signOutConfirm")}
-              icon={<LogOutIcon />}
-            />
-            <ActionForm
-              action={setRealmUserDisabled.bind(
-                null,
-                tenant,
-                realm.id,
-                user.id,
-                user.display_name,
-                !user.disabled_at
-              )}
-              submit={t(
-                user.disabled_at
-                  ? "realms.people.enable"
-                  : "realms.people.disable"
-              )}
-              confirm={
-                user.disabled_at ? undefined : t("realms.people.disableConfirm")
-              }
-              icon={user.disabled_at ? <CheckIcon /> : <BanIcon />}
-            />
-            <ActionForm
-              action={deleteRealmUser.bind(null, tenant, realm.id, user.id)}
-              submit={t("common.delete")}
-              confirm={t("realms.people.deleteConfirm")}
-              icon={<Trash2Icon />}
-            />
-          </div>,
-        ])}
+                {providers.length > 0 && (
+                  <PersonProviders
+                    tenant={tenant}
+                    realm={realm.id}
+                    user={user.id}
+                    providers={providers}
+                  />
+                )}
+                {/* The export returns a download, which the row menu cannot hand over. */}
+                <ActionForm
+                  action={exportRealmUser.bind(null, tenant, realm.id, user.id)}
+                  submit={t("realms.people.export")}
+                  success={false}
+                  icon={<DownloadIcon />}
+                />
+                <RowActions
+                  label={user.display_name}
+                  actions={[
+                    ...(groups.length > 0
+                      ? [
+                          {
+                            kind: "form" as const,
+                            label: t("realms.tab.groups"),
+                            title: t("realms.tab.groups"),
+                            action: setUserGroups.bind(
+                              null,
+                              tenant,
+                              realm.id,
+                              user.id
+                            ),
+                            submit: t("common.save"),
+                            fields: groups.map((group) => (
+                              <CheckboxField
+                                key={group}
+                                id={`group-${user.id}-${group}`}
+                                name="groups"
+                                value={group}
+                                label={group}
+                                defaultChecked={memberships
+                                  .get(user.id)
+                                  ?.includes(group)}
+                              />
+                            )),
+                          },
+                        ]
+                      : []),
+                    ...(directoryRoles.length > 0
+                      ? [
+                          {
+                            kind: "form" as const,
+                            label: t("realms.tab.roles"),
+                            title: t("realms.tab.roles"),
+                            description: t("realms.role.everywhere"),
+                            action: setUserRoles.bind(
+                              null,
+                              tenant,
+                              realm.id,
+                              user.id
+                            ),
+                            submit: t("common.save"),
+                            fields: (
+                              <RoleFields
+                                roles={directoryRoles}
+                                chosen={own.get(user.id)}
+                                id={user.id}
+                              />
+                            ),
+                          },
+                        ]
+                      : []),
+                    ...(!user.disabled_at
+                      ? [
+                          {
+                            kind: "form" as const,
+                            label: t("realms.people.recover"),
+                            title: t("realms.people.recover"),
+                            description: t("realms.people.recoverHint", {
+                              email: user.email,
+                            }),
+                            action: recoverRealmUser.bind(
+                              null,
+                              tenant,
+                              realm.id,
+                              user.id
+                            ),
+                            submit: t("realms.people.recoverSubmit"),
+                            fields: <MailFields realm={realm} id={user.id} />,
+                          },
+                        ]
+                      : []),
+                    ...(user.totp
+                      ? [
+                          {
+                            label: t("realms.people.removeTotp"),
+                            action: removeRealmUserTotp.bind(
+                              null,
+                              tenant,
+                              realm.id,
+                              user.id
+                            ),
+                            confirm: t("realms.people.removeTotpConfirm"),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: t("realms.people.signOut"),
+                      action: signOutRealmUser.bind(
+                        null,
+                        tenant,
+                        realm.id,
+                        user.id
+                      ),
+                      confirm: t("realms.people.signOutConfirm"),
+                    },
+                    {
+                      label: t(
+                        user.disabled_at
+                          ? "realms.people.enable"
+                          : "realms.people.disable"
+                      ),
+                      action: setRealmUserDisabled.bind(
+                        null,
+                        tenant,
+                        realm.id,
+                        user.id,
+                        user.display_name,
+                        !user.disabled_at
+                      ),
+                      confirm: user.disabled_at
+                        ? undefined
+                        : t("realms.people.disableConfirm"),
+                    },
+                    {
+                      label: t("common.delete"),
+                      action: deleteRealmUser.bind(
+                        null,
+                        tenant,
+                        realm.id,
+                        user.id
+                      ),
+                      confirm: t("realms.people.deleteConfirm"),
+                      destructive: true,
+                    },
+                  ]}
+                />
+              </div>
+            ),
+          },
+        }))}
       />
       <Pager
         page={page}
@@ -674,38 +731,51 @@ async function Invitations({
     ),
   ])
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
-  const { rows, page, total } = paginate(invitations, query.page)
   return (
-    <>
-      <DataTable
-        columns={[
-          t("common.email"),
-          t("realms.inviteTo"),
-          t("realms.inviteExpires"),
-          "",
-        ]}
-        empty={t("realms.inviteEmpty")}
-        rows={rows.map((invitation) => [
-          invitation.email,
-          clients.find((c) => c.id === invitation.client_id)?.name ?? "–",
-          date.format(new Date(invitation.expires_at)),
-          <div key="x" className="flex justify-end">
-            <ActionForm
-              action={withdrawInvitation.bind(
-                null,
-                tenant,
-                realm.id,
-                invitation.email,
-                invitation.organization_id
-              )}
-              submit={t("realms.inviteWithdraw")}
-              icon={<Trash2Icon />}
-            />
-          </div>,
-        ])}
-      />
-      <Pager page={page} total={total} params={{ tab: "invitations" }} />
-    </>
+    <PagedTable
+      id="realm-invitations"
+      page={query.page}
+      params={{ tab: "invitations" }}
+      sort={{ value: query.sort }}
+      columns={[
+        { id: "email", header: t("common.email"), sortable: true },
+        { id: "to", header: t("realms.inviteTo"), sortable: true },
+        { id: "expires", header: t("realms.inviteExpires"), sortable: true },
+        { id: "actions", header: "", align: "right", className: "w-0" },
+      ]}
+      empty={t("realms.inviteEmpty")}
+      rows={invitations.map((invitation) => {
+        const to = clients.find((c) => c.id === invitation.client_id)?.name
+        return {
+          id: `${invitation.organization_id ?? ""}:${invitation.email}`,
+          sortValues: {
+            email: invitation.email,
+            to,
+            expires: invitation.expires_at,
+          },
+          cells: {
+            email: invitation.email,
+            to: to ?? "–",
+            expires: date.format(new Date(invitation.expires_at)),
+            actions: (
+              <div className="flex justify-end">
+                <ActionForm
+                  action={withdrawInvitation.bind(
+                    null,
+                    tenant,
+                    realm.id,
+                    invitation.email,
+                    invitation.organization_id
+                  )}
+                  submit={t("realms.inviteWithdraw")}
+                  icon={<Trash2Icon />}
+                />
+              </div>
+            ),
+          },
+        }
+      })}
+    />
   )
 }
 
@@ -730,25 +800,41 @@ async function Organizations({ tenant, realm, query }: Context) {
         keep={{ tab: "organizations" }}
       />
       <DataTable
-        columns={[t("common.name"), t("realms.org.members"), "ID"]}
+        id="realm-organizations"
+        // The API has no sort: these headers sort only the loaded page in the browser.
+        columns={[
+          { id: "name", header: t("common.name"), sortable: true },
+          {
+            id: "members",
+            header: t("realms.org.members"),
+            sortable: true,
+          },
+          { id: "id", header: "ID" },
+        ]}
         empty={t("realms.org.empty")}
-        rows={list.organizations.map((o) => [
-          <span key="n" className="flex items-center gap-2">
-            <Link
-              href={`/t/${tenant}/realms/${realm.id}/organizations/${o.id}`}
-              className="font-medium underline-offset-4 hover:underline"
-            >
-              {o.name}
-            </Link>
-            {o.disabled_at && (
-              <Badge variant="destructive">{t("realms.people.disabled")}</Badge>
-            )}
-          </span>,
-          o.members,
-          <code key="i" className="font-mono text-xs select-all">
-            {o.id}
-          </code>,
-        ])}
+        rows={list.organizations.map((o) => ({
+          id: o.id,
+          sortValues: { name: o.name },
+          cells: {
+            name: (
+              <span className="flex items-center gap-2">
+                <Link
+                  href={`/t/${tenant}/realms/${realm.id}/organizations/${o.id}`}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  {o.name}
+                </Link>
+                {o.disabled_at && (
+                  <Badge variant="destructive">
+                    {t("realms.people.disabled")}
+                  </Badge>
+                )}
+              </span>
+            ),
+            members: o.members,
+            id: <code className="font-mono text-xs select-all">{o.id}</code>,
+          },
+        }))}
       />
       <Pager
         page={page}
@@ -766,20 +852,29 @@ async function Groups({ tenant, realm }: Context) {
   ])
   return (
     <DataTable
-      columns={[t("common.name"), ""]}
+      id="realm-groups"
+      columns={[
+        { id: "name", header: t("common.name"), sortable: true },
+        { id: "actions", header: "", align: "right", className: "w-0" },
+      ]}
       empty={t("realms.group.empty")}
-      rows={groups.map((group) => [
-        group,
-        <div key="delete" className="flex justify-end">
-          <ActionForm
-            action={deleteGroup.bind(null, tenant, realm.id, group)}
-            submit={t("common.delete")}
-            icon={<Trash2Icon />}
-            variant="ghost"
-            confirm={t("realms.group.deleteHint", { group })}
-          />
-        </div>,
-      ])}
+      rows={groups.map((group) => ({
+        id: group,
+        cells: {
+          name: group,
+          actions: (
+            <div className="flex justify-end">
+              <ActionForm
+                action={deleteGroup.bind(null, tenant, realm.id, group)}
+                submit={t("common.delete")}
+                icon={<Trash2Icon />}
+                variant="ghost"
+                confirm={t("realms.group.deleteHint", { group })}
+              />
+            </div>
+          ),
+        },
+      }))}
     />
   )
 }
@@ -853,50 +948,68 @@ async function Roles({ tenant, realm, query }: Context) {
   ])
   return (
     <PagedTable
+      id="realm-roles"
       page={query.page}
       params={{ tab: "roles" }}
+      sort={{ value: query.sort }}
       columns={[
-        t("common.name"),
-        t("realms.role.kind"),
-        t("realms.role.permissions"),
-        "",
+        { id: "name", header: t("common.name"), sortable: true },
+        { id: "kind", header: t("realms.role.kind"), sortable: true },
+        { id: "permissions", header: t("realms.role.permissions") },
+        { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.role.empty")}
-      rows={roles.map((role) => [
-        <span key="n" className="flex flex-col">
-          <span className="flex items-center gap-2 font-medium">
-            {role.name}
-            {role.manage_members && (
-              <Badge variant="secondary">{t("realms.role.manageShort")}</Badge>
-            )}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {role.description}
-          </span>
-        </span>,
-        t(`realms.role.kind.${role.kind}`),
-        <code key="p" className="font-mono text-xs">
-          {role.permissions.join(" ") || "–"}
-        </code>,
-        <div key="x" className="flex justify-end gap-1">
-          <CreateDialog
-            icon={<PencilIcon />}
-            iconOnly
-            trigger={t("realms.client.edit")}
-            title={role.name}
-            action={saveRole.bind(null, tenant, realm.id, role.id)}
-            submit={t("common.save")}
-          >
-            <RoleForm role={role} />
-          </CreateDialog>
-          <ActionForm
-            action={deleteRole.bind(null, tenant, realm.id, role.id)}
-            submit={t("common.delete")}
-            confirm={t("realms.role.deleteConfirm")}
-            icon={<Trash2Icon />}
-          />
-        </div>,
-      ])}
+      rows={roles.map((role) => ({
+        id: role.id,
+        sortValues: {
+          name: role.name,
+          kind: t(`realms.role.kind.${role.kind}`),
+        },
+        cells: {
+          name: (
+            <span className="flex flex-col">
+              <span className="flex items-center gap-2 font-medium">
+                {role.name}
+                {role.manage_members && (
+                  <Badge variant="secondary">
+                    {t("realms.role.manageShort")}
+                  </Badge>
+                )}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {role.description}
+              </span>
+            </span>
+          ),
+          kind: t(`realms.role.kind.${role.kind}`),
+          permissions: (
+            <code className="font-mono text-xs">
+              {role.permissions.join(" ") || "–"}
+            </code>
+          ),
+          actions: (
+            <RowActions
+              label={role.name}
+              actions={[
+                {
+                  kind: "form",
+                  label: t("realms.client.edit"),
+                  title: role.name,
+                  action: saveRole.bind(null, tenant, realm.id, role.id),
+                  submit: t("common.save"),
+                  fields: <RoleForm role={role} />,
+                },
+                {
+                  label: t("common.delete"),
+                  action: deleteRole.bind(null, tenant, realm.id, role.id),
+                  confirm: t("realms.role.deleteConfirm"),
+                  destructive: true,
+                },
+              ]}
+            />
+          ),
+        },
+      }))}
     />
   )
 }

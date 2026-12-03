@@ -73,27 +73,37 @@ export default async function GitHubPage({
       >
         <DataTable
           bare
-          columns={[t("github.account"), t("github.connectedAt"), ""]}
+          id="github-installations"
+          columns={[
+            { id: "account", header: t("github.account"), sortable: true },
+            {
+              id: "connected",
+              header: t("github.connectedAt"),
+              sortable: true,
+            },
+            { id: "actions", header: "", align: "right", className: "w-0" },
+          ]}
           empty={t("github.none")}
-          rows={connection.installations.map((i) => [
-            <span key="a" className="font-medium">
-              {i.account}
-            </span>,
-            date.format(new Date(i.created_at)),
-            writable ? (
-              <ActionForm
-                key="d"
-                action={unbindInstallation.bind(
-                  null,
-                  tenant,
-                  i.installation_id
-                )}
-                submit={t("github.disconnect")}
-                confirm={t("github.disconnectConfirm")}
-                icon={<Trash2Icon />}
-              />
-            ) : null,
-          ])}
+          rows={connection.installations.map((i) => ({
+            id: String(i.installation_id),
+            sortValues: { account: i.account, connected: i.created_at },
+            cells: {
+              account: <span className="font-medium">{i.account}</span>,
+              connected: date.format(new Date(i.created_at)),
+              actions: writable ? (
+                <ActionForm
+                  action={unbindInstallation.bind(
+                    null,
+                    tenant,
+                    i.installation_id
+                  )}
+                  submit={t("github.disconnect")}
+                  confirm={t("github.disconnectConfirm")}
+                  icon={<Trash2Icon />}
+                />
+              ) : null,
+            },
+          }))}
         />
       </SectionCard>
     </>

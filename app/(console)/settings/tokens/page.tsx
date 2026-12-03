@@ -52,40 +52,46 @@ export default async function TokenSettings() {
       >
         <DataTable
           bare
+          id="tokens"
           columns={[
-            t("common.name"),
-            t("tokens.tenant"),
-            t("tokens.scopes"),
-            t("tokens.expires"),
-            t("tokens.lastUsed"),
-            "",
+            { id: "name", header: t("common.name"), sortable: true },
+            { id: "tenant", header: t("tokens.tenant"), sortable: true },
+            { id: "scopes", header: t("tokens.scopes") },
+            { id: "expires", header: t("tokens.expires"), sortable: true },
+            { id: "lastUsed", header: t("tokens.lastUsed"), sortable: true },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("tokens.empty")}
-          rows={tokens.map((k) => [
-            <span key="n" className="font-medium">
-              {k.name}
-            </span>,
-            tenantName(k.tenant_id),
-            <code key="s" className="font-mono text-xs">
-              {k.scopes.join(" ")}
-            </code>,
-            k.expired ? (
-              <Badge key="e" variant="destructive">
-                {t("tokens.expired")}
-              </Badge>
-            ) : (
-              date.format(new Date(k.expires_at))
-            ),
-            k.last_used_at
-              ? date.format(new Date(k.last_used_at))
-              : t("tokens.never"),
-            <ActionForm
-              key="r"
-              action={revokeToken.bind(null, k.id)}
-              submit={t("tokens.revoke")}
-              icon={<BanIcon />}
-            />,
-          ])}
+          rows={tokens.map((k) => ({
+            id: k.id,
+            sortValues: {
+              name: k.name,
+              expires: k.expires_at,
+              lastUsed: k.last_used_at,
+            },
+            cells: {
+              name: <span className="font-medium">{k.name}</span>,
+              tenant: tenantName(k.tenant_id),
+              scopes: (
+                <code className="font-mono text-xs">{k.scopes.join(" ")}</code>
+              ),
+              expires: k.expired ? (
+                <Badge variant="destructive">{t("tokens.expired")}</Badge>
+              ) : (
+                date.format(new Date(k.expires_at))
+              ),
+              lastUsed: k.last_used_at
+                ? date.format(new Date(k.last_used_at))
+                : t("tokens.never"),
+              actions: (
+                <ActionForm
+                  action={revokeToken.bind(null, k.id)}
+                  submit={t("tokens.revoke")}
+                  icon={<BanIcon />}
+                />
+              ),
+            },
+          }))}
         />
       </SectionCard>
       <SectionCard
@@ -96,29 +102,37 @@ export default async function TokenSettings() {
       >
         <DataTable
           bare
+          id="registry-logins"
           columns={[
-            t("common.name"),
-            t("registry.lastUsed"),
-            t("registry.expires"),
-            "",
+            { id: "name", header: t("common.name"), sortable: true },
+            { id: "lastUsed", header: t("registry.lastUsed"), sortable: true },
+            { id: "expires", header: t("registry.expires"), sortable: true },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("registry.noLogins")}
-          rows={logins.map((l) => [
-            <span key="n" className="font-medium">
-              {l.label}
-            </span>,
-            l.last_used_at
-              ? date.format(new Date(l.last_used_at))
-              : t("tokens.never"),
-            date.format(new Date(l.expires_at)),
-            <ActionForm
-              key="r"
-              action={revokeRegistryLogin.bind(null, l.id)}
-              submit={t("registry.revoke")}
-              confirm={t("registry.revokeConfirm")}
-              icon={<BanIcon />}
-            />,
-          ])}
+          rows={logins.map((l) => ({
+            id: l.id,
+            sortValues: {
+              name: l.label,
+              lastUsed: l.last_used_at,
+              expires: l.expires_at,
+            },
+            cells: {
+              name: <span className="font-medium">{l.label}</span>,
+              lastUsed: l.last_used_at
+                ? date.format(new Date(l.last_used_at))
+                : t("tokens.never"),
+              expires: date.format(new Date(l.expires_at)),
+              actions: (
+                <ActionForm
+                  action={revokeRegistryLogin.bind(null, l.id)}
+                  submit={t("registry.revoke")}
+                  confirm={t("registry.revokeConfirm")}
+                  icon={<BanIcon />}
+                />
+              ),
+            },
+          }))}
         />
       </SectionCard>
     </div>

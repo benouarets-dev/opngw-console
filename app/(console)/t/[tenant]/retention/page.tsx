@@ -88,14 +88,19 @@ export default async function RetentionPage({
         >
           <DataTable
             bare
-            columns={[t("retention.data"), t("retention.days")]}
+            id="retention-periods"
+            columns={[
+              { id: "data", header: t("retention.data") },
+              { id: "days", header: t("retention.days") },
+            ]}
             empty="–"
-            rows={fields.map(([name, value]) => [
-              t(`retention.${name}`),
-              <span key="v" className="tabular-nums">
-                {value}
-              </span>,
-            ])}
+            rows={fields.map(([name, value]) => ({
+              id: name,
+              cells: {
+                data: t(`retention.${name}`),
+                days: <span className="tabular-nums">{value}</span>,
+              },
+            }))}
           />
         </SectionCard>
       )}
@@ -107,11 +112,13 @@ export default async function RetentionPage({
         >
           <DataTable
             bare
+            id="retention-deletions"
+            // The newest 100 deletions; the headers sort them in the browser.
             columns={[
-              t("retention.at"),
-              t("retention.kind"),
-              t("retention.before"),
-              t("retention.deleted"),
+              { id: "at", header: t("retention.at"), sortable: true },
+              { id: "kind", header: t("retention.kind"), sortable: true },
+              { id: "before", header: t("retention.before") },
+              { id: "deleted", header: t("retention.deleted"), sortable: true },
             ]}
             empty={t("retention.noDeletions")}
             rows={deletions.map((r) => {
@@ -121,16 +128,26 @@ export default async function RetentionPage({
                 deleted?: number
               }
               const kind = KINDS.find((k) => k === after.kind)
-              return [
-                date.format(new Date(r.at)),
-                kind ? t(`retention.kind.${kind}`) : (after.kind ?? "–"),
-                <code key="b" className="font-mono text-xs">
-                  {after.before ?? "–"}
-                </code>,
-                <span key="d" className="tabular-nums">
-                  {number.format(after.deleted ?? 0)}
-                </span>,
-              ]
+              return {
+                id: r.id,
+                sortValues: { at: r.at, deleted: after.deleted ?? 0 },
+                cells: {
+                  at: date.format(new Date(r.at)),
+                  kind: kind
+                    ? t(`retention.kind.${kind}`)
+                    : (after.kind ?? "–"),
+                  before: (
+                    <code className="font-mono text-xs">
+                      {after.before ?? "–"}
+                    </code>
+                  ),
+                  deleted: (
+                    <span className="tabular-nums">
+                      {number.format(after.deleted ?? 0)}
+                    </span>
+                  ),
+                },
+              }
             })}
           />
         </SectionCard>

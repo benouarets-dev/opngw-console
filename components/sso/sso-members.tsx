@@ -43,47 +43,47 @@ export async function SsoMembers({
         bare
         page={page}
         name="accounts"
-        columns={[t("common.name"), t("common.email"), t("sso.signIn"), ""]}
+        id="sso-members"
+        columns={[
+          { id: "name", header: t("common.name"), sortable: true },
+          { id: "email", header: t("common.email"), sortable: true },
+          { id: "signIn", header: t("sso.signIn") },
+          { id: "actions", header: "", align: "right", className: "w-0" },
+        ]}
         empty="–"
         rows={users.map((u) => {
           const status = u.super_admin ? (
-            <Badge key="s" variant="outline">
-              {t("sso.neverForced")}
-            </Badge>
+            <Badge variant="outline">{t("sso.neverForced")}</Badge>
           ) : u.sso_idp_id === idp.id ? (
-            <Badge key="s">{t("sso.forced")}</Badge>
+            <Badge>{t("sso.forced")}</Badge>
           ) : u.sso_idp_id ? (
-            <Badge key="s" variant="destructive">
-              {t("sso.otherIdp")}
-            </Badge>
+            <Badge variant="destructive">{t("sso.otherIdp")}</Badge>
           ) : (
-            <Badge key="s" variant="secondary">
-              {t("sso.passkey")}
-            </Badge>
+            <Badge variant="secondary">{t("sso.passkey")}</Badge>
           )
           const action = u.super_admin ? null : u.sso_idp_id === idp.id ? (
             <ActionForm
-              key="a"
               action={unbindUser.bind(null, base, u.id)}
               submit={t("sso.release")}
               icon={<LockOpenIcon />}
             />
           ) : u.sso_idp_id ? null : (
             <ActionForm
-              key="a"
               action={bindUser.bind(null, base, u.id)}
               submit={t("sso.enforce")}
               icon={<LockIcon />}
             />
           )
-          return [
-            <span key="n" className="font-medium">
-              {u.display_name}
-            </span>,
-            u.email,
-            status,
-            action,
-          ]
+          return {
+            id: u.id,
+            sortValues: { name: u.display_name },
+            cells: {
+              name: <span className="font-medium">{u.display_name}</span>,
+              email: u.email,
+              signIn: status,
+              actions: action,
+            },
+          }
         })}
       />
     </SectionCard>

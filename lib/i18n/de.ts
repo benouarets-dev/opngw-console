@@ -69,8 +69,10 @@ export const de: Messages = {
   "nav.settings": "Einstellungen",
   "nav.tenant": "Tenant",
   "tenants.find": "Tenant suchen…",
-  "tenants.switchHint": "Tenants, die du anlegst oder denen du beitrittst, erscheinen hier zum schnellen Wechseln.",
-  "tenants.newHint": "Ein eigener Bereich für Applications, Daten und Einstellungen",
+  "tenants.switchHint":
+    "Tenants, die du anlegst oder denen du beitrittst, erscheinen hier zum schnellen Wechseln.",
+  "tenants.newHint":
+    "Ein eigener Bereich für Applications, Daten und Einstellungen",
   "tenants.search": "Tenants nach Name oder ID suchen…",
   "tenants.all": "Zu allen Tenants",
   "nav.switchTenant": "Tenant wechseln",
@@ -1158,6 +1160,9 @@ export const de: Messages = {
   "pager.range": "{from}–{to} von {total}",
   "pager.previous": "Vorherige Seite",
   "pager.next": "Nächste Seite",
+  "table.columns": "Spalten",
+  "table.showColumns": "Spalten anzeigen",
+  "common.actions": "Aktionen",
   "sso.enforceNew":
     "Für neue Konten erzwingen (neue Mitglieder / neue Plattform-Admins melden sich nur noch hierüber an)",
   "sso.disconnect": "Trennen",
@@ -1619,7 +1624,8 @@ export const de: Messages = {
   "deploy.stepImport": "Repository importieren",
   "deploy.stepInputs": "Variablen und Secrets ergänzen",
   "deploy.stepDeploy": "Deployen",
-  "deploy.installedHint": "Ein verbundenes GitHub-Konto kann dieses Repository lesen.",
+  "deploy.installedHint":
+    "Ein verbundenes GitHub-Konto kann dieses Repository lesen.",
   "apps.createdAt": "Angelegt",
   "apps.copyId": "Anwendungs-ID kopieren",
   "apps.autoDeployShort": "Deploy bei Push",

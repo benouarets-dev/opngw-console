@@ -66,7 +66,8 @@ export const en = {
   "nav.settings": "Settings",
   "nav.tenant": "Tenant",
   "tenants.find": "Find tenant…",
-  "tenants.switchHint": "Tenants you create or join appear here for quick switching.",
+  "tenants.switchHint":
+    "Tenants you create or join appear here for quick switching.",
   "tenants.newHint": "A separate space for applications, data and settings",
   "tenants.search": "Search tenants by name or ID…",
   "tenants.all": "Go to all tenants",
@@ -1144,6 +1145,9 @@ export const en = {
   "pager.range": "{from}–{to} of {total}",
   "pager.previous": "Previous page",
   "pager.next": "Next page",
+  "table.columns": "Columns",
+  "table.showColumns": "Show columns",
+  "common.actions": "Actions",
   "sso.enforceNew":
     "Enforce for new accounts (new members / new platform admins sign in with this provider only)",
   "sso.disconnect": "Disconnect",
@@ -1599,7 +1603,8 @@ export const en = {
   "deploy.stepImport": "Import the repository",
   "deploy.stepInputs": "Add variables and secrets",
   "deploy.stepDeploy": "Deploy",
-  "deploy.installedHint": "A connected GitHub account can read this repository.",
+  "deploy.installedHint":
+    "A connected GitHub account can read this repository.",
   "apps.createdAt": "Created",
   "apps.copyId": "Copy application ID",
   "apps.autoDeployShort": "Deploy on push",

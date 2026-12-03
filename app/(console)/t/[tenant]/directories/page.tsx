@@ -20,9 +20,12 @@ export default async function DirectoriesPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ q?: string; page?: string }>
+  searchParams: Promise<{ q?: string; page?: string; sort?: string }>
 }) {
-  const [{ tenant }, { q, page }] = await Promise.all([params, searchParams])
+  const [{ tenant }, { q, page, sort }] = await Promise.all([
+    params,
+    searchParams,
+  ])
   const { entry } = await getTenant(tenant)
   const t = await getT()
   const directories = await load<Directory[]>(`/tenants/${tenant}/directories`)
@@ -42,41 +45,45 @@ export default async function DirectoriesPage({
       <PagedTable
         page={page}
         params={{ q }}
+        id="directories"
+        sort={{ value: sort }}
         toolbar={<SearchField placeholder={t("search.table")} value={q} />}
         columns={[
-          t("common.name"),
-          t("directories.issuer"),
-          t("directories.audiences"),
-          { label: "", align: "right", className: "w-0" },
+          { id: "name", header: t("common.name"), sortable: true },
+          { id: "issuer", header: t("directories.issuer"), sortable: true },
+          { id: "audiences", header: t("directories.audiences") },
+          { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("directories.empty")}
         emptyIcon={ShieldCheckIcon}
         rows={directories
           .filter((d) => matches(q, d.name, d.issuer))
           .map((d) => ({
-            key: d.id,
-            cells: [
-              <span key="n" className="flex items-center gap-2 font-medium">
-                {d.name}
-                {d.introspection && (
-                  <Badge variant="secondary">{t("directories.opaque")}</Badge>
-                )}
-              </span>,
-              <code key="i" className="font-mono text-xs">
-                {d.issuer}
-              </code>,
-              <code key="a" className="font-mono text-xs">
-                {d.audiences.join(" ")}
-              </code>,
-              writable ? (
+            id: d.id,
+            sortValues: { name: d.name, issuer: d.issuer },
+            cells: {
+              name: (
+                <span className="flex items-center gap-2 font-medium">
+                  {d.name}
+                  {d.introspection && (
+                    <Badge variant="secondary">{t("directories.opaque")}</Badge>
+                  )}
+                </span>
+              ),
+              issuer: <code className="font-mono text-xs">{d.issuer}</code>,
+              audiences: (
+                <code className="font-mono text-xs">
+                  {d.audiences.join(" ")}
+                </code>
+              ),
+              actions: writable ? (
                 <ActionForm
-                  key="d"
                   action={deleteDirectory.bind(null, tenant, d.id)}
                   submit={t("common.delete")}
                   icon={<Trash2Icon />}
                 />
               ) : null,
-            ],
+            },
           }))}
       />
     </>

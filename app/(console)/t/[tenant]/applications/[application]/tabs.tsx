@@ -314,33 +314,36 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
         <SectionCard title={t("apps.components")} flush>
           <DataTable
             bare
+            id="app-components"
             columns={[
-              t("common.name"),
-              t("apps.kind"),
-              { label: t("apps.port"), align: "right" },
-              t("apps.routes"),
-              t("apps.bindings"),
+              { id: "name", header: t("common.name"), sortable: true },
+              { id: "kind", header: t("apps.kind") },
+              { id: "port", header: t("apps.port"), align: "right" },
+              { id: "routes", header: t("apps.routes") },
+              { id: "bindings", header: t("apps.bindings") },
             ]}
             empty={t("apps.empty")}
             rows={app.components
               .filter((component) => !component.postgres)
               .map((component) => ({
-                key: component.name,
-                cells: [
-                  <code key="n" className="font-mono text-xs">
-                    {component.name}
-                  </code>,
-                  t(`apps.kind.${component.kind}`),
-                  component.port ?? "–",
-                  component.routes.length > 0 ? (
-                    <span className="font-mono text-xs">
-                      {component.routes.join(", ")}
-                    </span>
-                  ) : (
-                    <Muted>–</Muted>
+                id: component.name,
+                sortValues: { name: component.name },
+                cells: {
+                  name: (
+                    <code className="font-mono text-xs">{component.name}</code>
                   ),
-                  <Names key="b" names={component.bindings} />,
-                ],
+                  kind: t(`apps.kind.${component.kind}`),
+                  port: component.port ?? "–",
+                  routes:
+                    component.routes.length > 0 ? (
+                      <span className="font-mono text-xs">
+                        {component.routes.join(", ")}
+                      </span>
+                    ) : (
+                      <Muted>–</Muted>
+                    ),
+                  bindings: <Names names={component.bindings} />,
+                },
               }))}
           />
         </SectionCard>
@@ -348,38 +351,45 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
           <SectionCard title={t("apps.bindings")} flush>
             <DataTable
               bare
+              id="app-resources"
               columns={[
-                t("common.name"),
-                t("apps.resourceKind"),
-                t("apps.provider"),
-                t("apps.usedBy"),
+                { id: "name", header: t("common.name"), sortable: true },
+                { id: "kind", header: t("apps.resourceKind") },
+                { id: "provider", header: t("apps.provider") },
+                { id: "usedBy", header: t("apps.usedBy") },
               ]}
               empty="–"
               rows={app.resources.map((resource) => ({
-                key: resource.name,
-                cells: [
-                  <Link
-                    key="n"
-                    href={resourceHref(base, resource)}
-                    className="font-mono text-xs underline-offset-4 hover:underline"
-                  >
-                    {resource.name}
-                  </Link>,
-                  <span key="k" className="flex items-center gap-2">
-                    {t(`apps.resource.${resource.kind}`)}
-                    {resource.version && (
-                      <Badge variant="secondary">{resource.version}</Badge>
-                    )}
-                  </span>,
-                  resource.provider === "external"
-                    ? t("apps.providerExternal")
-                    : t("apps.providerOpngw"),
-                  resource.used_by.length > 0 ? (
-                    <Names key="u" names={resource.used_by} />
-                  ) : (
-                    <Muted key="u">{t("apps.unused")}</Muted>
+                id: resource.name,
+                sortValues: { name: resource.name },
+                cells: {
+                  name: (
+                    <Link
+                      href={resourceHref(base, resource)}
+                      className="font-mono text-xs underline-offset-4 hover:underline"
+                    >
+                      {resource.name}
+                    </Link>
                   ),
-                ],
+                  kind: (
+                    <span className="flex items-center gap-2">
+                      {t(`apps.resource.${resource.kind}`)}
+                      {resource.version && (
+                        <Badge variant="secondary">{resource.version}</Badge>
+                      )}
+                    </span>
+                  ),
+                  provider:
+                    resource.provider === "external"
+                      ? t("apps.providerExternal")
+                      : t("apps.providerOpngw"),
+                  usedBy:
+                    resource.used_by.length > 0 ? (
+                      <Names names={resource.used_by} />
+                    ) : (
+                      <Muted>{t("apps.unused")}</Muted>
+                    ),
+                },
               }))}
             />
           </SectionCard>
@@ -392,29 +402,33 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
           >
             <DataTable
               bare
+              id="app-containers"
               columns={[
-                t("apps.component"),
-                { label: t("apps.replica"), align: "right" },
-                t("apps.state"),
-                t("apps.version"),
-                t("apps.detail"),
+                { id: "component", header: t("apps.component") },
+                { id: "replica", header: t("apps.replica"), align: "right" },
+                { id: "state", header: t("apps.state") },
+                { id: "version", header: t("apps.version") },
+                { id: "detail", header: t("apps.detail") },
               ]}
               empty="–"
               rows={latest.containers.map((c) => ({
-                key: `${c.component}-${c.replica}-${c.current}`,
-                cells: [
-                  <code key="n" className="font-mono text-xs">
-                    {c.component}
-                  </code>,
-                  c.replica,
-                  c.state,
-                  c.current ? t("apps.versionNew") : t("apps.versionOld"),
-                  c.exit_code !== null ? (
-                    t("apps.exitCode", { code: String(c.exit_code) })
-                  ) : (
-                    <Muted>{c.message ?? "–"}</Muted>
+                id: `${c.component}-${c.replica}-${c.current}`,
+                cells: {
+                  component: (
+                    <code className="font-mono text-xs">{c.component}</code>
                   ),
-                ],
+                  replica: c.replica,
+                  state: c.state,
+                  version: c.current
+                    ? t("apps.versionNew")
+                    : t("apps.versionOld"),
+                  detail:
+                    c.exit_code !== null ? (
+                      t("apps.exitCode", { code: String(c.exit_code) })
+                    ) : (
+                      <Muted>{c.message ?? "–"}</Muted>
+                    ),
+                },
               }))}
             />
           </SectionCard>
@@ -427,25 +441,29 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
         >
           <DataTable
             bare
+            id="app-recent-deployments"
             columns={[
-              t("apps.deployedAt"),
-              t("apps.environment"),
-              t("apps.status"),
+              { id: "deployedAt", header: t("apps.deployedAt") },
+              { id: "environment", header: t("apps.environment") },
+              { id: "status", header: t("apps.status") },
             ]}
             empty={t("apps.noDeployments")}
             rows={history.deployments.slice(0, 5).map((d) => ({
-              key: d.id,
-              cells: [
-                <span key="t" className="whitespace-nowrap">
-                  {dateTime.format(new Date(d.created_at))}
-                </span>,
-                d.environment,
-                <DeploymentBadge
-                  key="s"
-                  status={ctx.shown(d)}
-                  label={t(`apps.status.${ctx.shown(d)}`)}
-                />,
-              ],
+              id: d.id,
+              cells: {
+                deployedAt: (
+                  <span className="whitespace-nowrap">
+                    {dateTime.format(new Date(d.created_at))}
+                  </span>
+                ),
+                environment: d.environment,
+                status: (
+                  <DeploymentBadge
+                    status={ctx.shown(d)}
+                    label={t(`apps.status.${ctx.shown(d)}`)}
+                  />
+                ),
+              },
             }))}
           />
         </SectionCard>
@@ -465,61 +483,69 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
       >
         <DataTable
           bare
+          id="app-deployments"
+          // The API has no sort: these headers sort only the loaded page in the browser.
           columns={[
-            t("apps.deployment"),
-            t("apps.status"),
-            t("apps.images"),
-            t("apps.deployedAt"),
-            { label: "", align: "right", className: "w-0" },
+            { id: "deployment", header: t("apps.deployment") },
+            { id: "status", header: t("apps.status"), sortable: true },
+            { id: "images", header: t("apps.images") },
+            { id: "deployedAt", header: t("apps.deployedAt"), sortable: true },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("apps.noDeployments")}
           rows={history.deployments.map((d) => ({
-            key: d.id,
-            cells: [
-              <div key="i" className="flex flex-col">
-                <code className="font-mono text-xs font-semibold">
-                  {d.id.slice(-8)}
+            id: d.id,
+            sortValues: { status: ctx.shown(d), deployedAt: d.created_at },
+            cells: {
+              deployment: (
+                <div className="flex flex-col">
+                  <code className="font-mono text-xs font-semibold">
+                    {d.id.slice(-8)}
+                  </code>
+                  <Muted>{d.environment}</Muted>
+                </div>
+              ),
+              status: (
+                <div className="flex flex-col items-start gap-1">
+                  <DeploymentBadge
+                    status={ctx.shown(d)}
+                    label={t(`apps.status.${ctx.shown(d)}`)}
+                  />
+                  {d.message && (
+                    <span className="max-w-xs text-xs whitespace-normal text-muted-foreground">
+                      {d.message}
+                    </span>
+                  )}
+                </div>
+              ),
+              images: (
+                <code className="block max-w-sm font-mono text-xs whitespace-normal text-muted-foreground">
+                  {Object.entries(d.images)
+                    .map(([c, image]) => `${c}: ${shortImage(image)}`)
+                    .join(", ") || "–"}
                 </code>
-                <Muted>{d.environment}</Muted>
-              </div>,
-              <div key="s" className="flex flex-col items-start gap-1">
-                <DeploymentBadge
-                  status={ctx.shown(d)}
-                  label={t(`apps.status.${ctx.shown(d)}`)}
-                />
-                {d.message && (
-                  <span className="max-w-xs text-xs whitespace-normal text-muted-foreground">
-                    {d.message}
-                  </span>
-                )}
-              </div>,
-              <code
-                key="m"
-                className="block max-w-sm font-mono text-xs whitespace-normal text-muted-foreground"
-              >
-                {Object.entries(d.images)
-                  .map(([c, image]) => `${c}: ${shortImage(image)}`)
-                  .join(", ") || "–"}
-              </code>,
-              <span key="t" className="whitespace-nowrap text-muted-foreground">
-                {dateTime.format(new Date(d.created_at))}
-              </span>,
-              ctx.writable && d.status !== "pending" ? (
-                <ActionForm
-                  key="r"
-                  action={redeploy.bind(null, tenant, app.id, d.id)}
-                  submit={
-                    <>
-                      <RotateCcwIcon data-icon="inline-start" />
-                      {t("apps.redeploy")}
-                    </>
-                  }
-                  confirm={t("apps.redeployConfirm")}
-                  size="sm"
-                  variant="outline"
-                />
-              ) : null,
-            ],
+              ),
+              deployedAt: (
+                <span className="whitespace-nowrap text-muted-foreground">
+                  {dateTime.format(new Date(d.created_at))}
+                </span>
+              ),
+              actions:
+                ctx.writable && d.status !== "pending" ? (
+                  <ActionForm
+                    action={redeploy.bind(null, tenant, app.id, d.id)}
+                    submit={
+                      <>
+                        <RotateCcwIcon data-icon="inline-start" />
+                        {t("apps.redeploy")}
+                      </>
+                    }
+                    confirm={t("apps.redeployConfirm")}
+                    size="sm"
+                    variant="outline"
+                  />
+                ) : null,
+            },
           }))}
         />
       </SectionCard>
@@ -673,16 +699,19 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
           >
             <DataTable
               bare
-              columns={[t("common.name"), t("apps.value")]}
+              id="app-variables"
+              columns={[
+                { id: "name", header: t("common.name"), sortable: true },
+                { id: "value", header: t("apps.value") },
+              ]}
               empty="–"
               rows={inputs.variables.map((v) => ({
-                key: v.name,
-                cells: [
-                  <code key="n" className="font-mono text-xs">
-                    {v.name}
-                  </code>,
-                  v.value ?? v.default ?? "–",
-                ],
+                id: v.name,
+                sortValues: { name: v.name },
+                cells: {
+                  name: <code className="font-mono text-xs">{v.name}</code>,
+                  value: v.value ?? v.default ?? "–",
+                },
               }))}
             />
           </SectionCard>
@@ -705,30 +734,35 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
       >
         <DataTable
           bare
+          id="app-secrets"
           columns={[
-            t("apps.environment"),
-            t("common.name"),
-            t("apps.source"),
-            t("apps.changedAt"),
-            { label: "", align: "right", className: "w-0" },
+            {
+              id: "environment",
+              header: t("apps.environment"),
+              sortable: true,
+            },
+            { id: "name", header: t("common.name"), sortable: true },
+            { id: "source", header: t("apps.source") },
+            { id: "changedAt", header: t("apps.changedAt"), sortable: true },
+            { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("apps.noSecrets")}
           rows={secrets.map((s) => ({
-            key: `${s.environment}/${s.name}`,
-            cells: [
-              s.environment,
-              <code key="n" className="font-mono text-xs">
-                {s.name}
-              </code>,
-              t(
+            id: `${s.environment}/${s.name}`,
+            sortValues: { name: s.name, changedAt: s.updated_at },
+            cells: {
+              environment: s.environment,
+              name: <code className="font-mono text-xs">{s.name}</code>,
+              source: t(
                 `apps.source.${inputs.secrets.find((i) => i.name === s.name)?.source ?? "input"}`
               ),
-              <span key="c" className="whitespace-nowrap text-muted-foreground">
-                {dateTime.format(new Date(s.updated_at))}
-              </span>,
-              ctx.writable ? (
+              changedAt: (
+                <span className="whitespace-nowrap text-muted-foreground">
+                  {dateTime.format(new Date(s.updated_at))}
+                </span>
+              ),
+              actions: ctx.writable ? (
                 <ActionForm
-                  key="d"
                   action={deleteSecret.bind(
                     null,
                     tenant,
@@ -748,7 +782,7 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
                   variant="destructive"
                 />
               ) : null,
-            ],
+            },
           }))}
         />
       </SectionCard>

@@ -1,4 +1,4 @@
-import { PowerIcon, ShieldAlertIcon, Trash2Icon } from "lucide-react"
+import { ShieldAlertIcon, Trash2Icon } from "lucide-react"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CollapsibleSection } from "@/components/page/collapsible-section"
@@ -15,6 +15,7 @@ import {
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
 import { PagedTable } from "@/components/page/paged-table"
+import { RowActions } from "@/components/page/row-actions"
 import { SettingsRows } from "@/components/page/settings-rows"
 import { StatusBadge } from "@/components/page/status-badge"
 import { Badge } from "@/components/ui/badge"
@@ -80,6 +81,8 @@ export default async function FirewallPage({
     lists?: string
     q?: string
     action?: string
+    sort?: string
+    listsSort?: string
   }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
@@ -139,14 +142,16 @@ export default async function FirewallPage({
             {t("firewall.rulesHint")}
           </p>
           <PagedTable
+            id="firewall-rules"
             page={page}
             params={{ tab: "rules", q, action }}
+            sort={{ value: query.sort }}
             toolbar={
               <>
                 <SearchField
                   placeholder={t("search.table")}
                   value={q}
-                  keep={{ tab: "rules", action }}
+                  keep={{ tab: "rules", action, sort: query.sort }}
                 />
                 <FilterMenu
                   label={t("filter.title")}
@@ -172,11 +177,20 @@ export default async function FirewallPage({
               </>
             }
             columns={[
-              { label: "#", className: "w-10" },
-              t("firewall.description"),
-              t("firewall.expression"),
-              t("firewall.action"),
-              { label: "", align: "right", className: "w-0" },
+              {
+                id: "position",
+                header: "#",
+                className: "w-10",
+                sortable: true,
+              },
+              {
+                id: "description",
+                header: t("firewall.description"),
+                sortable: true,
+              },
+              { id: "expression", header: t("firewall.expression") },
+              { id: "action", header: t("firewall.action"), sortable: true },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("firewall.emptyRules")}
             emptyIcon={ShieldAlertIcon}
@@ -188,57 +202,66 @@ export default async function FirewallPage({
                   matches(q, r.description, r.expression)
               )
               .map(({ r, index }) => ({
-                key: r.id,
-                cells: [
-                  <span key="p" className="text-muted-foreground tabular-nums">
-                    {index + 1}
-                  </span>,
-                  <span key="d" className="flex items-center gap-2 font-medium">
-                    {r.description || "–"}
-                    {!r.enabled && (
-                      <StatusBadge tone="neutral">
-                        {t("firewall.disabled")}
-                      </StatusBadge>
-                    )}
-                  </span>,
-                  <code
-                    key="e"
-                    className="block max-w-xl font-mono text-xs break-all whitespace-normal"
-                  >
-                    {r.expression}
-                  </code>,
-                  <Badge
-                    key="a"
-                    variant={
-                      r.action.type === "block" ? "destructive" : "secondary"
-                    }
-                  >
-                    {describe(r.action)}
-                  </Badge>,
-                  writable ? (
-                    <span key="x" className="flex justify-end gap-1">
-                      <ActionForm
-                        action={setRuleEnabled.bind(
-                          null,
-                          tenant,
-                          r,
-                          !r.enabled
-                        )}
-                        submit={
-                          r.enabled
-                            ? t("firewall.disable")
-                            : t("firewall.enable")
-                        }
-                        icon={<PowerIcon />}
-                      />
-                      <ActionForm
-                        action={deleteRule.bind(null, tenant, r.id)}
-                        submit={t("common.delete")}
-                        icon={<Trash2Icon />}
-                      />
+                id: r.id,
+                sortValues: {
+                  position: index + 1,
+                  description: r.description,
+                  action: describe(r.action),
+                },
+                cells: {
+                  position: (
+                    <span className="text-muted-foreground tabular-nums">
+                      {index + 1}
                     </span>
+                  ),
+                  description: (
+                    <span className="flex items-center gap-2 font-medium">
+                      {r.description || "–"}
+                      {!r.enabled && (
+                        <StatusBadge tone="neutral">
+                          {t("firewall.disabled")}
+                        </StatusBadge>
+                      )}
+                    </span>
+                  ),
+                  expression: (
+                    <code className="block max-w-xl font-mono text-xs break-all whitespace-normal">
+                      {r.expression}
+                    </code>
+                  ),
+                  action: (
+                    <Badge
+                      variant={
+                        r.action.type === "block" ? "destructive" : "secondary"
+                      }
+                    >
+                      {describe(r.action)}
+                    </Badge>
+                  ),
+                  actions: writable ? (
+                    <RowActions
+                      label={r.description || r.id}
+                      actions={[
+                        {
+                          label: r.enabled
+                            ? t("firewall.disable")
+                            : t("firewall.enable"),
+                          action: setRuleEnabled.bind(
+                            null,
+                            tenant,
+                            r,
+                            !r.enabled
+                          ),
+                        },
+                        {
+                          label: t("common.delete"),
+                          action: deleteRule.bind(null, tenant, r.id),
+                          destructive: true,
+                        },
+                      ]}
+                    />
                   ) : null,
-                ],
+                },
               }))}
           />
         </>
@@ -249,39 +272,43 @@ export default async function FirewallPage({
             {t("firewall.listsHint")}
           </p>
           <PagedTable
+            id="firewall-lists"
             page={listsPage}
             name="lists"
             params={{ tab: "lists" }}
+            sort={{ value: query.listsSort, name: "listsSort" }}
             columns={[
-              t("firewall.listName"),
-              { label: t("firewall.itemCount"), align: "right" },
-              t("firewall.items"),
-              { label: "", align: "right", className: "w-0" },
+              { id: "name", header: t("firewall.listName"), sortable: true },
+              {
+                id: "count",
+                header: t("firewall.itemCount"),
+                align: "right",
+                sortable: true,
+              },
+              { id: "items", header: t("firewall.items") },
+              { id: "actions", header: "", align: "right", className: "w-0" },
             ]}
             empty={t("firewall.emptyLists")}
             rows={lists.map((l) => ({
-              key: l.id,
-              cells: [
-                <code key="n" className="font-mono font-medium">
-                  ${l.name}
-                </code>,
-                l.items.length,
-                <code
-                  key="i"
-                  className="block font-mono text-xs break-all whitespace-normal text-muted-foreground"
-                >
-                  {l.items.slice(0, 5).join(" ")}
-                  {l.items.length > 5 ? " …" : ""}
-                </code>,
-                writable ? (
+              id: l.id,
+              sortValues: { name: l.name, count: l.items.length },
+              cells: {
+                name: <code className="font-mono font-medium">${l.name}</code>,
+                count: l.items.length,
+                items: (
+                  <code className="block font-mono text-xs break-all whitespace-normal text-muted-foreground">
+                    {l.items.slice(0, 5).join(" ")}
+                    {l.items.length > 5 ? " …" : ""}
+                  </code>
+                ),
+                actions: writable ? (
                   <ActionForm
-                    key="d"
                     action={deleteRuleList.bind(null, tenant, l.id)}
                     submit={t("common.delete")}
                     icon={<Trash2Icon />}
                   />
                 ) : null,
-              ],
+              },
             }))}
           />
         </>
@@ -460,35 +487,36 @@ export default async function FirewallPage({
               }
             >
               <DataTable
+                id="waf-exceptions"
                 columns={[
-                  t("waf.rule"),
-                  t("waf.pathPrefix"),
-                  t("waf.location"),
-                  { label: "", align: "right", className: "w-0" },
+                  { id: "rule", header: t("waf.rule"), sortable: true },
+                  { id: "path", header: t("waf.pathPrefix") },
+                  { id: "location", header: t("waf.location") },
+                  {
+                    id: "actions",
+                    header: "",
+                    align: "right",
+                    className: "w-0",
+                  },
                 ]}
                 empty={t("waf.noExceptions")}
                 rows={waf.exceptions.map((e, index) => ({
-                  key: `${index}-${e.rule}`,
-                  cells: [
-                    <code key="r" className="font-mono text-xs">
-                      {e.rule}
-                    </code>,
-                    e.path_prefix ? (
-                      <code key="p" className="font-mono text-xs">
-                        {e.path_prefix}
-                      </code>
+                  id: `${index}-${e.rule}`,
+                  sortValues: { rule: e.rule },
+                  cells: {
+                    rule: <code className="font-mono text-xs">{e.rule}</code>,
+                    path: e.path_prefix ? (
+                      <code className="font-mono text-xs">{e.path_prefix}</code>
                     ) : (
                       "–"
                     ),
-                    e.location ? (
-                      <code key="l" className="font-mono text-xs">
-                        {e.location}
-                      </code>
+                    location: e.location ? (
+                      <code className="font-mono text-xs">{e.location}</code>
                     ) : (
                       "–"
                     ),
-                    writable ? (
-                      <Tooltip key="d">
+                    actions: writable ? (
+                      <Tooltip>
                         <TooltipTrigger
                           render={
                             <Button
@@ -509,7 +537,7 @@ export default async function FirewallPage({
                         <TooltipContent>{t("common.delete")}</TooltipContent>
                       </Tooltip>
                     ) : null,
-                  ],
+                  },
                 }))}
               />
             </CollapsibleSection>
