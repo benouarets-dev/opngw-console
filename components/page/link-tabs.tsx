@@ -28,7 +28,7 @@ export function LinkTabs({
     <nav
       aria-label={label}
       className={cn(
-        "-mt-2 flex w-full [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden border-b [&::-webkit-scrollbar]:hidden",
+        "-mt-2 flex w-full [scrollbar-width:none] gap-0.5 overflow-x-auto overflow-y-hidden border-b [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
@@ -41,17 +41,24 @@ export function LinkTabs({
             scroll={false}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors",
-              active && "font-medium text-foreground after:bg-foreground"
+              "group relative flex shrink-0 items-center pt-1 pb-2 text-sm whitespace-nowrap outline-none",
+              "after:absolute after:inset-x-1 after:-bottom-px after:h-0.5 after:rounded-full",
+              active && "after:bg-foreground"
             )}
           >
-            {tab.label}
-            {tab.badge !== undefined && tab.badge > 0 && (
-              <span className="rounded-full bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground tabular-nums">
-                {tab.badge}
-              </span>
-            )}
+            <span
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50",
+                active && "text-foreground"
+              )}
+            >
+              {tab.label}
+              {tab.badge !== undefined && tab.badge > 0 && (
+                <span className="rounded-full bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground tabular-nums group-hover:bg-background">
+                  {tab.badge}
+                </span>
+              )}
+            </span>
           </Link>
         )
       })}
