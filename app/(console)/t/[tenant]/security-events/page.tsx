@@ -1,26 +1,34 @@
-import { ArrowRightIcon, FilterIcon, SirenIcon } from "lucide-react"
 import Link from "next/link"
 
-import { DataTable } from "@/components/page/data-table"
-import { ShareBar } from "@/components/page/share-bar"
-import { TopListCard } from "@/components/page/top-list"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { FacetSection } from "@/components/logs/facet-section"
+import { LogHistogram } from "@/components/logs/log-histogram"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { topBy } from "@/lib/analytics"
+  LogExplorer,
+  LogSearch,
+  RefreshLink,
+} from "@/components/logs/log-explorer"
+import { PanelFooter, TimeRangeSection } from "@/components/logs/log-panel"
+import { LogFooter, LogTable } from "@/components/logs/log-table"
+import type { Tone } from "@/components/page/status-badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import {
+  bucketize,
+  countBy,
+  facetOptions,
+  inRange,
+  linker,
+  now,
+  parseRange,
+  query,
+  withQuery,
+} from "@/lib/logs"
 import { getTenant } from "@/lib/session"
 import type { FirewallRule, SecurityEvent } from "@/lib/types"
 
 const PAGE = 100
+
+const ACTIONS = ["block", "log", "skip", "set_header"]
 
 const ACTION_COLORS: Record<string, string> = {
   block: "var(--destructive)",
@@ -29,193 +37,220 @@ const ACTION_COLORS: Record<string, string> = {
   set_header: "var(--chart-1)",
 }
 
-/** What the firewall blocked or logged: shares, top rules and routes, then the events. */
+const ACTION_TONE: Record<string, Tone> = {
+  block: "danger",
+  log: "warning",
+  skip: "neutral",
+  set_header: "info",
+}
+
+/**
+ * What the firewall blocked or logged, as a log explorer. Action and rule filter on the control
+ * plane; time range and method narrow the loaded events.
+ */
 export default async function SecurityEventsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ tenant: string }>
-  searchParams: Promise<{ action?: string; rule?: string; before_at?: string }>
+  searchParams: Promise<{
+    action?: string
+    rule?: string
+    before_at?: string
+    range?: string
+    method?: string
+  }>
 }) {
   const [{ tenant }, filter] = await Promise.all([params, searchParams])
   await getTenant(tenant)
   const [t, locale] = await Promise.all([getT(), getLocale()])
-  const query = new URLSearchParams({ limit: String(PAGE) })
-  for (const key of ["action", "rule", "before_at"] as const) {
-    const value = filter[key]?.trim()
-    if (value) query.set(key, value)
-  }
+  const action = filter.action?.trim() || undefined
+  const rule = filter.rule?.trim() || undefined
+  const api = query({ action, rule, before_at: filter.before_at })
+  api.set("limit", String(PAGE))
   const [events, rules] = await Promise.all([
-    load<SecurityEvent[]>(`/tenants/${tenant}/security-events?${query}`),
+    load<SecurityEvent[]>(`/tenants/${tenant}/security-events?${api}`),
     load<FirewallRule[]>(`/tenants/${tenant}/firewall/rules`),
   ])
   // Custom rules are reported by id; show their description.
   const ruleName = new Map(rules.map((r) => [r.id, r.description || r.id]))
+
+  const range = parseRange(filter.range)
+  const method = filter.method?.trim().toUpperCase() || undefined
+  const at = now()
+  const { rows: windowed, exhausted } = inRange(events, range, at)
+  const rows = method ? windowed.filter((e) => e.method === method) : windowed
+
+  const base = `/t/${tenant}/security-events`
+  const state = query({ action, rule, range, method })
+  const link = linker(base, state)
+  const current = withQuery(
+    base,
+    query({ ...Object.fromEntries(state), before_at: filter.before_at })
+  )
+  const filtered = state.size > 0
+  const last = events.at(-1)
+  // A time cursor: ids of different gateways (data regions, ADR-0042) are not comparable.
+  const olderHref =
+    events.length === PAGE && !exhausted && last
+      ? withQuery(
+          base,
+          query({
+            ...Object.fromEntries(state),
+            before_at: String(Date.parse(last.at)),
+          })
+        )
+      : undefined
+
+  const count = new Intl.NumberFormat(locale)
+  const format = (n: number) => count.format(n)
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: "short",
     timeStyle: "medium",
   })
-  const older = new URLSearchParams(query)
-  older.delete("limit")
-  const last = events.at(-1)
-  // A time cursor: ids of different gateways (data regions, ADR-0042) are not comparable.
-  if (last) older.set("before_at", String(Date.parse(last.at)))
-  // Summaries of the events on this page, linking into filtered views.
-  const link = (key: string, value: string) => {
-    const next = new URLSearchParams(query)
-    next.delete("limit")
-    next.delete("before_at")
-    next.set(key, value)
-    return `/t/${tenant}/security-events?${next}`
-  }
-  const count = new Intl.NumberFormat(locale)
-  const percent = new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: 1,
-  })
-  const actions = Object.entries(
-    events.reduce<Record<string, number>>((acc, e) => {
-      acc[e.action] = (acc[e.action] ?? 0) + 1
-      return acc
-    }, {})
-  )
-    .sort((a, b) => b[1] - a[1])
-    .map(([action, n]) => ({
-      key: action,
-      label: action,
-      count: n,
-      color: ACTION_COLORS[action] ?? "var(--chart-1)",
-      href: link("action", action),
-    }))
-  const topRules = topBy(events, (e) => e.rule, {
-    format: (n) => count.format(n),
-    href: (rule) => link("rule", rule),
-  }).map((row) => ({ ...row, label: ruleName.get(row.key) ?? row.key }))
-  const topRoutes = topBy(events, (e) => e.route, {
-    format: (n) => count.format(n),
-  })
-  return (
+
+  const panel = (
     <>
-      {events.length > 0 && (
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardDescription>
-                {t("events.summary", { count: count.format(events.length) })}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ShareBar
-                shares={actions}
-                format={(n, share) =>
-                  `${count.format(n)} · ${percent.format(share)}`
-                }
-              />
-            </CardContent>
-          </Card>
-          <TopListCard title={t("events.topRules")} rows={topRules} empty="–" />
-          <TopListCard
-            title={t("events.topRoutes")}
-            rows={topRoutes}
-            empty="–"
-          />
-        </div>
-      )}
-      <DataTable
-        toolbar={
-          // A plain GET form: the filter lives in the URL and can be shared.
-          <form
-            key={query.toString()}
-            action=""
-            className="flex flex-wrap items-center gap-2"
-          >
-            <NativeSelect
-              name="action"
-              aria-label={t("events.action")}
-              defaultValue={filter.action ?? ""}
-            >
-              <NativeSelectOption value="">
-                {t("events.allActions")}
-              </NativeSelectOption>
-              {["block", "log", "skip", "set_header"].map((a) => (
-                <NativeSelectOption key={a} value={a}>
-                  {a}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <Input
-              name="rule"
-              aria-label={t("events.rule")}
-              defaultValue={filter.rule ?? ""}
-              placeholder={`${t("events.rule")}: managed:sqli`}
-              className="w-60 font-mono"
-            />
-            <Button type="submit" variant="outline">
-              <FilterIcon data-icon="inline-start" />
-              {t("events.filter")}
-            </Button>
-          </form>
-        }
-        columns={[
-          t("events.at"),
-          t("events.action"),
-          t("events.rule"),
-          t("events.location"),
-          t("events.route"),
-          t("events.requestId"),
-        ]}
+      <TimeRangeSection range={range} href={(r) => link({ range: r })} />
+      <FacetSection
+        title={t("events.action")}
+        options={facetOptions(
+          countBy(rows, (e) => e.action),
+          {
+            values: ACTIONS,
+            selected: action,
+            href: (a) => link({ action: a }),
+            format,
+            swatch: (a) => ACTION_COLORS[a],
+          }
+        )}
+      />
+      <FacetSection
+        title={t("events.rule")}
+        options={facetOptions(
+          countBy(rows, (e) => e.rule),
+          {
+            selected: rule,
+            href: (r) => link({ rule: r }),
+            format,
+            label: (id) => ruleName.get(id) ?? id,
+          }
+        )}
+      />
+      <FacetSection
+        title={t("logs.method")}
+        options={facetOptions(
+          countBy(windowed, (e) => e.method),
+          { selected: method, href: (m) => link({ method: m }), format }
+        )}
+      />
+      <FacetSection
+        title={t("logs.route")}
+        defaultOpen={false}
+        options={facetOptions(
+          countBy(rows, (e) => e.route),
+          // No route filter on the control plane: the routes link into the traffic log.
+          {
+            href: (route) =>
+              withQuery(`/t/${tenant}/traffic`, query({ route })),
+            format,
+          }
+        )}
+      />
+      <PanelFooter
+        rows={count.format(events.length)}
+        clearHref={filtered ? base : undefined}
+      />
+    </>
+  )
+
+  const toolbar = (
+    <>
+      <LogSearch
+        name="rule"
+        value={rule}
+        placeholder={t("logs.eventsSearch")}
+        keep={state}
+      />
+      <RefreshLink href={current} />
+    </>
+  )
+
+  return (
+    <LogExplorer
+      panel={panel}
+      toolbar={toolbar}
+      histogram={
+        <LogHistogram
+          buckets={bucketize(rows, (e) => e.action === "block", {
+            range,
+            at,
+          })}
+          okLabel={t("logs.events")}
+          errorLabel={t("logs.blocked")}
+        />
+      }
+      footer={
+        <LogFooter
+          shown={count.format(rows.length)}
+          loaded={
+            rows.length !== events.length
+              ? count.format(events.length)
+              : undefined
+          }
+          olderHref={olderHref}
+          newestHref={filter.before_at ? link() : undefined}
+          rangeEnd={!!range && exhausted}
+        />
+      }
+    >
+      <LogTable
         empty={t("events.empty")}
-        emptyIcon={SirenIcon}
-        rows={events.map((e) => ({
+        clearHref={filtered ? base : undefined}
+        columns={[
+          { label: t("events.at") },
+          { label: t("events.rule"), className: "max-w-64" },
+          { label: t("events.action") },
+          { label: t("events.route"), className: "max-w-96" },
+          { label: t("events.location") },
+          { label: t("events.requestId") },
+        ]}
+        rows={rows.map((e) => ({
           key: `${e.request_id}-${e.rule}-${e.at}`,
+          tone: ACTION_TONE[e.action] ?? "neutral",
+          toneLabel: e.action,
           cells: [
-            <span key="t" className="whitespace-nowrap tabular-nums">
+            <span key="t" className="text-muted-foreground tabular-nums">
               {date.format(new Date(e.at))}
             </span>,
-            <Badge
+            <span key="r" title={e.rule}>
+              {ruleName.get(e.rule) ?? e.rule}
+            </span>,
+            <span
               key="a"
-              variant={e.action === "block" ? "destructive" : "secondary"}
+              className={e.action === "block" ? "text-destructive" : undefined}
             >
               {e.action}
-            </Badge>,
-            <code key="r" className="font-mono text-xs" title={e.rule}>
-              {ruleName.get(e.rule) ?? e.rule}
-            </code>,
-            e.location ? (
-              <code key="l" className="font-mono text-xs">
-                {e.location}
-              </code>
-            ) : (
-              "–"
-            ),
-            <span key="p" className="text-xs">
-              <span className="text-muted-foreground">{e.method}</span>{" "}
-              <code className="font-mono">{e.route}</code>
             </span>,
+            <span key="p" title={`${e.method} ${e.route}`}>
+              <span className="text-muted-foreground">{e.method}</span>{" "}
+              {e.route}
+            </span>,
+            e.location || "–",
             <Link
               key="i"
-              href={`/t/${tenant}/traffic?request_id=${encodeURIComponent(e.request_id)}`}
-              className="font-mono text-xs text-muted-foreground underline-offset-4 hover:underline"
+              href={withQuery(
+                `/t/${tenant}/traffic`,
+                query({ request_id: e.request_id })
+              )}
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               title={t("traffic.open")}
             >
               {e.request_id.slice(-12)}
             </Link>,
           ],
         }))}
-        footer={
-          events.length === PAGE && (
-            <Button
-              variant="outline"
-              className="self-start"
-              nativeButton={false}
-              render={<Link href={`?${older}`} />}
-            >
-              {t("events.older")}
-              <ArrowRightIcon data-icon="inline-end" />
-            </Button>
-          )
-        }
       />
-    </>
+    </LogExplorer>
   )
 }

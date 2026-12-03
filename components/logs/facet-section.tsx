@@ -34,7 +34,9 @@ export function PanelSection({
   children: React.ReactNode
 }) {
   return (
+    // Remounts when a filter of the section is set or cleared: it opens with it.
     <Collapsible
+      key={String(defaultOpen || active)}
       defaultOpen={defaultOpen || active}
       render={<section className="border-b" />}
     >
