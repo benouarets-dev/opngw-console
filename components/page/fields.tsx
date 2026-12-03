@@ -160,3 +160,26 @@ export function CheckboxField({
     </Field>
   )
 }
+
+/** The organization of a new resource: a hidden field with one, a select with several. */
+export function OrganizationField({
+  label,
+  organizations,
+}: {
+  label: string
+  organizations: { id: string; name: string }[]
+}) {
+  if (organizations.length === 1) {
+    return (
+      <input type="hidden" name="organization" value={organizations[0].id} />
+    )
+  }
+  return (
+    <SelectField
+      name="organization"
+      label={label}
+      required
+      options={organizations.map((o) => ({ value: o.id, label: o.name }))}
+    />
+  )
+}
