@@ -186,7 +186,7 @@ export function ActionForm({
   hint,
   danger,
   icon,
-  footer,
+  layout,
 }: {
   action: Action
   children?: React.ReactNode
@@ -211,8 +211,15 @@ export function ActionForm({
   danger?: boolean
   /** An icon-only submit (row actions): `submit` becomes its tooltip and accessible name. */
   icon?: React.ReactNode
-  /** Places the submit button yourself, e.g. in a sticky footer (receives the button). */
-  footer?: (button: React.ReactNode) => React.ReactNode
+  /**
+   * Lays the form out yourself (create pages): receives the outcome (error, one-time secret), the
+   * submit button and whether the action succeeded with something to show (`done`).
+   */
+  layout?: (parts: {
+    outcome: React.ReactNode
+    button: React.ReactNode
+    done: boolean
+  }) => React.ReactNode
 }) {
   const { t } = useI18n()
   const form = React.useRef<HTMLFormElement>(null)
@@ -301,9 +308,19 @@ export function ActionForm({
       action={run}
       className={cn("flex flex-col gap-4", className)}
     >
-      {children}
-      <Outcome state={state} />
-      {footer ? footer(button) : button}
+      {layout ? (
+        layout({
+          outcome: <Outcome state={state} />,
+          button,
+          done: Boolean(state.ok && (state.secret || state.download)),
+        })
+      ) : (
+        <>
+          {children}
+          <Outcome state={state} />
+          {button}
+        </>
+      )}
     </form>
   )
 }

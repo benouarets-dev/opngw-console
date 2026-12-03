@@ -2,12 +2,11 @@ import { DatabaseIcon, Trash2Icon } from "lucide-react"
 import Link from "next/link"
 
 import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
+import { NewButton } from "@/components/page/new-button"
 import { DataTable, SearchField } from "@/components/page/data-table"
 import { FilterMenu } from "@/components/page/filter-menu"
 import { ResourceCard, ResourceGrid } from "@/components/page/resource-grid"
 import { type View, ViewToggle } from "@/components/page/view-toggle"
-import { SelectField, TextField } from "@/components/page/fields"
 import { LinkTabs } from "@/components/page/link-tabs"
 import { PageHeader } from "@/components/page/page-header"
 import { Pager } from "@/components/page/pager"
@@ -17,7 +16,7 @@ import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
 import type { HostedDatabase, PostgresInstance } from "@/lib/types"
 
-import { createDatabase, createPostgres, deleteDatabase } from "./actions"
+import { deleteDatabase } from "./actions"
 import { InstanceStatus } from "./instance-status"
 
 /**
@@ -97,16 +96,6 @@ export default async function DatabasesPage({
   })
   const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const base = `/t/${tenant}/databases`
-  const nameField = (
-    <TextField
-      name="name"
-      label={t("common.name")}
-      required
-      maxLength={63}
-      pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?"
-      placeholder="shop"
-    />
-  )
   const toolbar = (
     <>
       <SearchField
@@ -194,43 +183,14 @@ export default async function DatabasesPage({
         description={t("databases.hint")}
       >
         {writable && tab === "sqlite" && (
-          <CreateDialog
-            trigger={t("databases.newSqlite")}
-            title={t("databases.newSqlite")}
-            description={t("databases.newSqliteHint")}
-            action={createDatabase.bind(null, tenant)}
-            submit={t("common.create")}
-          >
-            {nameField}
-            <TextField
-              name="max_megabytes"
-              type="number"
-              min={1}
-              max={10240}
-              label={t("databases.maxSize")}
-              description={t("databases.maxSizeHint")}
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/databases/new`}>
+            {t("databases.newSqlite")}
+          </NewButton>
         )}
         {writable && tab === "postgres" && (
-          <CreateDialog
-            trigger={t("databases.newPostgres")}
-            title={t("databases.newPostgres")}
-            description={t("databases.newPostgresHint")}
-            action={createPostgres.bind(null, tenant)}
-            submit={t("common.create")}
-          >
-            {nameField}
-            <SelectField
-              name="version"
-              label={t("databases.version")}
-              defaultValue="18"
-              options={["18", "17", "16"].map((v) => ({
-                value: v,
-                label: `PostgreSQL ${v}`,
-              }))}
-            />
-          </CreateDialog>
+          <NewButton href={`/t/${tenant}/databases/postgres/new`}>
+            {t("databases.newPostgres")}
+          </NewButton>
         )}
       </PageHeader>
       <LinkTabs
