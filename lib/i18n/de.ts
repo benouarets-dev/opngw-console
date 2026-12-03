@@ -1374,6 +1374,9 @@ export const de: Messages = {
   "apps.next.environmentHint":
     "Werte, die die Komponenten beim Start lesen, je Umgebung.",
   "apps.latestDeployment": "Letztes Deployment",
+  "view.grid": "Raster",
+  "view.list": "Liste",
+  "apps.lastDeployment": "Letztes Deployment",
   "apps.domains": "Domains",
   "apps.dangerZone": "Anwendung löschen",
   "apps.deleteHint":

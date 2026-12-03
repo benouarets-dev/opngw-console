@@ -1357,6 +1357,9 @@ export const en = {
   "apps.next.environmentHint":
     "Values the components read at start, per environment.",
   "apps.latestDeployment": "Latest deployment",
+  "view.grid": "Grid",
+  "view.list": "List",
+  "apps.lastDeployment": "Last deployment",
   "apps.domains": "Domains",
   "apps.dangerZone": "Delete application",
   "apps.deleteHint":
