@@ -87,14 +87,15 @@ export function DataTable({
     </Table>
   )
   if (bare) {
-    return rows.length === 0 ? (
-      <p
-        className={cn("px-4 py-6 text-center text-muted-foreground", className)}
-      >
-        {empty}
-      </p>
-    ) : (
-      <div className={className}>{table}</div>
+    return (
+      <div className={className}>
+        {rows.length === 0 ? (
+          <p className="px-4 py-6 text-center text-muted-foreground">{empty}</p>
+        ) : (
+          table
+        )}
+        {footer && <div className="border-t px-4 py-3">{footer}</div>}
+      </div>
     )
   }
   return (
