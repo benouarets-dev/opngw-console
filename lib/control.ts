@@ -6,7 +6,8 @@ import { redirect } from "next/navigation"
 // Server-side client of the opngw management API. Only the console server talks to opngw-control;
 // it forwards the user's session cookie and identifies itself with the console origin (ADR-0009).
 
-const CONTROL_URL = process.env.OPNGW_CONTROL_URL ?? "http://127.0.0.1:8080"
+export const CONTROL_URL =
+  process.env.OPNGW_CONTROL_URL ?? "http://127.0.0.1:8080"
 const API_VERSION = "1"
 export const PUBLIC_ORIGIN =
   process.env.OPNGW_PUBLIC_ORIGIN ?? "http://localhost:3000"

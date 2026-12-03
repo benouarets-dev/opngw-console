@@ -15,7 +15,9 @@ export function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Development: the Next.js dev overlay injects <style> without a nonce (a nonce would disable
     // 'unsafe-inline'); production keeps nonce-only styles.
-    isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
+    isDev
+      ? "style-src 'self' 'unsafe-inline'"
+      : `style-src 'self' 'nonce-${nonce}'`,
     // UI primitives position popovers with inline style attributes; inline <style>/<script> stay blocked.
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
@@ -39,8 +41,10 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Pages only: the API is proxied to opngw-control, which sets its own headers.
-      source: "/((?!api|brand|_next/static|_next/image|favicon.ico).*)",
+      // Pages only: the API is proxied to opngw-control, which sets its own headers; the CLI's
+      // install script (`/cli/install`) is plain text without a session and sets its own.
+      source:
+        "/((?!api|brand|cli/install|_next/static|_next/image|favicon.ico).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
