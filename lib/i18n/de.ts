@@ -1706,4 +1706,6 @@ export const de: Messages = {
     "Diese Regel löschen? Sie gilt ab sofort nicht mehr.",
   "firewall.deleteListConfirm":
     "Diese Liste löschen? Regeln, die sie nutzen, treffen ihre Einträge nicht mehr.",
+  "realms.inviteWithdrawConfirm":
+    "Der Einladungslink funktioniert dann nicht mehr.",
 }

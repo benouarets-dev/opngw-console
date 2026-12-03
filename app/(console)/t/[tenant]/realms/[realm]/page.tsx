@@ -1,15 +1,21 @@
 import {
+  AppWindowIcon,
   BadgeCheckIcon,
+  Building2Icon,
   DownloadIcon,
   ExternalLinkIcon,
+  MailIcon,
+  ShieldIcon,
   Trash2Icon,
+  UserIcon,
+  UsersIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
 import { BrandingForm } from "@/components/realms/branding-form"
 import { CopyValue } from "@/components/page/copy-button"
+import { NameCell } from "@/components/page/name-cell"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import {
@@ -370,19 +376,31 @@ async function Applications({
         { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.client.empty")}
+      emptyIcon={AppWindowIcon}
+      emptyAction={
+        writable && (
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/clients/new`}>
+            {t("realms.client.new")}
+          </NewButton>
+        )
+      }
       rows={clients.map((client) => ({
         id: client.id,
         sortValues: { name: client.name },
         cells: {
-          name: <span className="font-medium">{client.name}</span>,
+          name: <NameCell icon={AppWindowIcon}>{client.name}</NameCell>,
           kind: t(`realms.kind.${client.kind}`),
           clientId: (
-            <code className="font-mono text-xs select-all">{client.id}</code>
-          ),
-          scopes: (
-            <code className="font-mono text-xs">
-              {client.scopes.join(" ") || "–"}
+            <code className="font-mono text-xs text-muted-foreground select-all">
+              {client.id}
             </code>
+          ),
+          scopes: client.scopes.length ? (
+            <code className="font-mono text-xs text-muted-foreground">
+              {client.scopes.join(" ")}
+            </code>
+          ) : (
+            "–"
           ),
           actions: writable ? (
             <RowActions
@@ -450,10 +468,7 @@ async function People({ tenant, realm, query }: Context) {
       ),
       load<RealmProvider[]>(`/tenants/${tenant}/realms/${realm.id}/providers`),
     ])
-  const time = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  })
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   const directoryRoles = roles.filter((r) => r.kind === "directory")
   const [roleAssignments, groupAssignments] = await Promise.all([
     directoryRoles.length === 0
@@ -499,7 +514,7 @@ async function People({ tenant, realm, query }: Context) {
         // The API has no sort: these headers sort only the loaded page in the browser.
         columns={[
           { id: "name", header: t("common.name"), sortable: true },
-          { id: "email", header: t("common.email"), sortable: true },
+          { id: "id", header: "ID" },
           { id: "methods", header: t("realms.people.methods") },
           {
             id: "lastSignIn",
@@ -509,6 +524,14 @@ async function People({ tenant, realm, query }: Context) {
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("realms.people.empty")}
+        emptyIcon={UserIcon}
+        emptyAction={
+          <NewButton
+            href={`/t/${tenant}/realms/${realm.id}/invitations/new?tab=people`}
+          >
+            {t("realms.invite")}
+          </NewButton>
+        }
         rows={people.users.map((user) => ({
           id: user.id,
           sortValues: {
@@ -517,19 +540,25 @@ async function People({ tenant, realm, query }: Context) {
           },
           cells: {
             name: (
-              <span className="flex flex-col gap-0.5">
-                <span className="flex items-center gap-2 font-medium">
-                  {user.display_name}
-                  {user.disabled_at && (
+              <NameCell
+                icon={UserIcon}
+                description={user.email}
+                extra={
+                  user.disabled_at && (
                     <Badge variant="destructive">
                       {t("realms.people.disabled")}
                     </Badge>
-                  )}
-                </span>
-                <CopyValue value={user.id} label={t("realms.people.copyId")} />
-              </span>
+                  )
+                }
+              >
+                {user.display_name}
+              </NameCell>
             ),
-            email: user.email,
+            id: (
+              <code className="font-mono text-xs text-muted-foreground select-all">
+                {user.id}
+              </code>
+            ),
             methods:
               [
                 user.passkeys > 0
@@ -546,7 +575,7 @@ async function People({ tenant, realm, query }: Context) {
                 .filter(Boolean)
                 .join(", ") || "–",
             lastSignIn: user.last_sign_in_at
-              ? time.format(new Date(user.last_sign_in_at))
+              ? date.format(new Date(user.last_sign_in_at))
               : "–",
             actions: (
               <div className="flex justify-end gap-1">
@@ -744,6 +773,14 @@ async function Invitations({
         { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.inviteEmpty")}
+      emptyIcon={MailIcon}
+      emptyAction={
+        <NewButton
+          href={`/t/${tenant}/realms/${realm.id}/invitations/new?tab=invitations`}
+        >
+          {t("realms.invite")}
+        </NewButton>
+      }
       rows={invitations.map((invitation) => {
         const to = clients.find((c) => c.id === invitation.client_id)?.name
         return {
@@ -754,23 +791,23 @@ async function Invitations({
             expires: invitation.expires_at,
           },
           cells: {
-            email: invitation.email,
+            email: <NameCell icon={MailIcon}>{invitation.email}</NameCell>,
             to: to ?? "–",
             expires: date.format(new Date(invitation.expires_at)),
             actions: (
-              <div className="flex justify-end">
-                <ActionForm
-                  action={withdrawInvitation.bind(
-                    null,
-                    tenant,
-                    realm.id,
-                    invitation.email,
-                    invitation.organization_id
-                  )}
-                  submit={t("realms.inviteWithdraw")}
-                  icon={<Trash2Icon />}
-                />
-              </div>
+              <ActionForm
+                action={withdrawInvitation.bind(
+                  null,
+                  tenant,
+                  realm.id,
+                  invitation.email,
+                  invitation.organization_id
+                )}
+                submit={t("realms.inviteWithdraw")}
+                confirm={t("realms.inviteWithdrawConfirm")}
+                variant="destructive"
+                icon={<Trash2Icon />}
+              />
             ),
           },
         }
@@ -812,27 +849,37 @@ async function Organizations({ tenant, realm, query }: Context) {
           { id: "id", header: "ID" },
         ]}
         empty={t("realms.org.empty")}
+        emptyIcon={Building2Icon}
+        emptyAction={
+          <NewButton href={`/t/${tenant}/realms/${realm.id}/organizations/new`}>
+            {t("realms.org.new")}
+          </NewButton>
+        }
         rows={list.organizations.map((o) => ({
           id: o.id,
           sortValues: { name: o.name },
           cells: {
             name: (
-              <span className="flex items-center gap-2">
-                <Link
-                  href={`/t/${tenant}/realms/${realm.id}/organizations/${o.id}`}
-                  className="font-medium underline-offset-4 hover:underline"
-                >
-                  {o.name}
-                </Link>
-                {o.disabled_at && (
-                  <Badge variant="destructive">
-                    {t("realms.people.disabled")}
-                  </Badge>
-                )}
-              </span>
+              <NameCell
+                icon={Building2Icon}
+                href={`/t/${tenant}/realms/${realm.id}/organizations/${o.id}`}
+                extra={
+                  o.disabled_at && (
+                    <Badge variant="destructive">
+                      {t("realms.people.disabled")}
+                    </Badge>
+                  )
+                }
+              >
+                {o.name}
+              </NameCell>
             ),
             members: o.members,
-            id: <code className="font-mono text-xs select-all">{o.id}</code>,
+            id: (
+              <code className="font-mono text-xs text-muted-foreground select-all">
+                {o.id}
+              </code>
+            ),
           },
         }))}
       />
@@ -858,20 +905,25 @@ async function Groups({ tenant, realm }: Context) {
         { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.group.empty")}
+      emptyIcon={UsersIcon}
+      emptyAction={
+        <NewButton href={`/t/${tenant}/realms/${realm.id}/groups/new`}>
+          {t("realms.group.new")}
+        </NewButton>
+      }
       rows={groups.map((group) => ({
         id: group,
+        sortValues: { name: group },
         cells: {
-          name: group,
+          name: <NameCell icon={UsersIcon}>{group}</NameCell>,
           actions: (
-            <div className="flex justify-end">
-              <ActionForm
-                action={deleteGroup.bind(null, tenant, realm.id, group)}
-                submit={t("common.delete")}
-                icon={<Trash2Icon />}
-                variant="ghost"
-                confirm={t("realms.group.deleteHint", { group })}
-              />
-            </div>
+            <ActionForm
+              action={deleteGroup.bind(null, tenant, realm.id, group)}
+              submit={t("common.delete")}
+              icon={<Trash2Icon />}
+              variant="destructive"
+              confirm={t("realms.group.deleteHint", { group })}
+            />
           ),
         },
       }))}
@@ -959,6 +1011,12 @@ async function Roles({ tenant, realm, query }: Context) {
         { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.role.empty")}
+      emptyIcon={ShieldIcon}
+      emptyAction={
+        <NewButton href={`/t/${tenant}/realms/${realm.id}/roles/new`}>
+          {t("realms.role.new")}
+        </NewButton>
+      }
       rows={roles.map((role) => ({
         id: role.id,
         sortValues: {
@@ -967,25 +1025,27 @@ async function Roles({ tenant, realm, query }: Context) {
         },
         cells: {
           name: (
-            <span className="flex flex-col">
-              <span className="flex items-center gap-2 font-medium">
-                {role.name}
-                {role.manage_members && (
+            <NameCell
+              icon={ShieldIcon}
+              description={role.description || undefined}
+              extra={
+                role.manage_members && (
                   <Badge variant="secondary">
                     {t("realms.role.manageShort")}
                   </Badge>
-                )}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {role.description}
-              </span>
-            </span>
+                )
+              }
+            >
+              {role.name}
+            </NameCell>
           ),
           kind: t(`realms.role.kind.${role.kind}`),
-          permissions: (
-            <code className="font-mono text-xs">
-              {role.permissions.join(" ") || "–"}
+          permissions: role.permissions.length ? (
+            <code className="font-mono text-xs text-muted-foreground">
+              {role.permissions.join(" ")}
             </code>
+          ) : (
+            "–"
           ),
           actions: (
             <RowActions

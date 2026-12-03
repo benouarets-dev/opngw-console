@@ -1680,6 +1680,7 @@ export const en = {
   "firewall.deleteRuleConfirm": "Delete this rule? It stops applying at once.",
   "firewall.deleteListConfirm":
     "Delete this list? Rules that refer to it no longer match its entries.",
+  "realms.inviteWithdrawConfirm": "The invitation link stops working.",
 } as const
 
 export type MessageKey = keyof typeof en

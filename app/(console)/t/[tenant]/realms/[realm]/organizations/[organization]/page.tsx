@@ -1,8 +1,9 @@
-import { Trash2Icon } from "lucide-react"
+import { MailIcon, Trash2Icon, UserIcon } from "lucide-react"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/page/action-form"
 import { CopyValue } from "@/components/page/copy-button"
+import { NameCell } from "@/components/page/name-cell"
 import { NewButton } from "@/components/page/new-button"
 import { DataTable } from "@/components/page/data-table"
 import { CheckboxField, TextField } from "@/components/page/fields"
@@ -80,6 +81,13 @@ export default async function OrganizationPage({
       .filter(Boolean)
       .join(", ") || "–"
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+  const invite = (
+    <NewButton
+      href={`/t/${tenant}/realms/${realmId}/organizations/${id}/invitations/new`}
+    >
+      {t("realms.invite")}
+    </NewButton>
+  )
   return (
     <>
       <PageHeader
@@ -94,11 +102,7 @@ export default async function OrganizationPage({
           <CopyValue value={organization.id} label={t("realms.org.copyId")} />
         }
       >
-        <NewButton
-          href={`/t/${tenant}/realms/${realmId}/organizations/${id}/invitations/new`}
-        >
-          {t("realms.invite")}
-        </NewButton>
+        {invite}
       </PageHeader>
       <DataTable
         toolbar={
@@ -111,17 +115,21 @@ export default async function OrganizationPage({
         // The API has no sort: these headers sort only the loaded page in the browser.
         columns={[
           { id: "name", header: t("common.name"), sortable: true },
-          { id: "email", header: t("common.email"), sortable: true },
           { id: "roles", header: t("realms.tab.roles") },
           { id: "actions", header: "", align: "right", className: "w-0" },
         ]}
         empty={t("realms.org.noMembers")}
+        emptyIcon={UserIcon}
+        emptyAction={invite}
         rows={list.members.map((m) => ({
           id: m.user_id,
           sortValues: { name: m.display_name },
           cells: {
-            name: <span className="font-medium">{m.display_name}</span>,
-            email: m.email,
+            name: (
+              <NameCell icon={UserIcon} description={m.email}>
+                {m.display_name}
+              </NameCell>
+            ),
             roles: names(m.roles),
             actions: (
               <RowActions
@@ -181,27 +189,28 @@ export default async function OrganizationPage({
             { id: "actions", header: "", align: "right", className: "w-0" },
           ]}
           empty={t("realms.inviteEmpty")}
+          emptyIcon={MailIcon}
           rows={invitations.map((i) => ({
             id: i.email,
-            sortValues: { expires: i.expires_at },
+            sortValues: { email: i.email, expires: i.expires_at },
             cells: {
-              email: i.email,
+              email: <NameCell icon={MailIcon}>{i.email}</NameCell>,
               roles: names(i.roles),
               expires: date.format(new Date(i.expires_at)),
               actions: (
-                <div className="flex justify-end">
-                  <ActionForm
-                    action={withdrawInvitation.bind(
-                      null,
-                      tenant,
-                      realm.id,
-                      i.email,
-                      id
-                    )}
-                    submit={t("realms.inviteWithdraw")}
-                    icon={<Trash2Icon />}
-                  />
-                </div>
+                <ActionForm
+                  action={withdrawInvitation.bind(
+                    null,
+                    tenant,
+                    realm.id,
+                    i.email,
+                    id
+                  )}
+                  submit={t("realms.inviteWithdraw")}
+                  confirm={t("realms.inviteWithdrawConfirm")}
+                  variant="destructive"
+                  icon={<Trash2Icon />}
+                />
               ),
             },
           }))}

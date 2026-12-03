@@ -3,6 +3,8 @@ import { FingerprintIcon, TagsIcon, Trash2Icon } from "lucide-react"
 import { ActionForm } from "@/components/page/action-form"
 import { CreateDialog } from "@/components/page/create-dialog"
 import { DataTable } from "@/components/page/data-table"
+import { NameCell } from "@/components/page/name-cell"
+import { NewButton } from "@/components/page/new-button"
 import { SelectField, TextField } from "@/components/page/fields"
 import { RowActions } from "@/components/page/row-actions"
 import { load } from "@/lib/control"
@@ -40,11 +42,22 @@ export async function ProfileSchema({ tenant, realm }: Directory) {
         { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.attribute.empty")}
+      emptyIcon={TagsIcon}
+      emptyAction={
+        <NewButton href={`/t/${tenant}/realms/${realm}/attributes/new`}>
+          {t("realms.attribute.new")}
+        </NewButton>
+      }
       rows={fields.map((field) => ({
         id: field.key,
+        sortValues: { name: field.label, key: field.key },
         cells: {
-          name: field.label,
-          key: field.key,
+          name: <NameCell icon={TagsIcon}>{field.label}</NameCell>,
+          key: (
+            <code className="font-mono text-xs text-muted-foreground">
+              {field.key}
+            </code>
+          ),
           kind: t(`realms.attribute.${field.kind}`),
           actions: (
             <RowActions
@@ -100,25 +113,35 @@ export async function ExternalProviders({ tenant, realm }: Directory) {
         { id: "actions", header: "", align: "right", className: "w-0" },
       ]}
       empty={t("realms.provider.empty")}
+      emptyIcon={FingerprintIcon}
+      emptyAction={
+        <NewButton href={`/t/${tenant}/realms/${realm}/providers/new`}>
+          {t("realms.provider.new")}
+        </NewButton>
+      }
       rows={providers.map((provider) => ({
         id: provider.id,
+        sortValues: { name: provider.name, issuer: provider.issuer },
         cells: {
-          name: provider.name,
-          issuer: provider.issuer,
+          name: <NameCell icon={FingerprintIcon}>{provider.name}</NameCell>,
+          issuer: (
+            <code className="font-mono text-xs text-muted-foreground">
+              {provider.issuer}
+            </code>
+          ),
           actions: (
-            <div className="flex justify-end">
-              <ActionForm
-                action={removeRealmProvider.bind(
-                  null,
-                  tenant,
-                  realm,
-                  provider.id
-                )}
-                submit={t("common.delete")}
-                icon={<Trash2Icon />}
-                confirm={t("realms.provider.remove")}
-              />
-            </div>
+            <ActionForm
+              action={removeRealmProvider.bind(
+                null,
+                tenant,
+                realm,
+                provider.id
+              )}
+              submit={t("common.delete")}
+              variant="destructive"
+              icon={<Trash2Icon />}
+              confirm={t("realms.provider.remove")}
+            />
           ),
         },
       }))}
