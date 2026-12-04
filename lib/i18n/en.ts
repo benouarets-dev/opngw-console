@@ -2107,11 +2107,19 @@ export const en = {
   "appKv.metadataHint": "Optional: any JSON value, at most 1024 bytes.",
   "appKv.ttl": "Expires after (seconds)",
   "appKv.ttlHint":
-    "Optional, at least 60. Empty keeps the value until it is deleted.",
+    "Optional, at least 60. Empty here and below keeps the value until it is deleted.",
   "appKv.keyRequired": "Enter a key.",
   "appKv.metadataInvalid": "Metadata must be valid JSON.",
   "appKv.ttlInvalid":
     "The expiration is a whole number of seconds, at least 60.",
+  "appKv.expiresAt": "Or expires at (UTC)",
+  "appKv.expiresAtHint":
+    "Optional instead of the seconds: a date and time in UTC, at least a minute ahead. Editing starts with the value's current expiry.",
+  "appKv.expirationBoth":
+    "Give either the seconds or the date and time, not both.",
+  "appKv.expirationInvalid":
+    "The expiry is a date and time in UTC at least a minute from now.",
+  "appKv.expirationEpoch": "Seconds since the epoch",
   "appKv.delete": "Delete key",
   "appKv.deleteConfirm":
     "Delete the key {key} and its value? This cannot be undone.",

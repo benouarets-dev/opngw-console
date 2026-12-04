@@ -603,7 +603,22 @@ function ValuePanel({
         rows
         items={[
           { label: t("appKv.size"), value: size(value.size) },
-          { label: t("appKv.expiration"), value: expires(value.expiration) },
+          {
+            label: t("appKv.expiration"),
+            value: value.expiration ? (
+              <span className="flex flex-col items-end gap-0.5">
+                <span>{expires(value.expiration)}</span>
+                <code
+                  className="font-mono text-xs text-muted-foreground"
+                  title={t("appKv.expirationEpoch")}
+                >
+                  {value.expiration}
+                </code>
+              </span>
+            ) : (
+              expires(value.expiration)
+            ),
+          },
         ]}
       />
       <SectionCard title={t("appKv.metadata")}>
@@ -647,10 +662,12 @@ function PutDialog({
   at: number
 }) {
   const binary = current !== null && current.text === null
-  const remaining =
-    current?.expiration != null
-      ? Math.max(60, current.expiration - at)
+  // Editing keeps the exact expiry: the absolute field starts at it (UTC, to the second).
+  const expiresAt =
+    current?.expiration != null && current.expiration - at >= 60
+      ? new Date(current.expiration * 1000).toISOString().slice(0, 19)
       : undefined
+  const earliest = new Date((at + 60) * 1000).toISOString().slice(0, 16)
   return (
     <CreateDialog
       trigger={trigger}
@@ -705,7 +722,15 @@ function PutDialog({
         min={60}
         label={t("appKv.ttl")}
         description={t("appKv.ttlHint")}
-        defaultValue={remaining !== undefined ? String(remaining) : ""}
+      />
+      <TextField
+        name="expires_at"
+        type="datetime-local"
+        step={1}
+        min={earliest}
+        label={t("appKv.expiresAt")}
+        description={t("appKv.expiresAtHint")}
+        defaultValue={expiresAt ?? ""}
       />
     </CreateDialog>
   )

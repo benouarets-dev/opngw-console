@@ -14,7 +14,10 @@ import { kvPage, valueApi } from "./paths"
 const text = (formData: FormData, name: string) =>
   String(formData.get(name) ?? "")
 
-/** Stores a value (text or base64) with optional metadata and expiration, then opens it. */
+/**
+ * Stores a value (text or base64) with optional metadata and an expiration, either relative
+ * (`ttl` seconds) or absolute (`expires_at`, a date and time in UTC), then opens it.
+ */
 export async function putValue(
   tenant: string,
   id: string,
@@ -42,6 +45,19 @@ export async function putValue(
   if (ttl !== undefined && (!Number.isInteger(ttl) || ttl < 60)) {
     return { error: t("appKv.ttlInvalid") }
   }
+  // `datetime-local` without a zone: the field is labelled UTC.
+  const rawAt = text(formData, "expires_at").trim()
+  const expiration =
+    rawAt === "" ? undefined : Math.floor(Date.parse(`${rawAt}Z`) / 1000)
+  if (expiration !== undefined) {
+    if (ttl !== undefined) return { error: t("appKv.expirationBoth") }
+    if (
+      !Number.isFinite(expiration) ||
+      expiration < Math.floor(Date.now() / 1000) + 60
+    ) {
+      return { error: t("appKv.expirationInvalid") }
+    }
+  }
   try {
     await control(valueApi(tenant, id, environment, namespace, key), {
       method: "PUT",
@@ -49,6 +65,7 @@ export async function putValue(
         [encoding]: encoding === "base64" ? value.replace(/\s+/g, "") : value,
         ...(metadata !== undefined ? { metadata } : {}),
         ...(ttl !== undefined ? { expiration_ttl: ttl } : {}),
+        ...(expiration !== undefined ? { expiration } : {}),
       },
     })
   } catch (error) {

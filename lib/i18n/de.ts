@@ -2142,11 +2142,19 @@ export const de: Messages = {
     "Optional: ein beliebiger JSON-Wert, höchstens 1024 Bytes.",
   "appKv.ttl": "Läuft ab nach (Sekunden)",
   "appKv.ttlHint":
-    "Optional, mindestens 60. Leer behält den Wert, bis er gelöscht wird.",
+    "Optional, mindestens 60. Ist hier und unten nichts angegeben, bleibt der Wert, bis er gelöscht wird.",
   "appKv.keyRequired": "Gib einen Schlüssel ein.",
   "appKv.metadataInvalid": "Metadaten müssen gültiges JSON sein.",
   "appKv.ttlInvalid":
     "Der Ablauf ist eine ganze Zahl von Sekunden, mindestens 60.",
+  "appKv.expiresAt": "Oder läuft ab am (UTC)",
+  "appKv.expiresAtHint":
+    "Optional statt der Sekunden: Datum und Uhrzeit in UTC, mindestens eine Minute in der Zukunft. Beim Bearbeiten ist der aktuelle Ablauf des Werts vorbelegt.",
+  "appKv.expirationBoth":
+    "Gib entweder die Sekunden oder Datum und Uhrzeit an, nicht beides.",
+  "appKv.expirationInvalid":
+    "Der Ablauf ist ein Datum mit Uhrzeit in UTC, mindestens eine Minute ab jetzt.",
+  "appKv.expirationEpoch": "Sekunden seit der Epoche",
   "appKv.delete": "Schlüssel löschen",
   "appKv.deleteConfirm":
     "Den Schlüssel {key} und seinen Wert löschen? Das kann nicht rückgängig gemacht werden.",
