@@ -5,6 +5,7 @@ import {
   LayersIcon,
   LayoutGridIcon,
   type LucideIcon,
+  MailIcon,
   SettingsIcon,
   ShieldIcon,
   UserCogIcon,
@@ -55,6 +56,24 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
         ],
       },
       { href: `${base}/registry`, label: "nav.registry", icon: BoxIcon },
+      {
+        href: `${base}/email`,
+        label: "nav.email",
+        icon: MailIcon,
+        children: [
+          { href: `${base}/email`, label: "nav.emailDomains" },
+          { href: `${base}/email/keys`, label: "nav.emailKeys" },
+          { href: `${base}/email/routing`, label: "nav.emailRouting" },
+          {
+            href: `${base}/email/routing/destinations`,
+            label: "nav.emailDestinations",
+          },
+          {
+            href: `${base}/email/routing/activity`,
+            label: "nav.emailActivity",
+          },
+        ],
+      },
       {
         href: `${base}/firewall`,
         label: "nav.security",

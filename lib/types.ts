@@ -1629,3 +1629,137 @@ export interface InvoicePage {
   invoices: Invoice[]
   total: number
 }
+
+// Email (opngw ADR-0108 sending, ADR-0111 routing).
+
+export type EmailRecordStatus =
+  | "unchecked"
+  | "ok"
+  | "missing"
+  | "mismatch"
+  | "conflict"
+  | "exists"
+  | "error"
+  | "skipped"
+
+/** One record of a domain's DNS plan. */
+export interface EmailRecord {
+  purpose:
+    | "dkim"
+    | "return_path_spf"
+    | "return_path_mx"
+    | "dmarc"
+    | "routing_mx"
+    | "routing_bounce_mx"
+  type: "TXT" | "MX"
+  name: string
+  value: string
+  priority?: number
+  required: boolean
+  status: EmailRecordStatus
+  detail?: string
+}
+
+export interface EmailDomain {
+  domain: string
+  status: "pending" | "verified"
+  selector: string
+  return_path: string
+  dns_mode: "manual"
+  records: EmailRecord[]
+  checked_at: string | null
+  verified_at: string | null
+  created_at: string
+}
+
+export interface EmailKey {
+  id: string
+  name: string
+  allowed_from: string[]
+  application_id: string | null
+  created_at: string
+  last_used_at: string | null
+}
+
+export interface EmailKeyCreated extends EmailKey {
+  secret: string
+}
+
+export interface RoutingDomain {
+  domain: string
+  verification: "pending" | "verified"
+  enabled: boolean
+  subaddressing: boolean
+  status: "disabled" | "pending" | "active"
+  records: EmailRecord[]
+  rules: number
+  checked_at: string | null
+  updated_at: string | null
+}
+
+export interface RoutingWorker {
+  application_id: string
+  environment: string
+  component: string
+}
+
+export interface RoutingRule {
+  id: string
+  domain: string
+  match: "address" | "catch_all"
+  local_part: string | null
+  address: string
+  name: string
+  enabled: boolean
+  action: "forward" | "drop" | "worker"
+  destinations: string[]
+  worker: RoutingWorker | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EmailDestination {
+  id: string
+  address: string
+  status: "pending" | "verified" | "expired"
+  sent_at: string | null
+  verified_at: string | null
+  created_at: string
+}
+
+export type RoutingOutcome =
+  "forwarded" | "dropped" | "rejected" | "handled" | "failed" | "bounced"
+
+export interface RoutingEvent {
+  id: string
+  domain: string
+  message_id: string
+  mail_from: string
+  recipient: string
+  rule_id: string | null
+  action: string | null
+  outcome: RoutingOutcome
+  detail: string | null
+  spf: string | null
+  dkim: string | null
+  dmarc: string | null
+  size: number
+  tls: boolean
+  created_at: string
+}
+
+export interface RoutingTotals {
+  received: number
+  forwarded: number
+  dropped: number
+  rejected: number
+  handled: number
+  failed: number
+  bounced: number
+}
+
+export interface RoutingMetrics {
+  days: number
+  totals: RoutingTotals
+  series: (RoutingTotals & { day: string })[]
+}
