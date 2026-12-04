@@ -33,7 +33,7 @@ import { canDeploy, getTenant } from "@/lib/session"
 import type { Application, KvKeyPage, KvNamespace, KvValue } from "@/lib/types"
 
 import { deleteValue, putValue } from "./actions"
-import { CursorPager } from "./cursor-pager"
+import { CursorPager } from "@/components/app/pager"
 import { kvApi, kvPage, valueApi } from "./paths"
 
 /** Keys per page. */
@@ -414,9 +414,6 @@ export default async function KvPage({
                     from: String(shownKeys.length > 0 ? from : 0),
                     to: String(from + shownKeys.length - 1),
                   })}
-                  label={t("pager.label")}
-                  previousLabel={t("pager.previous")}
-                  nextLabel={t("pager.next")}
                 />
               }
             />

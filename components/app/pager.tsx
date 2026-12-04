@@ -1,4 +1,7 @@
-import { Pager as BasePager } from "@/components/opngw/pager"
+import {
+  CursorPager as BaseCursorPager,
+  Pager as BasePager,
+} from "@/components/opngw/pager"
 import { getT } from "@/lib/i18n/server"
 import { PAGE_SIZE } from "@/lib/paging"
 
@@ -15,6 +18,21 @@ export async function Pager(props: React.ComponentProps<typeof BasePager>) {
           total: String(total),
         })
       }
+      label={t("pager.label")}
+      previousLabel={t("pager.previous")}
+      nextLabel={t("pager.next")}
+      {...props}
+    />
+  )
+}
+
+/** @opngw/pager's cursor variant in the current language. */
+export async function CursorPager(
+  props: React.ComponentProps<typeof BaseCursorPager>
+) {
+  const t = await getT()
+  return (
+    <BaseCursorPager
       label={t("pager.label")}
       previousLabel={t("pager.previous")}
       nextLabel={t("pager.next")}
