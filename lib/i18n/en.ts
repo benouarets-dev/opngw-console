@@ -1601,6 +1601,18 @@ export const en = {
     "Applications that opngw builds and runs from a repository, described by an opngw.yaml. Building and deploying them follows in later releases.",
   "apps.new": "New application",
   "apps.newHint": "Start with one component; add more to the manifest later.",
+  "apps.database": "Database",
+  "apps.databaseHint":
+    "The database resource db the component is bound to. You can change it in the manifest later.",
+  "apps.database.sqlite": "SQLite (recommended)",
+  "apps.database.sqliteHint":
+    "A file on a database node, no process: costs nothing while idle, continuous backups, point-in-time restore and the editor; works from isolates too.",
+  "apps.database.postgres": "PostgreSQL",
+  "apps.database.postgresHint":
+    "A dedicated instance per environment. Pick it for many concurrent writers, interactive transactions, row-level security, extensions or an existing PostgreSQL schema.",
+  "apps.database.none": "None",
+  "apps.database.noneHint":
+    "No database for now; bind one in the manifest later. Pull request previews need this until database branching, as they refuse an application's own SQLite databases.",
   "apps.kind": "Type",
   "apps.kind.api": "API",
   "apps.kind.application": "Application",

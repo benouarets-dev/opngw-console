@@ -1,3 +1,4 @@
+import { DatabaseChoice } from "@/components/apps/database-choice"
 import { CreateFlow } from "@/components/page/create-flow"
 import { SelectField, TextField } from "@/components/page/fields"
 import { getT } from "@/lib/i18n/server"
@@ -76,6 +77,12 @@ export default async function NewApplicationPage({
               />
             </>
           ),
+        },
+        {
+          value: "database",
+          label: t("apps.database"),
+          description: t("apps.databaseHint"),
+          content: <DatabaseChoice t={t} />,
         },
       ]}
     />

@@ -1624,6 +1624,18 @@ export const de: Messages = {
   "apps.new": "Neue Anwendung",
   "apps.newHint":
     "Beginne mit einer Komponente; weitere kommen später ins Manifest.",
+  "apps.database": "Datenbank",
+  "apps.databaseHint":
+    "Die Datenbank-Ressource db, an die die Komponente gebunden wird. Du kannst sie später im Manifest ändern.",
+  "apps.database.sqlite": "SQLite (empfohlen)",
+  "apps.database.sqliteHint":
+    "Eine Datei auf einem Datenbank-Node, kein Prozess: kostet im Leerlauf nichts, fortlaufende Backups, Wiederherstellung auf einen Zeitpunkt und der Editor; auch aus Isolates nutzbar.",
+  "apps.database.postgres": "PostgreSQL",
+  "apps.database.postgresHint":
+    "Eine eigene Instanz pro Umgebung. Wähle sie für viele gleichzeitige Schreiber, interaktive Transaktionen, Row-Level Security, Extensions oder ein bestehendes PostgreSQL-Schema.",
+  "apps.database.none": "Keine",
+  "apps.database.noneHint":
+    "Vorerst keine Datenbank; binde später eine im Manifest. Pull-Request-Previews brauchen das bis zum Datenbank-Branching, da sie eigene SQLite-Datenbanken einer Anwendung ablehnen.",
   "apps.kind": "Art",
   "apps.kind.api": "API",
   "apps.kind.application": "Anwendung",
