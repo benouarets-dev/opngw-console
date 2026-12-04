@@ -1951,6 +1951,7 @@ export const de: Messages = {
     "Nur Operatoren und Admins dürfen hier Daten ändern.",
   "editor.position": "Zeile {line}, Spalte {column}",
   "editor.failed": "Die Anfrage ist fehlgeschlagen",
+  "editor.sort": "Nach {column} sortieren",
   "editor.notRunning": "Die Datenbank läuft nicht",
   "editor.unavailable": "Die Datenbank ist nicht erreichbar",
   "apps.signInSection": "Anmeldung ({name})",

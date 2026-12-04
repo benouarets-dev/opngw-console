@@ -1922,6 +1922,7 @@ export const en = {
   "editor.readOnlyNoRight": "Only operators and admins may change data here.",
   "editor.position": "Line {line}, column {column}",
   "editor.failed": "The request failed",
+  "editor.sort": "Sort by {column}",
   "editor.notRunning": "The database is not running",
   "editor.unavailable": "The database cannot be reached",
   "apps.signInSection": "Sign-in ({name})",

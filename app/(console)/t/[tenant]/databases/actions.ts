@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
+import type { SqlQueryState } from "@/components/opngw/sql-editor"
 import { ApiError, control, controlFetch, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
   DatabaseTokenCreated,
   EditorError,
-  EditorQueryState,
   EditorResult,
   FormState,
   PostgresInstance,
@@ -234,9 +234,9 @@ export async function runQuery(
   tenant: string,
   kind: "sqlite" | "postgres",
   id: string,
-  _state: EditorQueryState,
+  _state: SqlQueryState,
   formData: FormData
-): Promise<EditorQueryState> {
+): Promise<SqlQueryState> {
   const sql = String(formData.get("sql") ?? "")
   const write = formData.get("write") === "on"
   const role = String(formData.get("role") ?? "app")
