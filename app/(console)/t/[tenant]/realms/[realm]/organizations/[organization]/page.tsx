@@ -1,4 +1,5 @@
 import { MailIcon, Trash2Icon, UserIcon } from "lucide-react"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/app/action-form"
@@ -15,6 +16,7 @@ import { SearchField } from "@/components/opngw/search-field"
 import { DangerZone } from "@/components/opngw/danger-zone"
 import { SectionCard } from "@/components/app/section-card"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
@@ -102,6 +104,12 @@ export default async function OrganizationPage({
           <CopyValue value={organization.id} label={t("realms.org.copyId")} />
         }
       >
+        <Link
+          href={`/t/${tenant}/realms/${realmId}/organizations/${id}/sso`}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          {t("realmSso.title")}
+        </Link>
         {invite}
       </PageHeader>
       <DataTable

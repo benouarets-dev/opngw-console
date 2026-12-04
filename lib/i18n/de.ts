@@ -1065,6 +1065,82 @@ export const de: Messages = {
   "realms.client.organizations.none": "Nicht verwendet",
   "realms.client.organizations.optional": "Wenn die Person zu einer gehört",
   "realms.client.organizations.required": "Erforderlich",
+  "realmSso.title": "Single Sign-on",
+  "realmSso.for":
+    "Enterprise SSO von {organization}: deren Identitätsanbieter meldet ihre Leute bei deinen Anwendungen an.",
+  "realmSso.on": "Ein",
+  "realmSso.off": "Aus",
+  "realmSso.certExpired":
+    "Ein Signaturzertifikat des Identitätsanbieters ist abgelaufen. Füge aktuelle Metadaten ein.",
+  "realmSso.certExpires":
+    "Ein Signaturzertifikat des Identitätsanbieters läuft in {days} Tagen ab. Füge das neue vorher hinzu.",
+  "realmSso.settings": "Anmeldung und Provisionierung",
+  "realmSso.enabled": "Eingeschaltet",
+  "realmSso.enabledHint":
+    "Adressen verifizierter Domains werden zum Identitätsanbieter geleitet.",
+  "realmSso.enforcement": "Durchsetzung",
+  "realmSso.fallback":
+    "SSO mit Ausweichweg (Passwörter und Passkeys gehen weiter)",
+  "realmSso.ssoOnly": "Nur SSO für die verifizierten Domains",
+  "realmSso.jit": "Konten bei Bedarf anlegen",
+  "realmSso.jitHint":
+    "Unbekannte Personen der verifizierten Domains erhalten bei ihrer ersten Anmeldung ein Konto.",
+  "realmSso.defaultRoles": "Standardrollen",
+  "realmSso.defaultRolesHint":
+    "Organisationsrollen jedes Mitglieds, durch Kommas getrennt.",
+  "realmSso.groupRoles": "Gruppe → Rollen",
+  "realmSso.groupRolesHint":
+    "Eine Zeile pro Gruppe: Gruppe = Rolle, Rolle. Alle passenden Gruppen zählen.",
+  "realmSso.attributes": "Attribute",
+  "realmSso.attributesHint":
+    "Eine Zeile pro Profilfeld: Feldschlüssel = Attribut oder Claim des Anbieters.",
+  "realmSso.test": "Testanmeldung",
+  "realmSso.testHint":
+    "Führt die ganze Anmeldung durch, ohne Konto oder Sitzung anzulegen. Öffne den Link in einem privaten Fenster.",
+  "realmSso.testStart": "Testlink erstellen",
+  "realmSso.testOk": "Erfolgreich: {subject}, {email}, Gruppen {groups}.",
+  "realmSso.testFailed": "Fehlgeschlagen: {error}",
+  "realmSso.testNever": "Noch nicht getestet.",
+  "realmSso.domains": "Domains",
+  "realmSso.domainsHint":
+    "Adressen verifizierter Domains melden sich über diese Verbindung an. Lege den TXT-Eintrag an und verifiziere dann.",
+  "realmSso.domain": "Domain",
+  "realmSso.record": "TXT-Eintrag",
+  "realmSso.noDomains": "Noch keine Domains.",
+  "realmSso.verifiedAt": "Verifiziert am {date}",
+  "realmSso.unverified": "Nicht verifiziert",
+  "realmSso.verify": "Verifizieren",
+  "realmSso.removeDomain": "Entfernen",
+  "realmSso.removeDomainConfirm":
+    "Personen dieser Domain werden nicht mehr zum Identitätsanbieter geleitet.",
+  "realmSso.addDomain": "Domain hinzufügen",
+  "realmSso.setupLinks": "Einrichtungslinks",
+  "realmSso.setupLinksHint":
+    "Lass die IT des Kunden Verbindung, Domains und SCIM selbst einrichten. Durchsetzung und Rollen bleiben bei dir.",
+  "realmSso.created": "Erstellt",
+  "realmSso.expires": "Läuft ab",
+  "realmSso.noSetupLinks": "Keine offenen Einrichtungslinks.",
+  "realmSso.revoke": "Widerrufen",
+  "realmSso.revokeConfirm": "Er funktioniert sofort nicht mehr.",
+  "realmSso.createSetupLink": "Einrichtungslink erstellen",
+  "realmSso.hours": "Gültig für (Stunden)",
+  "realmSso.scim": "SCIM-Provisionierung",
+  "realmSso.scimHint":
+    "Der Identitätsanbieter legt Personen und Gruppen an, ändert und deaktiviert sie. Deaktivierung beendet Sitzungen sofort.",
+  "realmSso.scimUnavailable":
+    "SCIM braucht eine öffentliche URL der Control Plane; frag deinen Betreiber.",
+  "realmSso.scimUrl": "SCIM-Basis-URL",
+  "realmSso.lastUsed": "Zuletzt benutzt",
+  "realmSso.noScimTokens": "Keine SCIM-Tokens.",
+  "realmSso.createScimToken": "SCIM-Token erstellen",
+  "realmSso.days": "Gültig für (Tage)",
+  "realmSso.audit": "Protokoll",
+  "realmSso.when": "Wann",
+  "realmSso.action": "Aktion",
+  "realmSso.details": "Details",
+  "realmSso.noAudit": "Noch nichts protokolliert.",
+  "realmSso.newest": "Neueste",
+  "realmSso.older": "Ältere",
   "realms.org.new": "Neue Organisation",
   "realms.org.search": "Organisationen suchen",
   "realms.org.members": "Mitglieder",

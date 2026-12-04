@@ -23,6 +23,7 @@ export async function IdpForm({
   remove,
   groups,
   protocol,
+  enforceNew = true,
 }: {
   view: IdpView
   save: Action
@@ -31,6 +32,8 @@ export async function IdpForm({
   groups?: boolean
   /** Protocol chosen on the page; default: the saved one. */
   protocol?: string
+  /** Offer binding new accounts (console SSO; not for directory organizations). */
+  enforceNew?: boolean
 }) {
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const idp = view.idp
@@ -222,11 +225,13 @@ export async function IdpForm({
               )}
             </>
           )}
-          <CheckboxField
-            name="enforce_new"
-            label={t("sso.enforceNew")}
-            defaultChecked={idp?.enforce_new ?? false}
-          />
+          {enforceNew && (
+            <CheckboxField
+              name="enforce_new"
+              label={t("sso.enforceNew")}
+              defaultChecked={idp?.enforce_new ?? false}
+            />
+          )}
         </ActionForm>
         {idp && (
           <ActionForm
