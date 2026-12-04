@@ -2256,7 +2256,7 @@ export const de: Messages = {
   "appOverview.access.zero_trust": "Zero Trust",
   "appObjects.title": "Durable Objects",
   "appObjects.hint":
-    "Die Durable-Object-Namespaces einer Umgebung und der Runner, der ihre Objekte speichert. Jede Isolate-Komponente erhält env.<namespace>; Objekte entstehen im Code und halten ihre Daten in SQLite auf diesem Runner.",
+    "Die Durable-Object-Namespaces einer Umgebung, die Hosts, die ihre Klassen ausführen, und der Runner, der ihre Objekte speichert. Jede Komponente erhält env.<namespace>; Klassen laufen in workerd (Isolate-Komponenten) oder in einem Klassen-Host ihrer Container-Komponente, in jeder Sprache mit opngw-SDK, und halten ihre Daten in SQLite auf diesem Runner.",
   "appObjects.show": "Anzeigen",
   "appObjects.namespaces": "Namespaces",
   "appObjects.namespacesHint":
@@ -2266,7 +2266,7 @@ export const de: Messages = {
   "appObjects.noIsolate": "Keine Isolate-Komponente",
   "appObjects.none": "Keine Durable Objects",
   "appObjects.noneHint":
-    "Füge opngw.yaml eine Ressource mit kind: durable_object, class_name und component hinzu (eine Isolate-Komponente, die die Klasse exportiert).",
+    "Füge opngw.yaml eine Ressource mit kind: durable_object, class_name und component hinzu (eine Isolate-Komponente, die die Klasse exportiert, oder eine api-, application- oder worker-Komponente mit Port, deren SDK sie registriert).",
   "appObjects.noEnvironment": "Keine Umgebung",
   "appObjects.noEnvironmentHint":
     "Stelle die Anwendung zuerst in einer Umgebung bereit.",
@@ -2284,6 +2284,39 @@ export const de: Messages = {
     "Der Runner, der diese Objekte hält, ist kein freigegebener Runner mehr. Bereitstellungen dieser Umgebung scheitern mit object_storage_unavailable, bis die Objekte auf einen anderen Runner wiederhergestellt sind (Wiederherstellen unten).",
   "appObjects.class": "Klasse",
   "appObjects.exportedBy": "aus {component}",
+  "appObjects.component": "Komponente",
+  "appObjects.runtime": "Laufzeit",
+  "appObjects.runtimeIsolate": "Isolate (workerd)",
+  "appObjects.runtimeContainer": "Klassen-Host (Container)",
+  "appObjects.language": "Sprache",
+  "appObjects.languageUnknown": "Noch nicht gemeldet",
+  "appObjects.languageJavascript": "JavaScript",
+  "appObjects.languageTypescript": "TypeScript",
+  "appObjects.languageGo": "Go",
+  "appObjects.languagePython": "Python",
+  "appObjects.languageRust": "Rust",
+  "appObjects.hosts": "Objekt-Hosts",
+  "appObjects.hostsHint":
+    "Die Prozesse, die die Objekte dieser Umgebung ausführen, wie ihr Runner sie zuletzt gemeldet hat: der Objekt-Host von workerd für Klassen von Isolate-Komponenten und je ein Klassen-Host pro Container-Komponente mit Klassen.",
+  "appObjects.hostsNone": "Noch keine Objekt-Hosts gemeldet",
+  "appObjects.hostsNoneHint":
+    "Der Runner meldet seine Objekt-Hosts, sobald die Umgebung mit Durable Objects auf einem Agent läuft, der sie meldet.",
+  "appObjects.hostsUnavailable":
+    "Die Objekt-Hosts konnten nicht gelesen werden: {error}",
+  "appObjects.host": "Host",
+  "appObjects.hostWorkerd": "Objekt-Host von workerd",
+  "appObjects.hostClassHost": "Klassen-Host von {component}",
+  "appObjects.hostClasses": "Klassen",
+  "appObjects.hostNoClasses": "Keine Klassen registriert",
+  "appObjects.hostSdk": "SDK",
+  "appObjects.hostState": "Zustand",
+  "appObjects.hostRunner": "Runner",
+  "appObjects.hostUpdated": "Aktualisiert",
+  "appObjects.stateStarting": "Startet",
+  "appObjects.stateRunning": "Läuft",
+  "appObjects.stateAsleep": "Schläft",
+  "appObjects.stateStopped": "Gestoppt",
+  "appObjects.stateFailed": "Fehlgeschlagen",
   "appObjects.notPinned":
     "{environment} hat noch keinen Runner für ihre Objekte; sie bekommt ihn mit der ersten Bereitstellung mit Durable Objects.",
   "appObjects.directory": "Verzeichnis auf dem Objekt-Volume des Runners",

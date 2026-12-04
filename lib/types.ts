@@ -735,10 +735,20 @@ export interface ApplicationResource {
   reach?: ResourceReach
   /** Components that can reach it when they run. */
   reachable_by?: string[]
-  /** The exported class of a Durable Object namespace (ADR-0091). */
+  /** The class of a Durable Object namespace (ADR-0091, ADR-0121). */
   class_name?: string
-  /** The isolate component whose main module exports `class_name`. */
+  /**
+   * The component that hosts `class_name`: an isolate component exporting it (workerd) or an
+   * `api`, `application` or `worker` component whose SDK registers it (a class host, ADR-0121).
+   */
   component?: string
+  /** Where a namespace's objects live (ADR-0121 §16); missing on older control planes. */
+  runtime?: ObjectRuntime
+  /**
+   * The class's language: `javascript` for isolates, what the SDK reported for class hosts;
+   * null until it has (ADR-0121 §16), missing on older control planes.
+   */
+  language?: ObjectLanguage | null
   /** The workflow component a `kind: workflow` resource starts (ADR-0091). */
   workflow?: string
 }
@@ -886,6 +896,41 @@ export interface ObjectStorage {
   available: boolean
   /** The environment's directory in the runner's `objects` volume. */
   directory: string
+}
+
+/** Where a Durable Object namespace's objects live: workerd, or a class host (ADR-0121 §1). */
+export type ObjectRuntime = "isolate" | "container"
+
+/** The language of a Durable Object class (ADR-0121 §16). */
+export type ObjectLanguage =
+  "javascript" | "typescript" | "go" | "python" | "rust"
+
+/** How an object host stands (ADR-0121 §16). */
+export type ObjectHostState =
+  "starting" | "running" | "asleep" | "stopped" | "failed"
+
+/**
+ * An object host of an environment as its runner last reported it (ADR-0121 §16): workerd's
+ * (`component: null`) or the class host of a container component.
+ */
+export interface ObjectHost {
+  runtime: ObjectRuntime
+  /** Null for workerd's object host. */
+  component: string | null
+  language: ObjectLanguage | null
+  sdk_version: string | null
+  /** The classes it serves (a class host: those its SDK registered). */
+  classes: string[]
+  state: ObjectHostState
+  /** Why, for `failed` (and other states the runner explains). */
+  message: string | null
+  runner: { id: string; name: string | null; available: boolean }
+  updated_at: string
+}
+
+/** `GET …/environments/{environment}/objects/hosts`. */
+export interface ObjectHostList {
+  hosts: ObjectHost[]
 }
 
 /** How the backups of an environment's Durable Objects stand (ADR-0092). */
