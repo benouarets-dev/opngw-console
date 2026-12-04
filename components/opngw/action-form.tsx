@@ -2,7 +2,7 @@
 
 import { AlertCircleIcon, DownloadIcon } from "lucide-react"
 import * as React from "react"
-import { useFormStatus } from "react-dom"
+import { requestFormReset, useFormStatus } from "react-dom"
 import { toast } from "sonner"
 
 import { SecretValue } from "@/components/opngw/secret-value"
@@ -80,6 +80,15 @@ export type Action = (
 
 type ButtonProps = React.ComponentProps<typeof Button>
 
+/** Whether the surrounding action form's action is running (null outside an action form). */
+const PendingContext = React.createContext<boolean | null>(null)
+
+/** Pending from the action form, or from `useFormStatus` in a plain `<form action>`. */
+function usePending() {
+  const status = useFormStatus()
+  return React.useContext(PendingContext) ?? status.pending
+}
+
 /** The submit button of an action form: disabled with a spinner while the action runs. */
 export function SubmitButton({
   children,
@@ -94,7 +103,7 @@ export function SubmitButton({
   size?: ButtonProps["size"]
   className?: string
 }) {
-  const { pending } = useFormStatus()
+  const pending = usePending()
   return (
     <Button
       type="submit"
@@ -131,7 +140,7 @@ function ConfirmSubmit({
   destructive?: boolean
   labels: ActionFormLabels
 }) {
-  const { pending } = useFormStatus()
+  const pending = usePending()
   // Controlled, so the dialog is closed before the form submits (focus returns to the form).
   const [open, setOpen] = React.useState(false)
   return (
@@ -285,17 +294,32 @@ export function ActionForm({
 }) {
   const labels = { ...ACTION_FORM_LABELS, ...custom }
   const form = React.useRef<HTMLFormElement>(null)
-  const [state, run] = React.useActionState(
+  const [state, run, pending] = React.useActionState(
     async (previous: FormState, data: FormData) => {
       const next = await action(previous, data)
-      if (next.ok && !next.secret && !next.download) {
-        if (success !== false) toast.success(success ?? labels.saved)
-        onSuccess?.()
+      if (next.ok) {
+        // Clear the fields only after success (back to their defaults, which a revalidated page
+        // may have updated); after an error they keep what the user typed.
+        const element = form.current
+        if (element) React.startTransition(() => requestFormReset(element))
+        if (!next.secret && !next.download) {
+          if (success !== false) toast.success(success ?? labels.saved)
+          onSuccess?.()
+        }
       }
       return next
     },
     {} as FormState
   )
+  // Submits through onSubmit instead of `<form action>`: React resets a form after every action,
+  // also a failed one. The `action` prop stays only as a guard against a submit before hydration;
+  // React does not call it once onSubmit prevented the default.
+  const submitForm = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const submitter = (event.nativeEvent as SubmitEvent).submitter
+    const data = new FormData(event.currentTarget, submitter)
+    React.startTransition(() => run(data))
+  }
   const label = icon ? (
     <>
       {icon}
@@ -352,50 +376,60 @@ export function ActionForm({
 
   if (title) {
     return (
-      <form ref={form} action={run} className={className}>
-        <Card className={cn(danger && "border-destructive/40")}>
-          <CardHeader>
-            <CardTitle>{title}</CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
-          </CardHeader>
-          {(children || state.error || state.secret || state.download) && (
-            <CardContent className="flex flex-col gap-4">
-              {children}
-              <Outcome state={state} labels={labels} />
-            </CardContent>
-          )}
-          <CardFooter
-            className={cn(
-              "justify-between gap-4 border-t bg-muted/30",
-              danger && "bg-destructive/5"
+      <PendingContext value={pending}>
+        <form
+          ref={form}
+          action={run}
+          onSubmit={submitForm}
+          className={className}
+        >
+          <Card className={cn(danger && "border-destructive/40")}>
+            <CardHeader>
+              <CardTitle>{title}</CardTitle>
+              {description && <CardDescription>{description}</CardDescription>}
+            </CardHeader>
+            {(children || state.error || state.secret || state.download) && (
+              <CardContent className="flex flex-col gap-4">
+                {children}
+                <Outcome state={state} labels={labels} />
+              </CardContent>
             )}
-          >
-            <p className="text-sm text-muted-foreground">{hint}</p>
-            {button}
-          </CardFooter>
-        </Card>
-      </form>
+            <CardFooter
+              className={cn(
+                "justify-between gap-4 border-t bg-muted/30",
+                danger && "bg-destructive/5"
+              )}
+            >
+              <p className="text-sm text-muted-foreground">{hint}</p>
+              {button}
+            </CardFooter>
+          </Card>
+        </form>
+      </PendingContext>
     )
   }
   return (
-    <form
-      ref={form}
-      action={run}
-      className={cn("flex flex-col gap-4", className)}
-    >
-      {layout ? (
-        layout({
-          outcome: <Outcome state={state} labels={labels} />,
-          button,
-          done: Boolean(state.ok && (state.secret || state.download)),
-        })
-      ) : (
-        <>
-          {children}
-          <Outcome state={state} labels={labels} />
-          {button}
-        </>
-      )}
-    </form>
+    <PendingContext value={pending}>
+      <form
+        ref={form}
+        action={run}
+        onSubmit={submitForm}
+        className={cn("flex flex-col gap-4", className)}
+      >
+        {layout ? (
+          layout({
+            outcome: <Outcome state={state} labels={labels} />,
+            button,
+            done: Boolean(state.ok && (state.secret || state.download)),
+          })
+        ) : (
+          <>
+            {children}
+            <Outcome state={state} labels={labels} />
+            {button}
+          </>
+        )}
+      </form>
+    </PendingContext>
   )
 }
