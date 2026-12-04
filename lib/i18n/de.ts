@@ -2561,4 +2561,77 @@ export const de: Messages = {
     "Enthält einen KV-Namespace einer Anwendung; durchsuche ihn auf der KV-Seite der Anwendung.",
   "databases.kindHint.queues":
     "Enthält die Queues einer Anwendungsumgebung; sieh sie auf der Queue-Seite der Anwendung an.",
+  "nav.billing": "Nutzung & Abrechnung",
+  "billing.title": "Nutzung & Abrechnung",
+  "billing.hint":
+    "Was dieser Mandant und seine Organisation im laufenden Abrechnungszeitraum genutzt haben, der Tarif der Organisation, Rechnungen und Zahlungsmittel.",
+  "billing.hintUsageOnly":
+    "Was dieser Mandant und seine Organisation im laufenden Abrechnungszeitraum genutzt haben.",
+  "billing.usage": "Nutzung",
+  "billing.requests": "Anfragen",
+  "billing.bandwidth": "Bandbreite (ausgehend)",
+  "billing.bytesIn": "Daten eingehend",
+  "billing.organizationTotal": "Organisation: {value}",
+  "billing.noData": "Keine Daten",
+  "billing.requestsPerDay": "Anfragen pro Tag",
+  "billing.requestsPerDayHint":
+    "Anfragen, die die Gateways im laufenden Zeitraum an diesen Mandanten geleitet haben (UTC-Tage).",
+  "billing.usageOnly":
+    "Diese Installation rechnet keine Nutzung ab; die Zahlen dienen zur Information.",
+  "billing.plan": "Tarif",
+  "billing.planHint":
+    "{name}, {price} pro Monat. Kontingente zählen über alle Mandanten der Organisation.",
+  "billing.noPlan":
+    "Die Organisation hat keinen Tarif; der Betreiber weist einen zu.",
+  "billing.quota.requests": "Anfragen",
+  "billing.quota.bandwidth": "Bandbreite",
+  "billing.quota.routes": "Routen",
+  "billing.quota.nodes": "Knoten",
+  "billing.usedOf": "{used} von {included}",
+  "billing.unlimited": "{used} · unbegrenzt",
+  "billing.notIncluded": "{used} · nach Nutzung",
+  "billing.overageRequests":
+    "Über den Tarif hinaus: {price} pro Million Anfragen",
+  "billing.overageBandwidth": "Über den Tarif hinaus: {price} pro GB",
+  "billing.state.active": "Bezahlt",
+  "billing.state.grace": "Zahlung überfällig",
+  "billing.state.read_only": "Nur lesend",
+  "billing.state.suspended": "Gesperrt",
+  "billing.stateHint.active": "",
+  "billing.stateHint.grace":
+    "Eine Rechnung ist überfällig. Bezahle sie oder aktualisiere das Zahlungsmittel vor Ende der Kulanzfrist; danach sind keine Änderungen mehr möglich.",
+  "billing.stateHint.read_only":
+    "Eine Rechnung ist überfällig: Die Konfiguration kann gelesen, aber nicht geändert werden, bis sie bezahlt ist. Es wurde nichts gelöscht.",
+  "billing.stateHint.suspended":
+    "Eine Rechnung ist überfällig: Die Gateways bedienen die Mandanten dieser Organisation nicht mehr. Es wurde nichts gelöscht; sobald die Rechnung bezahlt ist, wird alles wieder ausgeliefert.",
+  "billing.paymentMethod": "Zahlungsmittel",
+  "billing.noProvider":
+    "Der Betreiber hat noch keinen Zahlungsanbieter verbunden.",
+  "billing.paymentMethodReady":
+    "Bei {provider} ist ein Zahlungsmittel hinterlegt; Rechnungen werden automatisch eingezogen.",
+  "billing.paymentMethodMissing":
+    "Hinterlege ein Zahlungsmittel auf der sicheren Seite von {provider}. Kartendaten laufen nie über diese Konsole.",
+  "billing.provider.stripe": "Stripe",
+  "billing.provider.mollie": "Mollie",
+  "billing.addPaymentMethod": "Zahlungsmittel hinzufügen",
+  "billing.replacePaymentMethod": "Zahlungsmittel ersetzen",
+  "billing.managePaymentMethod": "Beim Anbieter verwalten",
+  "billing.ownersOnly":
+    "Inhaber und Admins der Organisation verwalten das Zahlungsmittel.",
+  "billing.invoices": "Rechnungen",
+  "billing.invoicesHint": "Rechnungen der Organisation, neueste zuerst.",
+  "billing.noInvoices": "Noch keine Rechnungen",
+  "billing.invoicesHidden":
+    "Mitglieder der Organisation sehen ihre Rechnungen.",
+  "billing.invoice.number": "Nummer",
+  "billing.invoice.period": "Zeitraum",
+  "billing.invoice.total": "Summe",
+  "billing.invoice.status": "Status",
+  "billing.invoice.due": "Fällig / bezahlt",
+  "billing.invoice.open": "Offen",
+  "billing.invoice.paid": "Bezahlt",
+  "billing.invoice.failed": "Zahlung fehlgeschlagen",
+  "billing.invoice.void": "Storniert",
+  "billing.invoice.view": "Ansehen",
+  "billing.invoice.pay": "Bezahlen",
 }

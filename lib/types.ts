@@ -1547,3 +1547,85 @@ export interface QueueMessage {
   visible_at: number | null
   in_flight: boolean
 }
+
+/** Requests and bytes over some days (ADR-0110). */
+export interface UsageTotals {
+  requests: number
+  bytes_in: number
+  /** Bandwidth: response bytes sent. */
+  bytes_out: number
+}
+
+export interface DailyUsage extends UsageTotals {
+  /** `YYYY-MM-DD`. */
+  day: string
+}
+
+export type DunningState = "active" | "grace" | "read_only" | "suspended"
+
+export interface BillingQuota {
+  kind: "requests" | "bandwidth" | "routes" | "nodes"
+  used: number
+  /** `null`: nothing included (requests, bandwidth) or unlimited (routes, nodes). */
+  included: number | null
+  unit: "requests" | "bytes" | "count"
+  overage_cents: number | null
+}
+
+/** Usage and billing of a tenant and its organization (`GET /tenants/{id}/billing`). */
+export interface TenantBilling {
+  enabled: boolean
+  organization_id: string
+  period: { period: string; start: string; end: string }
+  tenant: UsageTotals
+  organization: UsageTotals
+  daily: DailyUsage[]
+  plan: {
+    name: string
+    description: string
+    price_cents: number
+    currency: string
+  } | null
+  quotas: BillingQuota[]
+  state: DunningState | null
+  state_since: string | null
+  provider: "stripe" | "mollie" | null
+  payment_method_ready: boolean
+}
+
+export interface PeriodUsage extends UsageTotals {
+  /** `YYYY-MM`. */
+  period: string
+}
+
+export interface InvoiceLine {
+  kind: "plan" | "requests" | "bandwidth"
+  description: string
+  quantity: number
+  unit: string
+  amount_cents: number
+}
+
+export interface Invoice {
+  id: string
+  organization_id: string
+  organization_name: string
+  number: string
+  period: string
+  plan_name: string
+  currency: string
+  lines: InvoiceLine[]
+  total_cents: number
+  status: "open" | "paid" | "failed" | "void"
+  provider: string | null
+  hosted_url: string | null
+  issued_at: string
+  due_at: string
+  failed_at: string | null
+  paid_at: string | null
+}
+
+export interface InvoicePage {
+  invoices: Invoice[]
+  total: number
+}

@@ -2519,6 +2519,76 @@ export const en = {
     "Holds a KV namespace of an application; browse it on the application's KV page.",
   "databases.kindHint.queues":
     "Holds the queues of an application environment; see them on the application's queues page.",
+  "nav.billing": "Usage & billing",
+  "billing.title": "Usage & billing",
+  "billing.hint":
+    "What this tenant and its organization used in the current billing period, the organization's plan, invoices and payment method.",
+  "billing.hintUsageOnly":
+    "What this tenant and its organization used in the current billing period.",
+  "billing.usage": "Usage",
+  "billing.requests": "Requests",
+  "billing.bandwidth": "Bandwidth (out)",
+  "billing.bytesIn": "Data in",
+  "billing.organizationTotal": "Organization: {value}",
+  "billing.noData": "No data",
+  "billing.requestsPerDay": "Requests per day",
+  "billing.requestsPerDayHint":
+    "Requests the gateways routed to this tenant in the current period (UTC days).",
+  "billing.usageOnly":
+    "This installation does not bill usage; the figures are for your information.",
+  "billing.plan": "Plan",
+  "billing.planHint":
+    "{name}, {price} per month. Quotas count over all tenants of the organization.",
+  "billing.noPlan": "The organization has no plan; the operator assigns one.",
+  "billing.quota.requests": "Requests",
+  "billing.quota.bandwidth": "Bandwidth",
+  "billing.quota.routes": "Routes",
+  "billing.quota.nodes": "Nodes",
+  "billing.usedOf": "{used} of {included}",
+  "billing.unlimited": "{used} · unlimited",
+  "billing.notIncluded": "{used} · billed by usage",
+  "billing.overageRequests": "Beyond the plan: {price} per million requests",
+  "billing.overageBandwidth": "Beyond the plan: {price} per GB",
+  "billing.state.active": "Paid up",
+  "billing.state.grace": "Payment overdue",
+  "billing.state.read_only": "Read-only",
+  "billing.state.suspended": "Suspended",
+  "billing.stateHint.active": "",
+  "billing.stateHint.grace":
+    "An invoice is overdue. Pay it or update the payment method before the grace period ends; after it, changes are no longer possible.",
+  "billing.stateHint.read_only":
+    "An invoice is overdue: configuration can be read but not changed until it is paid. Nothing has been deleted.",
+  "billing.stateHint.suspended":
+    "An invoice is overdue: the gateways no longer serve this organization's tenants. Nothing has been deleted; everything is served again once the invoice is paid.",
+  "billing.paymentMethod": "Payment method",
+  "billing.noProvider":
+    "The operator has not connected a payment provider yet.",
+  "billing.paymentMethodReady":
+    "A payment method is on file at {provider}; invoices are charged automatically.",
+  "billing.paymentMethodMissing":
+    "Add a payment method on {provider}'s secure page. Card details never pass through this console.",
+  "billing.provider.stripe": "Stripe",
+  "billing.provider.mollie": "Mollie",
+  "billing.addPaymentMethod": "Add payment method",
+  "billing.replacePaymentMethod": "Replace payment method",
+  "billing.managePaymentMethod": "Manage at the provider",
+  "billing.ownersOnly":
+    "Owners and admins of the organization manage the payment method.",
+  "billing.invoices": "Invoices",
+  "billing.invoicesHint": "Invoices of the organization, newest first.",
+  "billing.noInvoices": "No invoices yet",
+  "billing.invoicesHidden": "Members of the organization see its invoices.",
+  "billing.invoice.number": "Number",
+  "billing.invoice.period": "Period",
+  "billing.invoice.total": "Total",
+  "billing.invoice.status": "Status",
+  "billing.invoice.due": "Due / paid",
+  "billing.invoice.open": "Open",
+  "billing.invoice.paid": "Paid",
+  "billing.invoice.failed": "Payment failed",
+  "billing.invoice.void": "Void",
+  "billing.invoice.view": "View",
+  "billing.invoice.pay": "Pay",
 } as const
 
 export type MessageKey = keyof typeof en

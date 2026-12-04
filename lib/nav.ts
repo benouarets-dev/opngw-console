@@ -105,6 +105,8 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
               ]
             : []),
           { href: `${base}/retention`, label: "nav.retention" },
+          // Usage of the period; with billing on also plan, invoices and payment (ADR-0110).
+          { href: `${base}/billing`, label: "nav.billing" },
         ],
       },
     ],
