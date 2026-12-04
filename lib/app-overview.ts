@@ -53,8 +53,11 @@ export interface AppOverview {
   routes: ManagedRoute[]
   /** Null when there is nothing to measure or the traffic log could not be read. */
   metrics: AppMetrics | null
-  /** Why `metrics` is null. */
-  metricsMissing: "no_routes" | "unavailable" | null
+  /**
+   * Why `metrics` is null: the manifest declares no routes (`no_routes`), declares some but the
+   * gateways serve none right now (`not_served`), or the traffic log could not be read.
+   */
+  metricsMissing: "no_routes" | "not_served" | "unavailable" | null
   /** Display names of the tenant's members by user id (who deployed). */
   people: Record<string, string>
 }
@@ -171,7 +174,13 @@ export async function loadOverview(
     routes,
     metrics: measured,
     metricsMissing:
-      keys.length === 0 ? "no_routes" : measured ? null : "unavailable",
+      keys.length > 0
+        ? measured
+          ? null
+          : "unavailable"
+        : app.components.some((c) => c.routes.length > 0)
+          ? "not_served"
+          : "no_routes",
     people: Object.fromEntries(
       (members ?? []).map((m) => [m.user.id, m.user.display_name])
     ),

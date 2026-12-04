@@ -2110,6 +2110,8 @@ export const en = {
   "appOverview.metricsNoRoutes":
     "The application has no public routes, so the gateways record no requests for it.",
   "appOverview.metricsUnavailable": "The traffic log could not be read.",
+  "appOverview.metricsNotServed":
+    "The gateways serve none of the application's routes right now, so they record no requests for it.",
   "appOverview.metricsSource":
     "From the traffic log of the application's routes.",
   "appOverview.sampled":
@@ -2121,7 +2123,17 @@ export const en = {
   "appOverview.p95": "p95 latency",
   "appOverview.noData": "No data",
   "appOverview.domainsAndRoutes": "Domains and routes",
-  "appOverview.notLive": "Declared in the manifest, not served yet.",
+  "appOverview.notLive": "Declared in the manifest, not served right now.",
+  "appOverview.notServing": "Not served",
+  "appOverview.asleep": "Scaled to zero, wakes on request",
+  "appOverview.notServed.notDeployed":
+    "The application has not been deployed yet.",
+  "appOverview.notServed.failed":
+    "The latest deployment failed; a successful one puts the routes live.",
+  "appOverview.notServed.deploying":
+    "A deployment is in progress ({status}); the routes go live when it succeeds.",
+  "appOverview.notServed.stopped":
+    "No environment of the application is running right now.",
   "appOverview.anyHost": "Any host",
   "appOverview.serving": "Serving",
   "appOverview.noTargets": "No ready container",

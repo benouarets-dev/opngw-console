@@ -61,6 +61,7 @@ import type {
   ComponentReplicas,
   DeploymentStatus,
   EnvironmentView,
+  ManagedRoute,
   Realm,
   RealmClient,
   ScaleState,
@@ -403,7 +404,9 @@ function AppMetrics({ ctx }: { ctx: Context }) {
         <p className="p-4 text-sm text-muted-foreground">
           {missing === "no_routes"
             ? t("appOverview.metricsNoRoutes")
-            : t("appOverview.metricsUnavailable")}
+            : missing === "not_served"
+              ? `${t("appOverview.metricsNotServed")} ${notServedReason(ctx)}`
+              : t("appOverview.metricsUnavailable")}
         </p>
       </MetricStrip>
     )
@@ -575,20 +578,74 @@ function ScaleCard({ ctx }: { ctx: Context }) {
 
 const ACCESS = ["public", "api_key", "oauth", "mtls", "zero_trust"] as const
 
+/** Why the gateways serve none of the application's declared routes right now. */
+function notServedReason({ t, latest }: Context): string {
+  if (!latest) return t("appOverview.notServed.notDeployed")
+  if (latest.status === "failed") return t("appOverview.notServed.failed")
+  if (latest.status !== "succeeded" && latest.status !== "superseded") {
+    return t("appOverview.notServed.deploying", {
+      status: t(`apps.status.${latest.status}`),
+    })
+  }
+  return t("appOverview.notServed.stopped")
+}
+
+/** Whether every environment of these routes is scaled to zero (or scaling down) right now. */
+function asleep(ctx: Context, routes: ManagedRoute[]): boolean {
+  const sleeping = new Set(
+    (ctx.scale ?? [])
+      .filter((s) => s.state === "idle" || s.state === "stopping")
+      .map((s) => s.environment)
+  )
+  return routes.length > 0 && routes.every((r) => sleeping.has(r.environment))
+}
+
+/** Declared routes (`host/prefix`) by host, `*` for routes without a host. */
+function declaredHosts(app: Application) {
+  const hosts = new Map<string, { prefix: string; component: string }[]>()
+  for (const c of app.components) {
+    for (const route of c.routes) {
+      const slash = route.indexOf("/")
+      const host = (slash < 0 ? route : route.slice(0, slash)) || "*"
+      const prefix = slash < 0 ? "/" : route.slice(slash)
+      hosts.set(host, [
+        ...(hosts.get(host) ?? []),
+        { prefix, component: c.name },
+      ])
+    }
+  }
+  return [...hosts]
+}
+
+function HostLabel({ t, host }: { t: Context["t"]; host: string }) {
+  return host === "*" ? (
+    <span className="min-w-0 flex-1 truncate font-mono text-xs">
+      {t("appOverview.anyHost")}
+    </span>
+  ) : (
+    <a
+      href={`https://${host}`}
+      target="_blank"
+      rel="noreferrer"
+      className="min-w-0 flex-1 truncate font-mono text-xs hover:underline"
+    >
+      {host}
+    </a>
+  )
+}
+
 /** The hosts the gateways serve for the application, with their paths and access. */
 function DomainsAndRoutes({ ctx }: { ctx: Context }) {
   const { t, app } = ctx
   const routes = ctx.overview?.routes ?? []
   const hosts = [...new Set(routes.map((r) => r.host ?? "*"))]
-  const declared = app.components.flatMap((c) =>
-    c.routes.map((r) => ({ component: c.name, route: r }))
-  )
+  const declared = declaredHosts(app)
   return (
     <SectionCard
       title={t("appOverview.domainsAndRoutes")}
       description={
         routes.length === 0 && declared.length > 0
-          ? t("appOverview.notLive")
+          ? `${t("appOverview.notLive")} ${notServedReason(ctx)}`
           : undefined
       }
       flush
@@ -600,17 +657,28 @@ function DomainsAndRoutes({ ctx }: { ctx: Context }) {
           </p>
         ) : (
           <ul className="divide-y">
-            {declared.map((d) => (
-              <li
-                key={`${d.component}|${d.route}`}
-                className="flex items-center gap-2 px-4 py-2.5"
-              >
-                <code className="min-w-0 flex-1 truncate font-mono text-xs">
-                  {d.route}
-                </code>
-                <Badge variant="outline" className="font-normal">
-                  {d.component}
-                </Badge>
+            {declared.map(([host, own]) => (
+              <li key={host} className="flex flex-col gap-2 px-4 py-3">
+                <span className="flex items-center gap-2">
+                  <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <HostLabel t={t} host={host} />
+                  <StatusBadge tone="neutral">
+                    {t("appOverview.notServing")}
+                  </StatusBadge>
+                </span>
+                <ul className="flex flex-col gap-1.5 pl-6">
+                  {own.map((d) => (
+                    <li
+                      key={`${d.component}|${d.prefix}`}
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      <code className="font-mono text-xs">{d.prefix}</code>
+                      <Badge variant="outline" className="font-normal">
+                        {d.component}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
@@ -620,28 +688,22 @@ function DomainsAndRoutes({ ctx }: { ctx: Context }) {
           {hosts.map((host) => {
             const own = routes.filter((r) => (r.host ?? "*") === host)
             const serving = own.some((r) => r.targets > 0)
+            const sleeping = !serving && asleep(ctx, own)
             return (
               <li key={host} className="flex flex-col gap-2 px-4 py-3">
                 <span className="flex items-center gap-2">
                   <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
-                  {host === "*" ? (
-                    <span className="min-w-0 flex-1 truncate font-mono text-xs">
-                      {t("appOverview.anyHost")}
-                    </span>
-                  ) : (
-                    <a
-                      href={`https://${host}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="min-w-0 flex-1 truncate font-mono text-xs hover:underline"
-                    >
-                      {host}
-                    </a>
-                  )}
-                  <StatusBadge tone={serving ? "success" : "warning"}>
+                  <HostLabel t={t} host={host} />
+                  <StatusBadge
+                    tone={
+                      serving ? "success" : sleeping ? "neutral" : "warning"
+                    }
+                  >
                     {serving
                       ? t("appOverview.serving")
-                      : t("appOverview.noTargets")}
+                      : sleeping
+                        ? t("appOverview.asleep")
+                        : t("appOverview.noTargets")}
                   </StatusBadge>
                 </span>
                 <ul className="flex flex-col gap-1.5 pl-6">

@@ -2147,6 +2147,8 @@ export const de: Messages = {
     "Die Anwendung hat keine öffentlichen Routen, daher erfassen die Gateways keine Anfragen für sie.",
   "appOverview.metricsUnavailable":
     "Das Traffic-Log konnte nicht gelesen werden.",
+  "appOverview.metricsNotServed":
+    "Die Gateways liefern derzeit keine Route der Anwendung aus, daher erfassen sie keine Anfragen für sie.",
   "appOverview.metricsSource": "Aus dem Traffic-Log der Routen der Anwendung.",
   "appOverview.sampled":
     "Auf Basis der letzten {count} Anfragen: das Traffic-Log liefert höchstens 500 je Route.",
@@ -2157,7 +2159,17 @@ export const de: Messages = {
   "appOverview.p95": "p95-Latenz",
   "appOverview.noData": "Keine Daten",
   "appOverview.domainsAndRoutes": "Domains und Routen",
-  "appOverview.notLive": "Im Manifest deklariert, noch nicht ausgeliefert.",
+  "appOverview.notLive": "Im Manifest deklariert, derzeit nicht ausgeliefert.",
+  "appOverview.notServing": "Nicht ausgeliefert",
+  "appOverview.asleep": "Auf null skaliert, wacht bei Anfrage auf",
+  "appOverview.notServed.notDeployed":
+    "Die Anwendung wurde noch nicht deployt.",
+  "appOverview.notServed.failed":
+    "Das letzte Deployment ist fehlgeschlagen; ein erfolgreiches schaltet die Routen live.",
+  "appOverview.notServed.deploying":
+    "Ein Deployment läuft ({status}); die Routen gehen live, sobald es erfolgreich ist.",
+  "appOverview.notServed.stopped":
+    "Derzeit läuft keine Umgebung der Anwendung.",
   "appOverview.anyHost": "Jeder Host",
   "appOverview.serving": "Aktiv",
   "appOverview.noTargets": "Kein bereiter Container",
