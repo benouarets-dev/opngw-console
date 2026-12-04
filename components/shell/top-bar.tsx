@@ -6,6 +6,7 @@ import { useParams, usePathname } from "next/navigation"
 
 import { StatusDot } from "@/components/page/status-badge"
 import { HelpButtons } from "@/components/shell/help-buttons"
+import { ShortcutsDialog } from "@/components/shell/shortcuts-dialog"
 import {
   SearchCommand,
   type SearchItem,
@@ -114,7 +115,7 @@ export function TopBar({ me }: { me: Me }) {
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
               <PlusIcon data-icon="inline-start" />
-              <span className="hidden sm:inline">{t("nav.createNew")}</span>
+              <span className="hidden md:inline">{t("nav.createNew")}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-52">
               <DropdownMenuItem render={<Link href={`${base}/applications`} />}>
@@ -138,6 +139,7 @@ export function TopBar({ me }: { me: Me }) {
           </DropdownMenu>
         )}
         <SearchCommand items={search} />
+        <ShortcutsDialog />
         <HelpButtons />
       </div>
     </header>
