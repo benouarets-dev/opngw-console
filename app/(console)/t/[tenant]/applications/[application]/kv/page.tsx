@@ -192,7 +192,14 @@ export default async function KvPage({
     environment && namespace?.database ? (
       <PutDialog
         t={t}
-        action={putValue.bind(null, tenant, id, environment, namespace.name)}
+        action={putValue.bind(
+          null,
+          tenant,
+          id,
+          environment,
+          namespace.name,
+          prefix
+        )}
         trigger={trigger}
         icon={icon}
         compact={compact}

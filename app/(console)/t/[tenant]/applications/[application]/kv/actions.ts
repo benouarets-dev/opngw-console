@@ -16,13 +16,15 @@ const text = (formData: FormData, name: string) =>
 
 /**
  * Stores a value (text or base64) with optional metadata and an expiration, either relative
- * (`ttl` seconds) or absolute (`expires_at`, a date and time in UTC), then opens it.
+ * (`ttl` seconds) or absolute (`expires_at`, a date and time in UTC), then opens it. The list
+ * keeps its key prefix filter when the key matches it.
  */
 export async function putValue(
   tenant: string,
   id: string,
   environment: string,
   namespace: string,
+  prefix: string,
   _state: FormState,
   formData: FormData
 ): Promise<FormState> {
@@ -72,7 +74,14 @@ export async function putValue(
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/applications/${id}/kv`)
-  redirect(kvPage(tenant, id, { env: environment, ns: namespace, key }))
+  redirect(
+    kvPage(tenant, id, {
+      env: environment,
+      ns: namespace,
+      prefix: prefix && key.startsWith(prefix) ? prefix : undefined,
+      key,
+    })
+  )
 }
 
 /** Deletes a key (also a missing one); `then` is the page to show afterwards (closing the key). */
