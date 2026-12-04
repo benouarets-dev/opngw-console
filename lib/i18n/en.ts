@@ -1459,6 +1459,18 @@ export const en = {
   "appEnvs.scale.starting": "Starting",
   "appEnvs.lastColdStart": "last took {duration}",
   "appEnvs.lastActivity": "active {time}",
+  "appScale.title": "Scale to zero",
+  "appScale.hint":
+    "Sleeping components stop after the idle period and start again on the next request.",
+  "appScale.none":
+    "No environment scales to zero: every component always runs. Set scale_to_zero on an environment in opngw.yaml to let it sleep when idle.",
+  "appScale.idleAfter": "sleeps after {duration} idle",
+  "appScale.lastRequest": "last request {time}",
+  "appScale.noRequest": "no request yet",
+  "appScale.coldStarts": "{count} cold starts",
+  "appScale.sleeping": "Sleeps:",
+  "appScale.sleepsIn": "sleeps in {environments}",
+  "appScale.alwaysOn": "Always on",
   "appPreset.title": "Create with a preset",
   "appPreset.hint":
     "The repository has no opngw.yaml. opngw looked for a framework it knows how to build and run.",
@@ -1512,6 +1524,7 @@ export const en = {
   "apps.kind.application": "Application",
   "apps.kind.workflow": "Workflow",
   "apps.kind.worker": "Worker",
+  "apps.kind.isolate": "Isolate",
   "apps.preset": "Framework",
   "apps.preset.none": "Own Dockerfile",
   "apps.presetHint":
@@ -1532,6 +1545,9 @@ export const en = {
   "apps.resource.postgres": "PostgreSQL",
   "apps.resource.mysql": "MySQL",
   "apps.resource.oidc": "Sign-in (OIDC)",
+  "apps.resource.service": "Service",
+  "apps.resource.kv": "KV namespace",
+  "apps.resource.queue": "Queue",
   "apps.components": "Components",
   "apps.environments": "Environments",
   "apps.routes": "Routes",

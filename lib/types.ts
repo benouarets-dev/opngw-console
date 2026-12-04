@@ -689,7 +689,7 @@ export interface RealmProviderLink {
 /** A component of a hosted application (M18). */
 export interface ApplicationComponent {
   name: string
-  kind: "api" | "application" | "workflow" | "worker"
+  kind: "api" | "application" | "workflow" | "worker" | "isolate"
   preset: string | null
   port: number | null
   /** Public routes as `host/prefix`. */
@@ -703,7 +703,15 @@ export interface ApplicationComponent {
 /** A resource of an application (`resources:` in `opngw.yaml`) and the components bound to it. */
 export interface ApplicationResource {
   name: string
-  kind: "bucket" | "sqlite" | "postgres" | "mysql" | "oidc"
+  kind:
+    | "bucket"
+    | "sqlite"
+    | "postgres"
+    | "mysql"
+    | "oidc"
+    | "service"
+    | "kv"
+    | "queue"
   provider: "opngw" | "external"
   version: string | null
   used_by: string[]
@@ -840,6 +848,25 @@ export interface LogLine {
   text: string
 }
 
+/** Where an environment is in its sleep cycle (ADR-0085). */
+export type ScaleState = "running" | "stopping" | "idle" | "starting"
+
+/** Scale to zero of one environment of an application (ADR-0085). */
+export interface ApplicationScale {
+  environment: string
+  state: ScaleState
+  /** Components that sleep. */
+  components: string[]
+  idle_seconds: number
+  /** Newest request a gateway reported. */
+  last_activity_at: string | null
+  /** Last state change. */
+  changed_at: string
+  cold_starts: number
+  /** From the wake request until every sleeping component was ready, last cold start. */
+  last_cold_start_ms: number | null
+}
+
 /** Health of an environment's live version and its scale to zero (ADR-0085). */
 export interface ApplicationMetrics {
   environment: string
@@ -855,7 +882,7 @@ export interface ApplicationMetrics {
   }[]
   /** Only for environments that scale to zero. */
   scale: {
-    state: "running" | "stopping" | "idle" | "starting"
+    state: ScaleState
     cold_starts: number
     last_cold_start_ms: number | null
     last_activity_at: string | null

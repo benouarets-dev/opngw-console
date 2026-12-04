@@ -1480,6 +1480,18 @@ export const de: Messages = {
   "appEnvs.scale.starting": "Startet",
   "appEnvs.lastColdStart": "zuletzt {duration}",
   "appEnvs.lastActivity": "aktiv {time}",
+  "appScale.title": "Auf null skalieren",
+  "appScale.hint":
+    "Schlafende Komponenten stoppen nach der Leerlaufzeit und starten bei der nächsten Anfrage wieder.",
+  "appScale.none":
+    "Keine Umgebung skaliert auf null: Alle Komponenten laufen immer. Setze scale_to_zero an einer Umgebung in opngw.yaml, damit sie im Leerlauf schläft.",
+  "appScale.idleAfter": "schläft nach {duration} Leerlauf",
+  "appScale.lastRequest": "letzte Anfrage {time}",
+  "appScale.noRequest": "noch keine Anfrage",
+  "appScale.coldStarts": "{count} Kaltstarts",
+  "appScale.sleeping": "Schläft:",
+  "appScale.sleepsIn": "schläft in {environments}",
+  "appScale.alwaysOn": "Immer an",
   "appPreset.title": "Mit Preset erstellen",
   "appPreset.hint":
     "Das Repository hat keine opngw.yaml. opngw hat nach einem Framework gesucht, das es bauen und betreiben kann.",
@@ -1534,6 +1546,7 @@ export const de: Messages = {
   "apps.kind.application": "Anwendung",
   "apps.kind.workflow": "Workflow",
   "apps.kind.worker": "Worker",
+  "apps.kind.isolate": "Isolate",
   "apps.preset": "Framework",
   "apps.preset.none": "Eigenes Dockerfile",
   "apps.presetHint":
@@ -1554,6 +1567,9 @@ export const de: Messages = {
   "apps.resource.postgres": "PostgreSQL",
   "apps.resource.mysql": "MySQL",
   "apps.resource.oidc": "Anmeldung (OIDC)",
+  "apps.resource.service": "Service",
+  "apps.resource.kv": "KV-Namespace",
+  "apps.resource.queue": "Warteschlange",
   "apps.components": "Komponenten",
   "apps.environments": "Umgebungen",
   "apps.routes": "Routen",

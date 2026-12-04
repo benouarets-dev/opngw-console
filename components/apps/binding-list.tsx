@@ -2,25 +2,36 @@ import {
   ArrowRightIcon,
   DatabaseIcon,
   HardDriveIcon,
+  KeyRoundIcon,
+  ListOrderedIcon,
   type LucideIcon,
   PlusIcon,
   ShieldCheckIcon,
+  WaypointsIcon,
 } from "lucide-react"
 import Link from "next/link"
 
 import type { Translate } from "@/lib/i18n"
 import type { ApplicationResource } from "@/lib/types"
 
-/** Where a binding's resource is managed in the console (`base` = `/t/<tenant>`). */
+/**
+ * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); null when the
+ * console has no page for it (KV namespaces and queues).
+ */
 export function resourceHref(
   base: string,
   resource: ApplicationResource
-): string {
+): string | null {
   switch (resource.kind) {
     case "bucket":
       return `${base}/storage`
     case "oidc":
       return `${base}/directories`
+    case "service":
+      return `${base}/applications`
+    case "kv":
+    case "queue":
+      return null
     default:
       return `${base}/databases`
   }
@@ -33,6 +44,12 @@ export function resourceIcon(resource: ApplicationResource): LucideIcon {
       return HardDriveIcon
     case "oidc":
       return ShieldCheckIcon
+    case "service":
+      return WaypointsIcon
+    case "kv":
+      return KeyRoundIcon
+    case "queue":
+      return ListOrderedIcon
     default:
       return DatabaseIcon
   }
@@ -79,6 +96,7 @@ export function BindingList({
           {group.resources.map((resource) => {
             const Icon = resourceIcon(resource)
             const external = resource.provider === "external"
+            const href = resourceHref(base, resource)
             return (
               <div
                 key={resource.name}
@@ -100,14 +118,19 @@ export function BindingList({
                     <span className="truncate text-muted-foreground">
                       {t("apps.providerExternal")}
                     </span>
-                  ) : (
+                  ) : href ? (
                     <Link
-                      href={resourceHref(base, resource)}
+                      href={href}
                       className="flex min-w-0 items-center gap-1.5 hover:underline"
                     >
                       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                       <span className="truncate">{resource.name}</span>
                     </Link>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{resource.name}</span>
+                    </span>
                   )}
                 </span>
               </div>

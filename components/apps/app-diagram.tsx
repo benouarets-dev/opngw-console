@@ -8,6 +8,7 @@ import {
   ServerCogIcon,
   WorkflowIcon,
   CogIcon,
+  ZapIcon,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -21,6 +22,7 @@ import type {
   Application,
   ApplicationComponent,
   ApplicationDeployment,
+  ApplicationScale,
   ManagedRoute,
 } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -30,6 +32,7 @@ const KIND_ICON: Record<ApplicationComponent["kind"], LucideIcon> = {
   application: BoxIcon,
   workflow: WorkflowIcon,
   worker: CogIcon,
+  isolate: ZapIcon,
 }
 
 /** Image reference without the registry path, digest shortened. */
@@ -152,11 +155,14 @@ function ComponentCard({
   base,
   component,
   latest,
+  sleeps,
 }: {
   t: Translate
   base: string
   component: ApplicationComponent
   latest: ApplicationDeployment | null
+  /** Environments in which the component sleeps; undefined when nothing scales to zero. */
+  sleeps?: string[]
 }) {
   const Icon = KIND_ICON[component.kind] ?? BoxIcon
   const { state, up, total, health } = componentState(component.name, latest)
@@ -211,6 +217,13 @@ function ComponentCard({
           </Row>
         )}
         <Row label={t("apps.port")}>{component.port ?? "–"}</Row>
+        {sleeps && (
+          <Row label={t("appScale.title")}>
+            {sleeps.length > 0
+              ? t("appScale.sleepsIn", { environments: sleeps.join(", ") })
+              : t("appScale.alwaysOn")}
+          </Row>
+        )}
         <Row label={t("appOverview.exposure")}>
           {component.routes.length > 0
             ? t("appOverview.public", {
@@ -260,6 +273,7 @@ export function AppDiagram({
   latest,
   routes,
   manifestHref,
+  scale,
 }: {
   t: Translate
   /** `/t/<tenant>` */
@@ -268,6 +282,8 @@ export function AppDiagram({
   latest: ApplicationDeployment | null
   routes: ManagedRoute[]
   manifestHref: string
+  /** Environments that scale to zero (ADR-0085); null when unknown. */
+  scale?: ApplicationScale[] | null
 }) {
   const components = app.components.filter((c) => !c.postgres)
   const resources = new Map(
@@ -387,6 +403,13 @@ export function AppDiagram({
                   base={base}
                   component={component}
                   latest={latest}
+                  sleeps={
+                    scale && scale.length > 0
+                      ? scale
+                          .filter((s) => s.components.includes(component.name))
+                          .map((s) => s.environment)
+                      : undefined
+                  }
                 />
                 <Connector index={i} count={components.length} />
               </div>

@@ -43,7 +43,7 @@ import { TocLayout } from "@/components/page/layouts"
 import { NameCell } from "@/components/page/name-cell"
 import { Pager } from "@/components/page/pager"
 import { SectionCard } from "@/components/page/section-card"
-import { StatusBadge } from "@/components/page/status-badge"
+import { StatusBadge, type Tone } from "@/components/page/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -54,6 +54,7 @@ import type {
   ApplicationDeployment,
   ApplicationInputs,
   ApplicationMetrics,
+  ApplicationScale,
   ApplicationSecret,
   ApplicationSource,
   ComponentReplicas,
@@ -61,6 +62,7 @@ import type {
   EnvironmentView,
   Realm,
   RealmClient,
+  ScaleState,
 } from "@/lib/types"
 
 import {
@@ -105,6 +107,8 @@ export interface Context {
     /** Null when the environment has none or they could not be read. */
     metrics: ApplicationMetrics | null
   } | null
+  /** Environments that scale to zero; only loaded for the overview and environments tabs. */
+  scale: ApplicationScale[] | null
   /** "3 hours ago" for an ISO time. */
   ago: (iso: string) => string
   /** "1.5 min" for milliseconds. */
@@ -282,6 +286,7 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
           latest={latest}
           routes={routes}
           manifestHref="?tab=settings#manifest"
+          scale={ctx.scale}
         />
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
@@ -365,7 +370,10 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
               )}
             </SectionCard>
           </div>
-          <DomainsAndRoutes ctx={ctx} />
+          <div className="flex min-w-0 flex-col gap-4">
+            <DomainsAndRoutes ctx={ctx} />
+            <ScaleCard ctx={ctx} />
+          </div>
         </div>
       </div>
     </>
@@ -465,6 +473,102 @@ function AppMetrics({ ctx }: { ctx: Context }) {
         }))}
       />
     </MetricStrip>
+  )
+}
+
+const SCALE_TONE: Record<ScaleState, Tone> = {
+  running: "success",
+  stopping: "warning",
+  idle: "neutral",
+  starting: "info",
+}
+
+/** The sleep state of an environment that scales to zero. */
+export function ScaleBadge({ t, state }: { t: Translate; state: ScaleState }) {
+  return (
+    <StatusBadge
+      tone={SCALE_TONE[state]}
+      pulse={state === "stopping" || state === "starting"}
+    >
+      {t(`appEnvs.scale.${state}`)}
+    </StatusBadge>
+  )
+}
+
+/**
+ * Scale to zero per environment (ADR-0085): its state, the idle period, the components that sleep,
+ * the last request and the cold starts. Environments without `scale_to_zero` always run.
+ */
+function ScaleCard({ ctx }: { ctx: Context }) {
+  const { t, locale } = ctx
+  const scale = ctx.scale
+  if (!scale) return null
+  const number = new Intl.NumberFormat(locale)
+  const ms = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "millisecond",
+    unitDisplay: "narrow",
+    maximumFractionDigits: 0,
+  })
+  return (
+    <SectionCard
+      title={t("appScale.title")}
+      description={scale.length > 0 ? t("appScale.hint") : undefined}
+      flush={scale.length > 0}
+    >
+      {scale.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("appScale.none")}</p>
+      ) : (
+        <ul className="divide-y">
+          {scale.map((s) => (
+            <li
+              key={s.environment}
+              className="flex flex-col gap-1.5 px-4 py-3 text-sm"
+            >
+              <span className="flex items-center gap-2">
+                <LayersIcon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {s.environment}
+                </span>
+                <ScaleBadge t={t} state={s.state} />
+              </span>
+              <span className="pl-6 text-xs text-muted-foreground">
+                {[
+                  t("appScale.idleAfter", {
+                    duration: ctx.duration(s.idle_seconds * 1000),
+                  }),
+                  s.last_activity_at
+                    ? t("appScale.lastRequest", {
+                        time: ctx.ago(s.last_activity_at),
+                      })
+                    : t("appScale.noRequest"),
+                ].join(" · ")}
+              </span>
+              <span className="pl-6 text-xs text-muted-foreground">
+                {[
+                  t("appScale.coldStarts", {
+                    count: number.format(s.cold_starts),
+                  }),
+                  s.last_cold_start_ms !== null
+                    ? t("appEnvs.lastColdStart", {
+                        duration: ms.format(s.last_cold_start_ms),
+                      })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <span className="flex flex-wrap items-center gap-1 pl-6">
+                <span className="text-xs text-muted-foreground">
+                  {t("appScale.sleeping")}
+                </span>
+                <Names names={s.components} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
   )
 }
 
@@ -752,6 +856,9 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
             { id: "name", header: t("common.name"), sortable: true },
             { id: "source", header: t("appEnvs.source") },
             { id: "urls", header: t("appEnvs.urls") },
+            ...(ctx.scale
+              ? [{ id: "scale", header: t("appScale.title") }]
+              : []),
             {
               id: "deployment",
               header: t("appEnvs.lastDeployment"),
@@ -763,6 +870,7 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
           emptyIcon={LayersIcon}
           rows={list.map((e) => {
             const docs = documents(e.name)
+            const sleep = ctx.scale?.find((s) => s.environment === e.name)
             return {
               id: e.name,
               sortValues: {
@@ -841,6 +949,18 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                   ) : (
                     <Muted>–</Muted>
                   ),
+                scale: sleep ? (
+                  <div className="flex flex-col items-start gap-1">
+                    <ScaleBadge t={t} state={sleep.state} />
+                    <span className="text-xs whitespace-nowrap text-muted-foreground">
+                      {t("appScale.idleAfter", {
+                        duration: ctx.duration(sleep.idle_seconds * 1000),
+                      })}
+                    </span>
+                  </div>
+                ) : (
+                  <Muted>{t("appScale.alwaysOn")}</Muted>
+                ),
                 deployment: e.deployment ? (
                   <div className="flex flex-col items-start gap-1">
                     <span className="flex flex-wrap items-center gap-2">

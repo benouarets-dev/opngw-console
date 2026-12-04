@@ -18,6 +18,7 @@ import type {
   ApplicationDeployment,
   ApplicationInputs,
   ApplicationMetrics,
+  ApplicationScale,
   ApplicationSecret,
   ApplicationSource,
   ComponentReplicas,
@@ -172,6 +173,11 @@ export default async function ApplicationPage({
     tab === "environments"
       ? await loadEnvironments(base, app, query.metrics)
       : null
+  // Scale to zero per environment (ADR-0085); an older control plane without it shows nothing.
+  const scale =
+    tab === "overview" || tab === "environments"
+      ? await control<ApplicationScale[]>(`${base}/scale`).catch(() => null)
+      : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
@@ -193,6 +199,7 @@ export default async function ApplicationPage({
     }),
     overview,
     environments,
+    scale,
     ago: (iso) => {
       const seconds = Math.round((Date.parse(iso) - at) / 1000)
       const units: [Intl.RelativeTimeFormatUnit, number][] = [
