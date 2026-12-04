@@ -1,8 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 
-import { control, errorMessage } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type { FormState } from "@/lib/types"
 
@@ -81,4 +82,60 @@ export async function purgeQueue(
   }
   revalidatePath(queuePage(tenant, id, environment, queue))
   return { ok: true }
+}
+
+/** How many messages a redrive moved, and from which dead-letter queue. */
+type Redriven = { dead_letter: string; moved: number }
+
+/**
+ * Moves messages from a dead-letter queue back to a queue that sends its dead messages there:
+ * every message (`mode` "all"), or the checked `ids` of the dead-letter queue's messages. The
+ * queue is the form's `target` among `targets` (the first one without a choice). Afterwards the
+ * page `landing` shows how many moved.
+ */
+export async function redriveQueue(
+  tenant: string,
+  id: string,
+  environment: string,
+  targets: string[],
+  deadLetter: string,
+  landing: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const t = await getT()
+  const chosen = text(formData, "target")
+  const target = targets.includes(chosen) ? chosen : targets[0]
+  if (!target) return { error: t("appQueues.redriveNoTarget") }
+  let ids: string[] | undefined
+  if (text(formData, "mode") === "selected") {
+    ids = formData.getAll("ids").map(String).filter(Boolean)
+    if (ids.length === 0) return { error: t("appQueues.redriveNoSelection") }
+  }
+  let result: Redriven
+  try {
+    result = await control<Redriven>(
+      `${queuesApi(tenant, id, environment)}/${encodeURIComponent(target)}/redrive`,
+      { method: "POST", body: ids ? { ids } : {} }
+    )
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      if (error.code === "no_dead_letter") {
+        return { error: t("appQueues.redriveNoDeadLetter", { queue: target }) }
+      }
+      if (error.code === "shared_dead_letter") {
+        return { error: t("appQueues.redriveShared", { queue: deadLetter }) }
+      }
+    }
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(queuePage(tenant, id, environment, target))
+  revalidatePath(queuePage(tenant, id, environment, result.dead_letter))
+  redirect(
+    queuePage(tenant, id, environment, landing, {
+      moved: String(result.moved),
+      to: target,
+      from: result.dead_letter,
+    })
+  )
 }

@@ -4,12 +4,14 @@ import {
   InboxIcon,
   ListOrderedIcon,
   SendIcon,
+  Undo2Icon,
 } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/app/action-form"
+import { CursorPager } from "@/components/app/pager"
 import { Code } from "@/components/app/code"
 import { CreateDialog } from "@/components/app/create-dialog"
 import { DataTable } from "@/components/app/data-table"
@@ -21,6 +23,7 @@ import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge } from "@/components/opngw/status-badge"
 import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { formatBytes } from "@/lib/bytes"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import type { Translate } from "@/lib/i18n"
@@ -34,9 +37,10 @@ import type {
   QueueView,
 } from "@/lib/types"
 
-import { purgeQueue, sendMessage } from "../../actions"
+import { purgeQueue, redriveQueue, sendMessage } from "../../actions"
 import { queuePage, queuesApi, queuesPage, seconds } from "../../paths"
 import { DeliveryBadge, deadLetterOf, QueueBadge } from "../../queue-status"
+import { SelectAll } from "../../select-all"
 
 type Params = {
   tenant: string
@@ -45,8 +49,25 @@ type Params = {
   queue: string
 }
 
-/** Messages and deliveries shown (the API returns at most 100 of each). */
+/** Messages and deliveries per page (the API allows 1–100). */
 const LIMIT = 50
+
+/**
+ * URL state: the cursor and trail (earlier cursors) of the messages (`mc`, `mt`) and of the
+ * deliveries (`dc`, `dt`), and a redrive's outcome (`moved`, `from`, `to`).
+ */
+type Query = {
+  mc?: string
+  mt?: string
+  dc?: string
+  dt?: string
+  moved?: string
+  from?: string
+  to?: string
+}
+
+const trailOf = (value: string | undefined) =>
+  (value ?? "").split(",").filter(Boolean)
 
 export async function generateMetadata({
   params,
@@ -60,29 +81,48 @@ export async function generateMetadata({
 const pretty = (value: unknown) => JSON.stringify(value, null, 2) ?? "null"
 
 /**
- * One queue of an application environment (ADR-0090): its counts and consumer settings, the
- * oldest messages without leasing them, the newest delivered batches with their failures, and
- * sending or purging with config:deploy. A dead-letter queue is a queue like any other; its page
- * names the queues that send their dead messages to it.
+ * One queue of an application environment (ADR-0090): its counts and consumer settings, its
+ * messages in send order without leasing them and its delivered batches with their failures, both
+ * a page at a time (cursors in the URL), and sending or purging with config:deploy. A dead-letter
+ * queue is a queue like any other; its page names the queues that send their dead messages to it
+ * and moves all or the checked messages back to one of them (redrive).
  */
 export default async function QueuePage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<Query>
 }) {
-  const p = await params
+  const [p, query] = await Promise.all([params, searchParams])
   const { tenant, application: id } = p
   const environment = decodeURIComponent(p.environment)
   const name = decodeURIComponent(p.queue)
   const { entry } = await getTenant(tenant)
   const [t, locale] = await Promise.all([getT(), getLocale()])
   const base = `${queuesApi(tenant, id, environment)}/${encodeURIComponent(name)}`
+  const state = {
+    mc: query.mc || undefined,
+    mt: query.mt || undefined,
+    dc: query.dc || undefined,
+    dt: query.dt || undefined,
+  }
+  const page = (search: { cursor?: string }) =>
+    `?${new URLSearchParams({
+      limit: String(LIMIT),
+      ...(search.cursor ? { cursor: search.cursor } : {}),
+    })}`
   let app: Application
+  let queue: QueueView
   let queues: QueueView[]
   try {
-    ;[app, { queues }] = await Promise.all([
+    ;[app, queue, queues] = await Promise.all([
       control<Application>(`/tenants/${tenant}/applications/${id}`),
-      control<{ queues: QueueView[] }>(queuesApi(tenant, id, environment)),
+      control<QueueView>(base),
+      // Only for the dead-letter links between the queues.
+      control<{ queues: QueueView[] }>(queuesApi(tenant, id, environment))
+        .then((r) => r.queues)
+        .catch(() => [] as QueueView[]),
     ])
   } catch (error) {
     if (
@@ -93,21 +133,23 @@ export default async function QueuePage({
     }
     throw error
   }
-  const queue = queues.find((q) => q.name === name)
-  if (!queue) notFound()
   const [messages, deliveries] = await Promise.all([
-    control<{ messages: QueueMessage[] }>(`${base}/messages?limit=${LIMIT}`)
-      .then((r) => ({ list: r.messages, error: null }))
+    control<{ messages: QueueMessage[]; cursor: string | null }>(
+      `${base}/messages${page({ cursor: state.mc })}`
+    )
+      .then((r) => ({ list: r.messages, next: r.cursor, error: null }))
       .catch((error: unknown) => ({
         list: [] as QueueMessage[],
+        next: null,
         error: errorMessage(error),
       })),
-    control<{ deliveries: QueueDelivery[] }>(
-      `${base}/deliveries?limit=${LIMIT}`
+    control<{ deliveries: QueueDelivery[]; cursor: string | null }>(
+      `${base}/deliveries${page({ cursor: state.dc })}`
     )
-      .then((r) => ({ list: r.deliveries, error: null }))
+      .then((r) => ({ list: r.deliveries, next: r.cursor, error: null }))
       .catch((error: unknown) => ({
         list: [] as QueueDelivery[],
+        next: null,
         error: errorMessage(error),
       })),
   ])
@@ -115,6 +157,39 @@ export default async function QueuePage({
   const deployable = canDeploy(entry)
   const sources = deadLetterOf(queues, name)
   const consumer = queue.consumer
+  const deadLetter = consumer?.dead_letter
+    ? (queues.find((q) => q.name === consumer.dead_letter) ?? null)
+    : null
+  // Checked messages of this dead-letter queue go back to one of its queues.
+  const selectable = deployable && sources.length > 0
+  const here = (change: Record<string, string | undefined>) =>
+    queuePage(tenant, id, environment, name, { ...state, ...change })
+  const cursorPager = (list: "m" | "d", next: string | null, shown: number) => {
+    const cursor = state[`${list}c`]
+    const trail = trailOf(state[`${list}t`])
+    if (!cursor && !next) return undefined
+    const number = trail.length + (cursor ? 2 : 1)
+    const from = (number - 1) * LIMIT + 1
+    return (
+      <CursorPager
+        href={(c, nextTrail) =>
+          here({
+            [`${list}c`]: c,
+            [`${list}t`]:
+              nextTrail.length > 0 ? nextTrail.join(",") : undefined,
+          })
+        }
+        cursor={cursor}
+        trail={trail}
+        next={next}
+        range={t("appQueues.range", {
+          page: String(number),
+          from: String(shown > 0 ? from : 0),
+          to: String(from + shown - 1),
+        })}
+      />
+    )
+  }
   const at = now()
   const count = new Intl.NumberFormat(locale)
   const dateTime = new Intl.DateTimeFormat(locale, {
@@ -135,6 +210,71 @@ export default async function QueuePage({
     >
       {other}
     </Link>
+  )
+
+  // The messages of the page; with `select` a checkbox per message for a redrive.
+  const messagesTable = (select: boolean) => (
+    <DataTable
+      bare
+      id={select ? "queue-messages-select" : "queue-messages"}
+      footer={cursorPager("m", messages.next, messages.list.length)}
+      columns={[
+        ...(select
+          ? [{ id: "select", header: "", className: "w-0" } as const]
+          : []),
+        { id: "id", header: "ID" },
+        { id: "sent", header: t("appQueues.sentAt") },
+        { id: "state", header: t("apps.status") },
+        {
+          id: "attempts",
+          header: t("appQueues.attempts"),
+          align: "right",
+        },
+        { id: "body", header: t("appQueues.body") },
+      ]}
+      empty={t("appQueues.noMessages")}
+      emptyIcon={InboxIcon}
+      rows={messages.list.map((m) => ({
+        id: m.id,
+        cells: {
+          select: (
+            <input
+              type="checkbox"
+              name="ids"
+              value={m.id}
+              aria-label={t("appQueues.selectMessage", { id: m.id })}
+              className="size-4 accent-primary"
+            />
+          ),
+          id: (
+            <code
+              className="font-mono text-xs text-muted-foreground"
+              title={m.id}
+            >
+              {m.id.slice(0, 12)}
+            </code>
+          ),
+          sent: (
+            <span className="whitespace-nowrap text-muted-foreground">
+              {dateTime.format(new Date(m.timestamp))}
+            </span>
+          ),
+          state: <MessageBadge t={t} message={m} at={at} />,
+          attempts: <span className="tabular-nums">{m.attempts}</span>,
+          body: (
+            <MessageBody
+              t={t}
+              message={m}
+              visible={
+                m.visible_at !== null && m.visible_at > at
+                  ? dateTime.format(new Date(m.visible_at))
+                  : null
+              }
+            />
+          ),
+        },
+      }))}
+    />
   )
 
   return (
@@ -208,6 +348,65 @@ export default async function QueuePage({
                 description={t("appQueues.delayHint")}
               />
             </CreateDialog>
+            {consumer?.dead_letter &&
+              (deadLetter === null || deadLetter.total > 0) && (
+                <ActionForm
+                  action={redriveQueue.bind(
+                    null,
+                    tenant,
+                    id,
+                    environment,
+                    [name],
+                    consumer.dead_letter,
+                    name
+                  )}
+                  submit={
+                    <>
+                      <Undo2Icon data-icon="inline-start" />
+                      {t("appQueues.redrive")}
+                    </>
+                  }
+                  confirm={t("appQueues.redriveConfirm", {
+                    queue: name,
+                    deadLetter: consumer.dead_letter,
+                    count: deadLetter
+                      ? count.format(deadLetter.total)
+                      : t("appQueues.redriveAll"),
+                  })}
+                  confirmLabel={t("appQueues.redrive")}
+                  variant="outline"
+                >
+                  <input type="hidden" name="mode" value="all" />
+                </ActionForm>
+              )}
+            {sources.length === 1 && queue.total > 0 && (
+              <ActionForm
+                action={redriveQueue.bind(
+                  null,
+                  tenant,
+                  id,
+                  environment,
+                  sources,
+                  name,
+                  name
+                )}
+                submit={
+                  <>
+                    <Undo2Icon data-icon="inline-start" />
+                    {t("appQueues.redriveTo", { queue: sources[0] })}
+                  </>
+                }
+                confirm={t("appQueues.redriveConfirm", {
+                  queue: sources[0],
+                  deadLetter: name,
+                  count: count.format(queue.total),
+                })}
+                confirmLabel={t("appQueues.redrive")}
+                variant="outline"
+              >
+                <input type="hidden" name="mode" value="all" />
+              </ActionForm>
+            )}
             <ActionForm
               action={purgeQueue.bind(null, tenant, id, environment, name)}
               submit={
@@ -227,6 +426,18 @@ export default async function QueuePage({
           </>
         )}
       </PageHeader>
+      {query.moved !== undefined && query.to && query.from && (
+        <Alert>
+          <Undo2Icon />
+          <AlertDescription>
+            {t("appQueues.redriven", {
+              count: count.format(Number(query.moved) || 0),
+              from: query.from,
+              to: query.to,
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
       <MetricStrip title={t("appQueues.depth")}>
         <MetricCell
           label={t("appQueues.ready")}
@@ -263,7 +474,11 @@ export default async function QueuePage({
         <div className="flex min-w-0 flex-col gap-4">
           <SectionCard
             title={t("appQueues.messages")}
-            description={t("appQueues.messagesHint", { count: LIMIT })}
+            description={
+              selectable
+                ? t("appQueues.messagesRedriveHint", { count: LIMIT })
+                : t("appQueues.messagesHint", { count: LIMIT })
+            }
             flush
           >
             {messages.error ? (
@@ -272,57 +487,50 @@ export default async function QueuePage({
                   {t("appQueues.unavailable", { error: messages.error })}
                 </AlertDescription>
               </Alert>
+            ) : selectable && messages.list.length > 0 ? (
+              <ActionForm
+                action={redriveQueue.bind(
+                  null,
+                  tenant,
+                  id,
+                  environment,
+                  sources,
+                  name,
+                  name
+                )}
+                submit={
+                  <>
+                    <Undo2Icon data-icon="inline-start" />
+                    {sources.length === 1
+                      ? t("appQueues.redriveSelectedTo", { queue: sources[0] })
+                      : t("appQueues.redriveSelected")}
+                  </>
+                }
+                variant="outline"
+                className="gap-0 pb-4 [&>[data-slot=alert]]:mx-4 [&>[data-slot=alert]]:mt-4 [&>[data-slot=alert]]:w-auto [&>button]:mx-4 [&>button]:mt-4 [&>button]:self-start"
+              >
+                <input type="hidden" name="mode" value="selected" />
+                <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2">
+                  <SelectAll label={t("appQueues.selectPage")} />
+                  {sources.length > 1 && (
+                    <NativeSelect
+                      name="target"
+                      size="sm"
+                      defaultValue={sources[0]}
+                      aria-label={t("appQueues.redriveTarget")}
+                    >
+                      {sources.map((s) => (
+                        <NativeSelectOption key={s} value={s}>
+                          {t("appQueues.redriveToOption", { queue: s })}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  )}
+                </div>
+                {messagesTable(true)}
+              </ActionForm>
             ) : (
-              <DataTable
-                bare
-                id="queue-messages"
-                columns={[
-                  { id: "id", header: "ID" },
-                  { id: "sent", header: t("appQueues.sentAt") },
-                  { id: "state", header: t("apps.status") },
-                  {
-                    id: "attempts",
-                    header: t("appQueues.attempts"),
-                    align: "right",
-                  },
-                  { id: "body", header: t("appQueues.body") },
-                ]}
-                empty={t("appQueues.noMessages")}
-                emptyIcon={InboxIcon}
-                rows={messages.list.map((m) => ({
-                  id: m.id,
-                  cells: {
-                    id: (
-                      <code
-                        className="font-mono text-xs text-muted-foreground"
-                        title={m.id}
-                      >
-                        {m.id.slice(0, 12)}
-                      </code>
-                    ),
-                    sent: (
-                      <span className="whitespace-nowrap text-muted-foreground">
-                        {dateTime.format(new Date(m.timestamp))}
-                      </span>
-                    ),
-                    state: <MessageBadge t={t} message={m} at={at} />,
-                    attempts: (
-                      <span className="tabular-nums">{m.attempts}</span>
-                    ),
-                    body: (
-                      <MessageBody
-                        t={t}
-                        message={m}
-                        visible={
-                          m.visible_at !== null && m.visible_at > at
-                            ? dateTime.format(new Date(m.visible_at))
-                            : null
-                        }
-                      />
-                    ),
-                  },
-                }))}
-              />
+              messagesTable(false)
             )}
           </SectionCard>
           <SectionCard
@@ -340,6 +548,11 @@ export default async function QueuePage({
               <DataTable
                 bare
                 id="queue-deliveries"
+                footer={cursorPager(
+                  "d",
+                  deliveries.next,
+                  deliveries.list.length
+                )}
                 columns={[
                   { id: "started", header: t("appQueues.startedAt") },
                   { id: "status", header: t("apps.status") },
@@ -468,9 +681,20 @@ export default async function QueuePage({
                     },
                     {
                       label: t("appQueues.deadLetterQueue"),
-                      value: consumer.dead_letter
-                        ? queueLink(consumer.dead_letter)
-                        : t("appQueues.dropped"),
+                      value: consumer.dead_letter ? (
+                        <span className="inline-flex items-center gap-2">
+                          {queueLink(consumer.dead_letter)}
+                          {deadLetter && (
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              {t("appQueues.deadLetterCount", {
+                                count: count.format(deadLetter.total),
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        t("appQueues.dropped")
+                      ),
                     },
                   ]
                 : []

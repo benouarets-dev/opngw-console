@@ -2156,7 +2156,7 @@ export const en = {
   "appQueues.depth": "Depth",
   "appQueues.messages": "Messages",
   "appQueues.messagesHint":
-    "The oldest {count} messages in send order, read without leasing them.",
+    "{count} messages per page in send order, read without leasing them.",
   "appQueues.noMessages": "The queue is empty.",
   "appQueues.sentAt": "Sent",
   "appQueues.attempts": "Attempts",
@@ -2171,7 +2171,7 @@ export const en = {
   "appQueues.type.bytes": "Bytes (base64)",
   "appQueues.deliveries": "Deliveries",
   "appQueues.deliveriesHint":
-    "The newest {count} batches delivered to the consumer.",
+    "Batches delivered to the consumer, newest first, {count} per page; the newest 100 are kept.",
   "appQueues.noDeliveries": "No batch delivered yet.",
   "appQueues.noDeliveriesPull":
     "Without a consumer nothing is delivered; components pull the messages.",
@@ -2209,6 +2209,29 @@ export const en = {
   "appQueues.purgeConfirm":
     "Delete all {count} messages of {queue}, including those being delivered? This cannot be undone.",
   "appQueues.purged": "Queue purged",
+  "appQueues.range": "Page {page} · {from}–{to}",
+  "appQueues.messagesRedriveHint":
+    "{count} messages per page in send order. Check messages to move them back to their queue; their attempts start over.",
+  "appQueues.selectMessage": "Select message {id}",
+  "appQueues.selectPage": "All on this page",
+  "appQueues.redrive": "Redrive",
+  "appQueues.redriveConfirm":
+    "Move {count} messages of the dead-letter queue {deadLetter} back to {queue}? They become deliverable at once and their attempts start over; messages being delivered stay.",
+  "appQueues.redriveAll": "all",
+  "appQueues.redriveTo": "Redrive to {queue}",
+  "appQueues.redriveSelected": "Move selected back",
+  "appQueues.redriveSelectedTo": "Move selected back to {queue}",
+  "appQueues.redriveTarget": "Queue to move them to",
+  "appQueues.redriveToOption": "to {queue}",
+  "appQueues.redriven": "Moved {count} messages from {from} back to {to}.",
+  "appQueues.deadLetterCount": "{count} messages",
+  "appQueues.redriveNoTarget":
+    "No queue sends its dead messages to this queue.",
+  "appQueues.redriveNoSelection": "Check at least one message.",
+  "appQueues.redriveNoDeadLetter":
+    "The consumer of {queue} has no dead-letter queue, so there is nothing to move back. Reload the page: a deployment may have changed it.",
+  "appQueues.redriveShared":
+    "Several queues share the dead-letter queue {queue}, so its messages cannot all go back to one of them. Open {queue} and check the messages to move.",
   "databases.kind": "Kind",
   "databases.kind.sqlite": "SQLite",
   "databases.kind.kv": "KV namespace",

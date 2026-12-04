@@ -2193,7 +2193,7 @@ export const de: Messages = {
   "appQueues.depth": "Tiefe",
   "appQueues.messages": "Nachrichten",
   "appQueues.messagesHint":
-    "Die ältesten {count} Nachrichten in Sendereihenfolge, gelesen ohne sie zu leasen.",
+    "{count} Nachrichten pro Seite in Sendereihenfolge, gelesen ohne sie zu leasen.",
   "appQueues.noMessages": "Die Queue ist leer.",
   "appQueues.sentAt": "Gesendet",
   "appQueues.attempts": "Versuche",
@@ -2208,7 +2208,7 @@ export const de: Messages = {
   "appQueues.type.bytes": "Bytes (Base64)",
   "appQueues.deliveries": "Zustellungen",
   "appQueues.deliveriesHint":
-    "Die neuesten {count} an den Consumer zugestellten Batches.",
+    "An den Consumer zugestellte Batches, neueste zuerst, {count} pro Seite; die neuesten 100 bleiben erhalten.",
   "appQueues.noDeliveries": "Noch kein Batch zugestellt.",
   "appQueues.noDeliveriesPull":
     "Ohne Consumer wird nichts zugestellt; Komponenten holen die Nachrichten ab.",
@@ -2246,6 +2246,30 @@ export const de: Messages = {
   "appQueues.purgeConfirm":
     "Alle {count} Nachrichten von {queue} löschen, auch die in Zustellung? Das kann nicht rückgängig gemacht werden.",
   "appQueues.purged": "Queue geleert",
+  "appQueues.range": "Seite {page} · {from}–{to}",
+  "appQueues.messagesRedriveHint":
+    "{count} Nachrichten pro Seite in Sendereihenfolge. Wähle Nachrichten aus, um sie in ihre Queue zurückzuführen; ihre Versuche beginnen von vorn.",
+  "appQueues.selectMessage": "Nachricht {id} auswählen",
+  "appQueues.selectPage": "Alle auf dieser Seite",
+  "appQueues.redrive": "Redrive",
+  "appQueues.redriveConfirm":
+    "{count} Nachrichten der Dead-Letter-Queue {deadLetter} nach {queue} zurückführen? Sie sind sofort zustellbar und ihre Versuche beginnen von vorn; Nachrichten in Zustellung bleiben.",
+  "appQueues.redriveAll": "alle",
+  "appQueues.redriveTo": "Redrive nach {queue}",
+  "appQueues.redriveSelected": "Ausgewählte zurückführen",
+  "appQueues.redriveSelectedTo": "Ausgewählte nach {queue} zurückführen",
+  "appQueues.redriveTarget": "Ziel-Queue",
+  "appQueues.redriveToOption": "nach {queue}",
+  "appQueues.redriven":
+    "{count} Nachrichten von {from} nach {to} zurückgeführt.",
+  "appQueues.deadLetterCount": "{count} Nachrichten",
+  "appQueues.redriveNoTarget":
+    "Keine Queue schickt ihre toten Nachrichten an diese Queue.",
+  "appQueues.redriveNoSelection": "Wähle mindestens eine Nachricht aus.",
+  "appQueues.redriveNoDeadLetter":
+    "Der Consumer von {queue} hat keine Dead-Letter-Queue, es gibt nichts zurückzuführen. Lade die Seite neu: Ein Deployment hat sie vielleicht geändert.",
+  "appQueues.redriveShared":
+    "Mehrere Queues teilen sich die Dead-Letter-Queue {queue}, daher können nicht alle ihre Nachrichten in eine davon zurück. Öffne {queue} und wähle die Nachrichten aus, die zurück sollen.",
   "databases.kind": "Art",
   "databases.kind.sqlite": "SQLite",
   "databases.kind.kv": "KV-Namespace",
