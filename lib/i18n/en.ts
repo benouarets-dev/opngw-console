@@ -2144,13 +2144,21 @@ export const en = {
   "appObjects.storage": "Storage",
   "appObjects.runner": "Runner",
   "appObjects.runnerHint":
-    "The runner of the environment's live deployment. The environment stays on the runner that holds its objects; moving them is an operator's restore.",
+    "The runner the control plane recorded at the environment's first deployment with Durable Objects. Every deployment of the environment goes there; moving the objects is an operator's restore.",
   "appObjects.copyRunner": "Copy runner id",
-  "appObjects.deployment": "Deployment",
+  "appObjects.runnerId": "Runner id",
+  "appObjects.runnerState": "State",
+  "appObjects.runnerGone": "Node removed",
+  "appObjects.available": "Available",
+  "appObjects.unavailableRunner": "Unavailable",
+  "appObjects.unavailableRunnerHint":
+    "The runner that holds these objects is no longer an approved runner. Deployments of this environment fail with object_storage_unavailable until an operator restores the objects onto another runner.",
+  "appObjects.class": "Class",
+  "appObjects.exportedBy": "from {component}",
+  "appObjects.notPinned":
+    "{environment} has no runner for its objects yet; it gets one with its first deployment with Durable Objects.",
   "appObjects.directory": "Directory on the runner's objects volume",
   "appObjects.database": "SQLite per object (key-value and SQL storage API)",
-  "appObjects.notDeployed":
-    "{environment} has no deployment yet; its objects get their runner with the first one.",
   "appObjects.unavailable": "The environment could not be read: {error}",
   "appKv.title": "KV namespaces",
   "appKv.hint":

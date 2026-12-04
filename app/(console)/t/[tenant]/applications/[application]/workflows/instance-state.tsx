@@ -1,22 +1,8 @@
 import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import type { Translate } from "@/lib/i18n"
-import type { WorkflowInstance } from "@/lib/types"
+import type { WorkflowInstance, WorkflowInstanceState } from "@/lib/types"
 
-/**
- * An instance's status in Cloudflare Workflows' words (ADR-0091): `paused` and `waitingForPause`
- * (paused while a call holds it) next to the engine's own statuses.
- */
-export type InstanceState =
-  | "queued"
-  | "running"
-  | "waiting"
-  | "paused"
-  | "waitingForPause"
-  | "complete"
-  | "errored"
-  | "terminated"
-
-const STATE_TONE: Record<InstanceState, Tone> = {
+const STATE_TONE: Record<WorkflowInstanceState, Tone> = {
   queued: "neutral",
   running: "info",
   waiting: "warning",
@@ -27,20 +13,8 @@ const STATE_TONE: Record<InstanceState, Tone> = {
   terminated: "neutral",
 }
 
-/**
- * A workflow instance as control planes since ADR-0091 return it: the id code gave it, its state
- * and since when it is paused. The fields are missing on older control planes, which also have
- * no pause, resume or restart.
- */
-export type SteerableInstance = WorkflowInstance & {
-  /** The id code gave it; its UUID otherwise. */
-  name?: string
-  state?: string
-  /** Since when it is paused. */
-  paused_at?: string | null
-}
-
-const known = (state: string): state is InstanceState => state in STATE_TONE
+const known = (state: string): state is WorkflowInstanceState =>
+  state in STATE_TONE
 
 /** The instance's state in Cloudflare's words (ADR-0091). */
 export function StateBadge({ t, state }: { t: Translate; state: string }) {
@@ -56,5 +30,5 @@ export function StateBadge({ t, state }: { t: Translate; state: string }) {
 }
 
 /** The id code gave the instance, when it is not its UUID. */
-export const customName = (instance: SteerableInstance) =>
+export const customName = (instance: WorkflowInstance) =>
   instance.name && instance.name !== instance.id ? instance.name : null

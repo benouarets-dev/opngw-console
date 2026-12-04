@@ -17,11 +17,16 @@ import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
-import type { Application, CronRun, WorkflowInstanceStatus } from "@/lib/types"
+import type {
+  Application,
+  CronRun,
+  WorkflowInstance,
+  WorkflowInstanceStatus,
+} from "@/lib/types"
 
 import type { Context } from "./tabs"
 import { startInstance } from "./workflows/actions"
-import { customName, type SteerableInstance } from "./workflows/instance-state"
+import { customName } from "./workflows/instance-state"
 
 /** The page parameter of the workflow and cron lists (`page` pages the deployments). */
 const PAGE = "p"
@@ -33,7 +38,7 @@ export interface WorkflowsData {
   environment: string | null
   status: WorkflowInstanceStatus | undefined
   page: number
-  instances: SteerableInstance[]
+  instances: WorkflowInstance[]
   total: number
   error: string | null
 }
@@ -70,7 +75,7 @@ export async function loadWorkflows(
   if (status) search.set("status", status)
   try {
     const result = await control<{
-      instances: SteerableInstance[]
+      instances: WorkflowInstance[]
       total: number
     }>(
       `/tenants/${tenant}/applications/${app.id}/environments/${encodeURIComponent(environment)}/workflows/${encodeURIComponent(workflow)}/instances?${search}`

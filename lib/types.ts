@@ -696,9 +696,22 @@ export interface ApplicationComponent {
   routes: string[]
   /** A PostgreSQL instance from `resources` (backed up, restorable); shown as a binding. */
   postgres: boolean
-  /** Resources the component uses, by name. */
+  /** Resources the component refers to through variables or secrets, by name. */
   bindings: string[]
+  /**
+   * Resources the component can reach when it runs, by name: its `bindings` and every binding
+   * of its environment (Durable Objects: isolate components only). Missing on control planes
+   * before ADR-0091's API addendum.
+   */
+  reaches?: string[]
 }
+
+/**
+ * Which components reach a resource when they run: `environment` (a binding of every component,
+ * `env.<name>`), `isolates` (every isolate component: Durable Objects) or `variables` (only the
+ * components that refer to it, `used_by`).
+ */
+export type ResourceReach = "environment" | "isolates" | "variables"
 
 /** A resource of an application (`resources:` in `opngw.yaml`) and the components bound to it. */
 export interface ApplicationResource {
@@ -712,9 +725,22 @@ export interface ApplicationResource {
     | "service"
     | "kv"
     | "queue"
+    | "workflow"
+    | "durable_object"
   provider: "opngw" | "external"
   version: string | null
+  /** Components whose variables or secrets refer to it. */
   used_by: string[]
+  /** Missing on control planes before ADR-0091's API addendum. */
+  reach?: ResourceReach
+  /** Components that can reach it when they run. */
+  reachable_by?: string[]
+  /** The exported class of a Durable Object namespace (ADR-0091). */
+  class_name?: string
+  /** The isolate component whose main module exports `class_name`. */
+  component?: string
+  /** The workflow component a `kind: workflow` resource starts (ADR-0091). */
+  workflow?: string
 }
 
 /** A hosted application with its `opngw.yaml` (M18, ADR-0052). */
@@ -828,6 +854,23 @@ export interface EnvironmentView {
   } | null
   /** The live deployment, if any. */
   live: string | null
+  /**
+   * The runner that holds the environment's Durable Objects (ADR-0091); null before its first
+   * deployment with them, missing on older control planes.
+   */
+  object_storage?: ObjectStorage | null
+}
+
+/** Where an environment's Durable Objects are stored (ADR-0091). */
+export interface ObjectStorage {
+  /** Node id of the runner. */
+  runner: string
+  /** Null when the node is gone. */
+  runner_name: string | null
+  /** Still an approved runner; otherwise deployments fail with `object_storage_unavailable`. */
+  available: boolean
+  /** The environment's directory in the runner's `objects` volume. */
+  directory: string
 }
 
 /** Replicas of a component in an environment: the manifest's, an override and what runs (ADR-0082). */
@@ -877,6 +920,20 @@ export type WorkflowInstanceStatus =
   | "errored"
   | "terminated"
 
+/**
+ * An instance's status in Cloudflare Workflows' words (ADR-0091): `paused` and `waitingForPause`
+ * (paused while a call holds it) next to the engine's own statuses.
+ */
+export type WorkflowInstanceState =
+  | "queued"
+  | "running"
+  | "waiting"
+  | "paused"
+  | "waitingForPause"
+  | "complete"
+  | "errored"
+  | "terminated"
+
 /** A step of a workflow instance; its output is kept, so it runs once (ADR-0087). */
 export interface WorkflowStep {
   name: string
@@ -891,9 +948,18 @@ export interface WorkflowStep {
 /** An instance of a workflow component in an environment (ADR-0087). */
 export interface WorkflowInstance {
   id: string
+  /**
+   * The id code gave it (ADR-0091); its UUID otherwise. This, `state` and `paused_at` are
+   * missing on older control planes, which also have no pause, resume or restart.
+   */
+  name?: string
   workflow: string
   environment: string
   status: WorkflowInstanceStatus
+  /** The status in Cloudflare Workflows' words (a `WorkflowInstanceState`). */
+  state?: string
+  /** Since when it is paused. */
+  paused_at?: string | null
   params: unknown
   output: unknown
   error: string | null

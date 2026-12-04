@@ -2180,13 +2180,21 @@ export const de: Messages = {
   "appObjects.storage": "Speicher",
   "appObjects.runner": "Runner",
   "appObjects.runnerHint":
-    "Der Runner der Live-Bereitstellung der Umgebung. Die Umgebung bleibt auf dem Runner, der ihre Objekte hält; sie umzuziehen ist eine Wiederherstellung durch den Betrieb.",
+    "Der Runner, den die Steuerungsebene bei der ersten Bereitstellung der Umgebung mit Durable Objects festgehalten hat. Jede Bereitstellung der Umgebung geht dorthin; die Objekte umzuziehen ist eine Wiederherstellung durch den Betrieb.",
   "appObjects.copyRunner": "Runner-ID kopieren",
-  "appObjects.deployment": "Bereitstellung",
+  "appObjects.runnerId": "Runner-ID",
+  "appObjects.runnerState": "Zustand",
+  "appObjects.runnerGone": "Knoten entfernt",
+  "appObjects.available": "Verfügbar",
+  "appObjects.unavailableRunner": "Nicht verfügbar",
+  "appObjects.unavailableRunnerHint":
+    "Der Runner, der diese Objekte hält, ist kein freigegebener Runner mehr. Bereitstellungen dieser Umgebung scheitern mit object_storage_unavailable, bis der Betrieb die Objekte auf einen anderen Runner wiederherstellt.",
+  "appObjects.class": "Klasse",
+  "appObjects.exportedBy": "aus {component}",
+  "appObjects.notPinned":
+    "{environment} hat noch keinen Runner für ihre Objekte; sie bekommt ihn mit der ersten Bereitstellung mit Durable Objects.",
   "appObjects.directory": "Verzeichnis auf dem Objekt-Volume des Runners",
   "appObjects.database": "SQLite je Objekt (Key-Value- und SQL-Storage-API)",
-  "appObjects.notDeployed":
-    "{environment} hat noch keine Bereitstellung; ihre Objekte bekommen ihren Runner mit der ersten.",
   "appObjects.unavailable": "Die Umgebung konnte nicht gelesen werden: {error}",
   "appKv.title": "KV-Namespaces",
   "appKv.hint":

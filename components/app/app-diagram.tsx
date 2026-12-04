@@ -83,17 +83,16 @@ function componentState(
   return { state: up === total ? "live" : "deploying", up, total, health }
 }
 
-/** Resource kinds, with workflows and Durable Objects (ADR-0091) that lib/types does not list yet. */
-type ResourceKind = ApplicationResource["kind"] | "workflow" | "durable_object"
-
-const kindOf = (resource: ApplicationResource) => resource.kind as ResourceKind
-
 /**
- * Resources that reach code as `env.<name>` through the bindings proxy (ADR-0090, ADR-0091)
- * rather than through variables, so the API binds them to no component: every component gets
- * them, Durable Object namespaces every isolate component.
+ * Resources that reach code as `env.<name>` through the bindings proxy rather than through
+ * variables, for control planes that do not report `reaches` yet (before ADR-0091's API
+ * addendum): every component gets them, Durable Object namespaces every isolate component.
  */
-const SHARED: ReadonlySet<ResourceKind> = new Set(["kv", "queue", "workflow"])
+const SHARED: ReadonlySet<ApplicationResource["kind"]> = new Set([
+  "kv",
+  "queue",
+  "workflow",
+])
 
 /**
  * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); KV namespaces,
@@ -104,7 +103,7 @@ function resourceHref(
   application: string,
   resource: ApplicationResource
 ): string | undefined {
-  switch (kindOf(resource)) {
+  switch (resource.kind) {
     case "bucket":
       return `${base}/storage`
     case "oidc":
@@ -126,7 +125,7 @@ function resourceHref(
 
 /** The icon of a binding's resource, as on its list page. */
 function resourceIcon(resource: ApplicationResource): LucideIcon {
-  switch (kindOf(resource)) {
+  switch (resource.kind) {
     case "bucket":
       return HardDriveIcon
     case "oidc":
@@ -301,7 +300,7 @@ export function AppDiagram({
   )
   const binding = (resource: ApplicationResource) => ({
     name: resource.name,
-    kind: `${t(`apps.resource.${kindOf(resource)}`)}${resource.version ? ` ${resource.version}` : ""}`,
+    kind: `${t(`apps.resource.${resource.kind}`)}${resource.version ? ` ${resource.version}` : ""}`,
     target:
       resource.provider === "external"
         ? undefined
@@ -311,25 +310,35 @@ export function AppDiagram({
             icon: resourceIcon(resource),
           },
   })
+  const group = (component: string | undefined, names: string[]) => ({
+    component,
+    bindings: names.flatMap((name) => {
+      const resource = resources.get(name)
+      return resource ? [binding(resource)] : []
+    }),
+  })
+  // What each component can reach when it runs (environment-wide bindings included); older
+  // control planes report only the resources referenced through variables, so the rest is
+  // listed in groups of its own there.
+  const reported = components.every((c) => c.reaches !== undefined)
   const bound = new Set(components.flatMap((c) => c.bindings ?? []))
-  const unbound = (app.resources ?? []).filter((r) => !bound.has(r.name))
+  const unbound = reported
+    ? []
+    : (app.resources ?? []).filter((r) => !bound.has(r.name))
   const bindings: BindingGroup[] = [
-    ...components.map((c) => ({
-      component: components.length > 1 ? c.name : undefined,
-      bindings: (c.bindings ?? []).flatMap((name) => {
-        const resource = resources.get(name)
-        return resource ? [binding(resource)] : []
-      }),
-    })),
+    ...components.map((c) =>
+      group(
+        components.length > 1 ? c.name : undefined,
+        (reported ? c.reaches : c.bindings) ?? []
+      )
+    ),
     {
       component: t("apps.bindingsShared"),
-      bindings: unbound.filter((r) => SHARED.has(kindOf(r))).map(binding),
+      bindings: unbound.filter((r) => SHARED.has(r.kind)).map(binding),
     },
     {
       component: t("apps.bindingsIsolates"),
-      bindings: unbound
-        .filter((r) => kindOf(r) === "durable_object")
-        .map(binding),
+      bindings: unbound.filter((r) => r.kind === "durable_object").map(binding),
     },
   ].filter((g) => g.bindings.length > 0)
   const routeRows =

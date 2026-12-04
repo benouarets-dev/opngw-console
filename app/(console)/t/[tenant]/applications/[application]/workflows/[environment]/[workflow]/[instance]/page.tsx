@@ -33,7 +33,7 @@ import { ApiError, control, errorMessage } from "@/lib/control"
 import type { MessageKey, Translate } from "@/lib/i18n"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canDeploy, getTenant } from "@/lib/session"
-import type { Application } from "@/lib/types"
+import type { Application, WorkflowInstance } from "@/lib/types"
 
 import {
   pauseInstance,
@@ -43,11 +43,7 @@ import {
   sendEvent,
   terminateInstance,
 } from "../../../actions"
-import {
-  customName,
-  StateBadge,
-  type SteerableInstance,
-} from "../../../instance-state"
+import { customName, StateBadge } from "../../../instance-state"
 
 type Params = {
   tenant: string
@@ -136,7 +132,7 @@ export default async function WorkflowInstancePage({
   const cursor = query.hc || undefined
   const trail = (query.ht ?? "").split(",").filter(Boolean)
   let app: Application
-  let instance: SteerableInstance
+  let instance: WorkflowInstance
   let history: {
     events: HistoryEvent[]
     next: string | null
@@ -145,7 +141,7 @@ export default async function WorkflowInstancePage({
   try {
     ;[app, instance, history] = await Promise.all([
       control<Application>(`/tenants/${tenant}/applications/${id}`),
-      control<SteerableInstance>(api),
+      control<WorkflowInstance>(api),
       control<{ events: HistoryEvent[]; cursor: string | null }>(
         `${api}/history?${new URLSearchParams({
           limit: String(LIMIT),
