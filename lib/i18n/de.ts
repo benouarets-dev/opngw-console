@@ -1740,6 +1740,32 @@ export const de: Messages = {
   "appPreset.create": "Mit Preset erstellen",
   "appPreset.retry": "Erneut versuchen",
   "appPreset.none": "Im Repository wurde kein Framework erkannt.",
+  "wrangler.found": "Workers-Projekt erkannt",
+  "wrangler.foundHint":
+    "Das Repository hat eine Wrangler-Konfiguration. opngw übersetzt sie bei jedem Deployment; die Anwendung wird mit der erzeugten opngw.yaml erstellt und mit dem Repository verbunden.",
+  "wrangler.blockedHint":
+    "Die Wrangler-Konfiguration nutzt etwas, das opngw noch nicht ausführen kann. Behebe die Fehler unten im Repository oder füge eine opngw.yaml hinzu und versuche es dann erneut.",
+  "wrangler.blockedCreate":
+    "Die Anwendung kann nicht erstellt werden, solange die Wrangler-Konfiguration Fehler hat.",
+  "wrangler.blockedDeploy":
+    "Deployments werden abgelehnt, solange die Wrangler-Konfiguration Fehler hat.",
+  "wrangler.errorsTitle": "Die Wrangler-Konfiguration hat Fehler",
+  "wrangler.errorsHint":
+    "Behebe die Fehler im Repository und versuche es dann erneut.",
+  "wrangler.source": "Konfiguration",
+  "wrangler.framework": "Framework",
+  "wrangler.plainWorker": "Einfacher Worker",
+  "wrangler.status": "Läuft auf opngw",
+  "wrangler.ok": "Ja",
+  "wrangler.notOk": "Noch nicht",
+  "wrangler.diagnostics": "Hinweise",
+  "wrangler.level.error": "Fehler",
+  "wrangler.level.warning": "Warnung",
+  "wrangler.level.info": "Info",
+  "wrangler.docs": "Doku",
+  "wrangler.section": "Wrangler-Konfiguration",
+  "wrangler.sectionHint":
+    "Das Repository hat keine opngw.yaml, daher übersetzt jedes Deployment {source}. Nur lesend: Ändere die Datei im Repository.",
   "apps.configuration": "Konfiguration",
   "apps.manifestOnly": "Nur Manifest",
   "apps.recentDeployments": "Letzte Deployments",

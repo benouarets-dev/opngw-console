@@ -1,17 +1,20 @@
 import { notFound } from "next/navigation"
 
 import { CreateFlow } from "@/components/app/create-flow"
+import { WranglerPanel } from "@/components/apps/wrangler-panel"
 import { SelectField, TextField } from "@/components/page/fields"
 import { ApiError, control } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
-import type { Application } from "@/lib/types"
+import type { Application, ApplicationSource } from "@/lib/types"
+import { sourceWorkers } from "@/lib/wrangler"
 
 import { deploy } from "@/app/(console)/t/[tenant]/applications/actions"
 
 /**
  * A new deployment of an application into one of its environments (`?environment=` preselects
- * it), optionally with pinned images per component.
+ * it), optionally with pinned images per component. A connected Workers project whose Wrangler
+ * file has errors (opngw ADR-0122) shows them first; the control plane refuses such a deployment.
  */
 export default async function DeployPage({
   params,
@@ -35,6 +38,14 @@ export default async function DeployPage({
     if (error instanceof ApiError && error.status === 404) notFound()
     throw error
   }
+  const source = await control<ApplicationSource>(
+    `/tenants/${tenant}/applications/${id}/source`
+  ).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  })
+  const wrangler = await sourceWorkers(tenant, source)
+  const blocked = wrangler && !wrangler.ok ? wrangler : null
   const back = `/t/${tenant}/applications/${id}`
   const images = app.components.filter((c) => c.kind !== "workflow")
   return (
@@ -47,6 +58,22 @@ export default async function DeployPage({
       cancelHref={back}
       doneHref={`${back}?tab=deployments`}
       steps={[
+        ...(blocked
+          ? [
+              {
+                value: "wrangler",
+                label: t("wrangler.section"),
+                description: t("wrangler.blockedHint"),
+                content: (
+                  <WranglerPanel
+                    t={t}
+                    translation={blocked}
+                    blocked={t("wrangler.blockedDeploy")}
+                  />
+                ),
+              },
+            ]
+          : []),
         {
           value: "environment",
           label: t("apps.environment"),

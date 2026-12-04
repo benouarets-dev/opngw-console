@@ -1145,6 +1145,32 @@ export interface RepositoryDetection {
   starter: string | null
 }
 
+/** One finding of a Wrangler translation (opngw ADR-0122 §2, §8). */
+export interface WranglerDiagnostic {
+  level: "error" | "warning" | "info"
+  /** Key path in Wrangler's notation (`d1_databases[0].binding`); empty for the whole file. */
+  path: string
+  /** Code of the error catalog, e.g. `unsupported_binding`. */
+  code: string
+  message: string
+  /** Link to the code's entry in the reference. */
+  docs: string
+}
+
+/**
+ * The dry run of a Wrangler configuration (`POST …/applications/translate`, opngw ADR-0122 §2).
+ * `ok` is false when any diagnostic is an error, then `manifest` and `dockerfiles` are null;
+ * `source` is null when the repository has no Wrangler file.
+ */
+export interface WranglerTranslation {
+  source: string | null
+  framework: { id: string; name: string; adapter: string | null } | null
+  ok: boolean
+  manifest: string | null
+  dockerfiles: Record<string, string> | null
+  diagnostics: WranglerDiagnostic[]
+}
+
 /** Whose GitHub connection an installation is: the organization's or the person's own. */
 export type GitHubSource = "organization" | "personal"
 

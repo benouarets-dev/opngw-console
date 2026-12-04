@@ -1715,6 +1715,31 @@ export const en = {
   "appPreset.create": "Create with preset",
   "appPreset.retry": "Try again",
   "appPreset.none": "No framework was recognized in the repository.",
+  "wrangler.found": "Workers project recognized",
+  "wrangler.foundHint":
+    "The repository has a Wrangler configuration. opngw translates it on every deployment; the application is created with the generated opngw.yaml and connected to the repository.",
+  "wrangler.blockedHint":
+    "The Wrangler configuration uses something opngw cannot run yet. Fix the errors below in the repository, or add an opngw.yaml, then try again.",
+  "wrangler.blockedCreate":
+    "The application cannot be created while the Wrangler configuration has errors.",
+  "wrangler.blockedDeploy":
+    "Deployments are refused while the Wrangler configuration has errors.",
+  "wrangler.errorsTitle": "The Wrangler configuration has errors",
+  "wrangler.errorsHint": "Fix the errors in the repository, then try again.",
+  "wrangler.source": "Configuration",
+  "wrangler.framework": "Framework",
+  "wrangler.plainWorker": "Plain Worker",
+  "wrangler.status": "Runs on opngw",
+  "wrangler.ok": "Yes",
+  "wrangler.notOk": "Not yet",
+  "wrangler.diagnostics": "Diagnostics",
+  "wrangler.level.error": "Error",
+  "wrangler.level.warning": "Warning",
+  "wrangler.level.info": "Info",
+  "wrangler.docs": "Docs",
+  "wrangler.section": "Wrangler configuration",
+  "wrangler.sectionHint":
+    "The repository has no opngw.yaml, so every deployment translates {source}. Read-only: change the file in the repository.",
   "apps.configuration": "Configuration",
   "apps.manifestOnly": "Manifest only",
   "apps.recentDeployments": "Recent deployments",

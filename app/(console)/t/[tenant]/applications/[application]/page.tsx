@@ -28,6 +28,7 @@ import type {
   Realm,
   RealmClient,
 } from "@/lib/types"
+import { sourceWorkers } from "@/lib/wrangler"
 
 import {
   type Context,
@@ -200,6 +201,10 @@ export default async function ApplicationPage({
     tab === "settings"
       ? await control<GithubTrustList>(`${base}/github-trust`).catch(() => null)
       : null
+  // A connected Workers project (opngw ADR-0122): the dry run of its Wrangler file, only for the
+  // settings; null when there is none or the control plane cannot translate yet.
+  const wrangler =
+    tab === "settings" ? await sourceWorkers(tenant, source) : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
@@ -213,6 +218,7 @@ export default async function ApplicationPage({
     history,
     directories,
     github,
+    wrangler,
     page,
     writable: canWrite(entry),
     deployable: canDeploy(entry),

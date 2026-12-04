@@ -29,6 +29,7 @@ import {
 } from "@/components/opngw/deployment-status"
 import { LiveDeployment } from "@/components/apps/live-deployment"
 import { LiveLogs } from "@/components/apps/live-logs"
+import { WranglerPanel } from "@/components/apps/wrangler-panel"
 import { MetricCell } from "@/components/opngw/metric-cell"
 import { MetricStrip } from "@/components/opngw/metric-strip"
 import { CopyButton, CopyValue } from "@/components/app/copy-button"
@@ -66,6 +67,7 @@ import type {
   Realm,
   RealmClient,
   ScaleState,
+  WranglerTranslation,
 } from "@/lib/types"
 
 import {
@@ -97,6 +99,8 @@ export interface Context {
   directories: { realm: Realm; clients: RealmClient[] }[]
   /** Trust rules for GitHub Actions; only loaded for the settings tab. */
   github: GithubTrustList | null
+  /** The connected Workers project's translation (opngw ADR-0122); only for the settings tab. */
+  wrangler: WranglerTranslation | null
   page: number
   writable: boolean
   deployable: boolean
@@ -1761,6 +1765,9 @@ export function SettingsTab({ ctx }: { ctx: Context }) {
           label: t("apps.postgresSection", { name: c.name }),
         })),
         { id: "repository", label: t("apps.repositorySection") },
+        ...(ctx.wrangler
+          ? [{ id: "wrangler", label: t("wrangler.section") }]
+          : []),
         ...(ctx.github
           ? [{ id: "github-actions", label: t("apps.github.section") }]
           : []),
@@ -1940,6 +1947,21 @@ export function SettingsTab({ ctx }: { ctx: Context }) {
               : t("apps.noSource")
           }
         />
+      )}
+      {ctx.wrangler && (
+        <SectionCard
+          id="wrangler"
+          title={t("wrangler.section")}
+          description={t("wrangler.sectionHint", {
+            source: ctx.wrangler.source ?? "",
+          })}
+        >
+          <WranglerPanel
+            t={t}
+            translation={ctx.wrangler}
+            blocked={t("wrangler.blockedDeploy")}
+          />
+        </SectionCard>
       )}
       {ctx.github && <GithubActions ctx={ctx} github={ctx.github} />}
       {ctx.writable ? (

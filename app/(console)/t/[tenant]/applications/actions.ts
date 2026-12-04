@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type { Application, FormState, RepositoryDetection } from "@/lib/types"
+import { translateRepository, workersProject } from "@/lib/wrangler"
 
 // Server Actions for hosted applications. The control plane validates the manifest and authorizes
 // every change.
@@ -146,6 +147,12 @@ export async function deploy(
       body: { environment: text(formData, "environment"), images },
     })
   } catch (error) {
+    // A Workers project whose Wrangler file has errors (opngw ADR-0122 §1): the message lists
+    // them; the deploy page shows them with their docs.
+    if (error instanceof ApiError && error.code === "wrangler_unsupported") {
+      const t = await getT()
+      return { error: `${t("wrangler.blockedDeploy")} ${error.message}` }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/applications/${id}`)
@@ -247,8 +254,12 @@ export async function importRepository(
       }
     )
   } catch (error) {
-    // Without an opngw.yaml the framework is detected and offered as a preset instead.
-    if (error instanceof ApiError && error.code === "no_manifest") {
+    // Without an opngw.yaml the framework is detected and offered as a preset instead; a
+    // Wrangler file with errors (opngw ADR-0122) shows its diagnostics there.
+    if (
+      error instanceof ApiError &&
+      (error.code === "no_manifest" || error.code === "wrangler_unsupported")
+    ) {
       redirect(
         `/t/${tenant}/applications/new/preset?${repositoryQuery(formData)}`
       )
@@ -294,7 +305,8 @@ async function detectRepository(
 /**
  * Creates an application from the starter manifest of the detected framework and connects the
  * repository (no opngw.yaml there). The starter is detected again here rather than taken from the
- * form.
+ * form. A Workers project (a Wrangler file, opngw ADR-0122) is created from its translation and
+ * refused while the translation has errors.
  */
 export async function createWithPreset(
   tenant: string,
@@ -312,13 +324,22 @@ export async function createWithPreset(
   const token = String(formData.get("token") ?? "")
   let created: Application
   try {
-    const detected = await detectRepository(tenant, repository, installation)
-    if (!detected.starter) {
+    const [detected, translation] = await Promise.all([
+      detectRepository(tenant, repository, installation),
+      translateRepository(tenant, { ...repository, installation, token }),
+    ])
+    // opngw.yaml wins over a Wrangler file (ADR-0122 §1).
+    const workers = detected.manifest ? null : workersProject(translation)
+    if (workers && !workers.ok) {
+      return { error: (await getT())("wrangler.blockedCreate") }
+    }
+    const manifest = workers?.manifest ?? detected.starter
+    if (!manifest) {
       return { error: (await getT())("appPreset.none") }
     }
     created = await control<Application>(`/tenants/${tenant}/applications`, {
       method: "POST",
-      body: { manifest: detected.starter },
+      body: { manifest },
     })
   } catch (error) {
     return { error: errorMessage(error) }
