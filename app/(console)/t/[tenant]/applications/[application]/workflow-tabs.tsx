@@ -8,7 +8,7 @@ import {
 } from "@/components/apps/workflow-status"
 import { CreateDialog } from "@/components/app/create-dialog"
 import { DataTable } from "@/components/app/data-table"
-import { TextAreaField } from "@/components/page/fields"
+import { TextAreaField, TextField } from "@/components/page/fields"
 import { NameCell } from "@/components/app/name-cell"
 import { Pager } from "@/components/app/pager"
 import { SectionCard } from "@/components/app/section-card"
@@ -17,15 +17,11 @@ import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
-import type {
-  Application,
-  CronRun,
-  WorkflowInstance,
-  WorkflowInstanceStatus,
-} from "@/lib/types"
+import type { Application, CronRun, WorkflowInstanceStatus } from "@/lib/types"
 
 import type { Context } from "./tabs"
 import { startInstance } from "./workflows/actions"
+import { customName, type SteerableInstance } from "./workflows/instance-state"
 
 /** The page parameter of the workflow and cron lists (`page` pages the deployments). */
 const PAGE = "p"
@@ -37,7 +33,7 @@ export interface WorkflowsData {
   environment: string | null
   status: WorkflowInstanceStatus | undefined
   page: number
-  instances: WorkflowInstance[]
+  instances: SteerableInstance[]
   total: number
   error: string | null
 }
@@ -74,7 +70,7 @@ export async function loadWorkflows(
   if (status) search.set("status", status)
   try {
     const result = await control<{
-      instances: WorkflowInstance[]
+      instances: SteerableInstance[]
       total: number
     }>(
       `/tenants/${tenant}/applications/${app.id}/environments/${encodeURIComponent(environment)}/workflows/${encodeURIComponent(workflow)}/instances?${search}`
@@ -175,6 +171,16 @@ export function WorkflowsTab({
       icon={<PlayIcon data-icon="inline-start" />}
       size="sm"
     >
+      <TextField
+        id="workflow-instance-id"
+        name="id"
+        label={t("appWorkflows.customId")}
+        description={t("appWorkflows.customIdHint")}
+        maxLength={100}
+        pattern="[A-Za-z0-9_][A-Za-z0-9_\-]{0,99}"
+        autoComplete="off"
+        className="font-mono"
+      />
       <TextAreaField
         name="params"
         label={t("appWorkflows.params")}
@@ -232,11 +238,23 @@ export function WorkflowsTab({
                   )}
                 >
                   <code className="font-mono text-xs" title={i.id}>
-                    {i.id.slice(0, 8)}
+                    {customName(i) ?? i.id.slice(0, 8)}
                   </code>
                 </NameCell>
               ),
-              status: <InstanceBadge t={t} status={i.status} />,
+              status: (
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <InstanceBadge t={t} status={i.status} />
+                  {i.paused_at && (
+                    <Badge
+                      variant="outline"
+                      title={ctx.dateTime.format(new Date(i.paused_at))}
+                    >
+                      {t("appWorkflows.state.paused")}
+                    </Badge>
+                  )}
+                </span>
+              ),
               progress: (
                 <span className="block max-w-sm text-xs whitespace-normal text-muted-foreground">
                   {[

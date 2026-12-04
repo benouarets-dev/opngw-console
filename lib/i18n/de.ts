@@ -1563,6 +1563,36 @@ export const de: Messages = {
   "appWorkflows.retried": "Wiederholung eingereiht",
   "appWorkflows.notErrored":
     "Nur eine fehlgeschlagene Instanz kann wiederholt werden, und diese ist nicht mehr fehlgeschlagen. Lade die Seite neu, um ihren Status zu sehen.",
+  "appWorkflows.instanceFinished":
+    "Die Instanz ist beendet und kann nicht mehr pausiert oder fortgesetzt werden. Lade die Seite neu, um ihren Status zu sehen.",
+  "appWorkflows.busy":
+    "Ein Aufruf der Instanz läuft gerade. Starte sie neu, sobald der Aufruf fertig ist.",
+  "appWorkflows.instanceExists":
+    "Der Workflow hat in dieser Umgebung schon eine Instanz mit dieser ID.",
+  "appWorkflows.pause": "Pausieren",
+  "appWorkflows.paused": "Instanz pausiert",
+  "appWorkflows.resume": "Fortsetzen",
+  "appWorkflows.resumed": "Instanz fortgesetzt",
+  "appWorkflows.restart": "Neu starten",
+  "appWorkflows.restartConfirm":
+    "Diese Instanz mit ihren Parametern ab dem ersten Schritt neu starten? Ihre Schritte und Ereignisse werden verworfen.",
+  "appWorkflows.restarted": "Instanz neu gestartet",
+  "appWorkflows.name": "Instanz-ID",
+  "appWorkflows.copyName": "Instanz-ID kopieren",
+  "appWorkflows.customId": "Instanz-ID (optional)",
+  "appWorkflows.customIdHint":
+    "1–100 Buchstaben, Ziffern, _ und -, nicht mit - am Anfang; eindeutig je Workflow und Umgebung. Leer: eine UUID.",
+  "appWorkflows.stateLabel": "Zustand",
+  "appWorkflows.engineStatus": "Status der Engine",
+  "appWorkflows.pausedAt": "Pausiert seit",
+  "appWorkflows.state.queued": "Wartet auf Start",
+  "appWorkflows.state.running": "Läuft",
+  "appWorkflows.state.waiting": "Wartet",
+  "appWorkflows.state.paused": "Pausiert",
+  "appWorkflows.state.waitingForPause": "Wird pausiert",
+  "appWorkflows.state.complete": "Abgeschlossen",
+  "appWorkflows.state.errored": "Fehlgeschlagen",
+  "appWorkflows.state.terminated": "Beendet",
   "appWorkflows.history": "Verlauf",
   "appWorkflows.historyHint":
     "Was mit der Instanz geschah, älteste zuerst: Aufrufe, Schritte, Zustände und Aktionen von außen. Die neuesten 2000 Einträge bleiben erhalten.",

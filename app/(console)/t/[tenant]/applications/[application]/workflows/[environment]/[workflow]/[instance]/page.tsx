@@ -2,6 +2,9 @@ import {
   ArrowLeftIcon,
   HistoryIcon,
   OctagonXIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshCwIcon,
   RotateCcwIcon,
   SendIcon,
   WorkflowIcon,
@@ -30,9 +33,21 @@ import { ApiError, control, errorMessage } from "@/lib/control"
 import type { MessageKey, Translate } from "@/lib/i18n"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canDeploy, getTenant } from "@/lib/session"
-import type { Application, WorkflowInstance } from "@/lib/types"
+import type { Application } from "@/lib/types"
 
-import { retryInstance, sendEvent, terminateInstance } from "../../../actions"
+import {
+  pauseInstance,
+  restartInstance,
+  resumeInstance,
+  retryInstance,
+  sendEvent,
+  terminateInstance,
+} from "../../../actions"
+import {
+  customName,
+  StateBadge,
+  type SteerableInstance,
+} from "../../../instance-state"
 
 type Params = {
   tenant: string
@@ -100,7 +115,9 @@ const pretty = (value: unknown) => JSON.stringify(value, null, 2) ?? "null"
 /**
  * One workflow instance (ADR-0087): its status, parameters, output or error, its steps with
  * their attempts, output and error, and its history a page at a time (cursor in the URL); send it
- * an event or terminate it while it has not ended, retry it once it errored.
+ * an event or terminate it while it has not ended, retry it once it errored. Since ADR-0091 also
+ * the id code gave it, its state in Cloudflare's words, pause or resume while it has not ended
+ * and restart in any state.
  */
 export default async function WorkflowInstancePage({
   params,
@@ -119,7 +136,7 @@ export default async function WorkflowInstancePage({
   const cursor = query.hc || undefined
   const trail = (query.ht ?? "").split(",").filter(Boolean)
   let app: Application
-  let instance: WorkflowInstance
+  let instance: SteerableInstance
   let history: {
     events: HistoryEvent[]
     next: string | null
@@ -128,7 +145,7 @@ export default async function WorkflowInstancePage({
   try {
     ;[app, instance, history] = await Promise.all([
       control<Application>(`/tenants/${tenant}/applications/${id}`),
-      control<WorkflowInstance>(api),
+      control<SteerableInstance>(api),
       control<{ events: HistoryEvent[]; cursor: string | null }>(
         `${api}/history?${new URLSearchParams({
           limit: String(LIMIT),
@@ -168,6 +185,14 @@ export default async function WorkflowInstancePage({
   const open = !finished(instance.status)
   const deployable = canDeploy(entry) && open
   const retryable = canDeploy(entry) && instance.status === "errored"
+  // Pause, resume and restart come with `state` (ADR-0091); older control planes have neither.
+  const steerable = canDeploy(entry) && instance.state !== undefined
+  const paused = Boolean(instance.paused_at)
+  const name = customName(instance)
+  const steer = (
+    action:
+      typeof pauseInstance | typeof resumeInstance | typeof restartInstance
+  ) => action.bind(null, tenant, id, environment, workflow, instance.id)
   const self = `/t/${tenant}/applications/${id}/workflows/${encodeURIComponent(environment)}/${encodeURIComponent(workflow)}/${encodeURIComponent(p.instance)}`
   const historyPage = trail.length + (cursor ? 2 : 1)
   const historyFrom = (historyPage - 1) * LIMIT + 1
@@ -188,9 +213,22 @@ export default async function WorkflowInstancePage({
       </Link>
       <PageHeader
         title={workflow}
-        badge={<InstanceBadge t={t} status={instance.status} />}
+        badge={
+          instance.state !== undefined ? (
+            <StateBadge t={t} state={instance.state} />
+          ) : (
+            <InstanceBadge t={t} status={instance.status} />
+          )
+        }
         meta={
           <>
+            {name && (
+              <span className="inline-flex items-center gap-1">
+                {t("appWorkflows.name")}:{" "}
+                <code className="font-mono text-xs">{name}</code>
+                <CopyButton value={name} label={t("appWorkflows.copyName")} />
+              </span>
+            )}
             <span>
               {t("apps.environment")}: {environment}
             </span>
@@ -204,6 +242,47 @@ export default async function WorkflowInstancePage({
           </>
         }
       >
+        {steerable && open && !paused && (
+          <ActionForm
+            action={steer(pauseInstance)}
+            submit={
+              <>
+                <PauseIcon data-icon="inline-start" />
+                {t("appWorkflows.pause")}
+              </>
+            }
+            success={t("appWorkflows.paused")}
+            variant="outline"
+          />
+        )}
+        {steerable && open && paused && (
+          <ActionForm
+            action={steer(resumeInstance)}
+            submit={
+              <>
+                <PlayIcon data-icon="inline-start" />
+                {t("appWorkflows.resume")}
+              </>
+            }
+            success={t("appWorkflows.resumed")}
+            variant="outline"
+          />
+        )}
+        {steerable && (
+          <ActionForm
+            action={steer(restartInstance)}
+            submit={
+              <>
+                <RefreshCwIcon data-icon="inline-start" />
+                {t("appWorkflows.restart")}
+              </>
+            }
+            confirm={t("appWorkflows.restartConfirm")}
+            confirmLabel={t("appWorkflows.restart")}
+            success={t("appWorkflows.restarted")}
+            variant="outline"
+          />
+        )}
         {deployable && (
           <>
             <CreateDialog
@@ -451,10 +530,29 @@ export default async function WorkflowInstancePage({
             title={t("appWorkflows.facts")}
             rows
             items={[
+              ...(instance.state !== undefined
+                ? [
+                    {
+                      label: t("appWorkflows.stateLabel"),
+                      value: <StateBadge t={t} state={instance.state} />,
+                    },
+                  ]
+                : []),
               {
-                label: t("apps.status"),
+                label:
+                  instance.state !== undefined
+                    ? t("appWorkflows.engineStatus")
+                    : t("apps.status"),
                 value: <InstanceBadge t={t} status={instance.status} />,
               },
+              ...(instance.state !== undefined
+                ? [
+                    {
+                      label: t("appWorkflows.pausedAt"),
+                      value: at(instance.paused_at ?? null),
+                    },
+                  ]
+                : []),
               {
                 label: t("appWorkflows.waitingForLabel"),
                 value: instance.waiting_for ? (

@@ -53,13 +53,22 @@ export async function startInstance(
   if (params === undefined) {
     return { error: (await getT())("appWorkflows.jsonInvalid") }
   }
+  // An id of our own (ADR-0091); empty = the engine's UUID.
+  const name = text(formData, "id")
   let created: WorkflowInstance
   try {
     created = await control<WorkflowInstance>(
       instances(tenant, id, environment, workflow),
-      { method: "POST", body: { params } }
+      { method: "POST", body: name ? { id: name, params } : { params } }
     )
   } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === "instance_exists"
+    ) {
+      return { error: (await getT())("appWorkflows.instanceExists") }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/applications/${id}`)
@@ -113,6 +122,42 @@ export async function terminateInstance(
   return { ok: true }
 }
 
+/** The texts of the conflicts a pause, resume, restart or retry answers with (ADR-0091). */
+const CONFLICTS = {
+  instance_finished: "appWorkflows.instanceFinished",
+  busy: "appWorkflows.busy",
+  not_errored: "appWorkflows.notErrored",
+} as const
+
+/** Pauses, resumes, restarts or retries an instance; a 409 becomes its text. */
+async function steer(
+  action: "pause" | "resume" | "restart" | "retry",
+  tenant: string,
+  id: string,
+  environment: string,
+  workflow: string,
+  instance: string
+): Promise<FormState> {
+  try {
+    await control(
+      `${instances(tenant, id, environment, workflow)}/${encodeURIComponent(instance)}/${action}`,
+      { method: "POST" }
+    )
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      Object.hasOwn(CONFLICTS, error.code)
+    ) {
+      const key = CONFLICTS[error.code as keyof typeof CONFLICTS]
+      return { error: (await getT())(key) }
+    }
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(detail(tenant, id, environment, workflow, instance))
+  return { ok: true }
+}
+
 /**
  * Runs an errored instance again from where it failed: finished steps are kept, the failed ones
  * run again with fresh attempts (ADR-0087 §7). `409 not_errored` for any other status.
@@ -125,21 +170,47 @@ export async function retryInstance(
   instance: string,
   _state: FormState
 ): Promise<FormState> {
-  try {
-    await control(
-      `${instances(tenant, id, environment, workflow)}/${instance}/retry`,
-      { method: "POST" }
-    )
-  } catch (error) {
-    if (
-      error instanceof ApiError &&
-      error.status === 409 &&
-      error.code === "not_errored"
-    ) {
-      return { error: (await getT())("appWorkflows.notErrored") }
-    }
-    return { error: errorMessage(error) }
-  }
-  revalidatePath(detail(tenant, id, environment, workflow, instance))
-  return { ok: true }
+  return steer("retry", tenant, id, environment, workflow, instance)
+}
+
+/**
+ * Pauses an instance that has not ended: the engine does not call it until it is resumed; a call
+ * in flight finishes first (ADR-0091). `409 instance_finished` once it ended.
+ */
+export async function pauseInstance(
+  tenant: string,
+  id: string,
+  environment: string,
+  workflow: string,
+  instance: string,
+  _state: FormState
+): Promise<FormState> {
+  return steer("pause", tenant, id, environment, workflow, instance)
+}
+
+/** Resumes a paused instance; a sleep or retry whose time has passed runs at once (ADR-0091). */
+export async function resumeInstance(
+  tenant: string,
+  id: string,
+  environment: string,
+  workflow: string,
+  instance: string,
+  _state: FormState
+): Promise<FormState> {
+  return steer("resume", tenant, id, environment, workflow, instance)
+}
+
+/**
+ * Starts an instance over from its first step with its params, also after it ended; its steps
+ * and events are dropped (ADR-0091). `409 busy` while a call holds it.
+ */
+export async function restartInstance(
+  tenant: string,
+  id: string,
+  environment: string,
+  workflow: string,
+  instance: string,
+  _state: FormState
+): Promise<FormState> {
+  return steer("restart", tenant, id, environment, workflow, instance)
 }

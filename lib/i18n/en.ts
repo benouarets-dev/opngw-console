@@ -1541,6 +1541,36 @@ export const en = {
   "appWorkflows.retried": "Retry queued",
   "appWorkflows.notErrored":
     "Only an errored instance can be retried, and this one is no longer errored. Reload the page to see its status.",
+  "appWorkflows.instanceFinished":
+    "The instance has ended, so it can no longer be paused or resumed. Reload the page to see its status.",
+  "appWorkflows.busy":
+    "A call of the instance is in flight. Restart it again when the call has finished.",
+  "appWorkflows.instanceExists":
+    "The workflow already has an instance with this id in this environment.",
+  "appWorkflows.pause": "Pause",
+  "appWorkflows.paused": "Instance paused",
+  "appWorkflows.resume": "Resume",
+  "appWorkflows.resumed": "Instance resumed",
+  "appWorkflows.restart": "Restart",
+  "appWorkflows.restartConfirm":
+    "Start this instance over from its first step with its parameters? Its steps and events are dropped.",
+  "appWorkflows.restarted": "Instance restarted",
+  "appWorkflows.name": "Instance id",
+  "appWorkflows.copyName": "Copy instance id",
+  "appWorkflows.customId": "Instance id (optional)",
+  "appWorkflows.customIdHint":
+    "1–100 letters, digits, _ and -, not starting with -; unique per workflow and environment. Empty: a UUID.",
+  "appWorkflows.stateLabel": "State",
+  "appWorkflows.engineStatus": "Engine status",
+  "appWorkflows.pausedAt": "Paused since",
+  "appWorkflows.state.queued": "Queued",
+  "appWorkflows.state.running": "Running",
+  "appWorkflows.state.waiting": "Waiting",
+  "appWorkflows.state.paused": "Paused",
+  "appWorkflows.state.waitingForPause": "Pausing",
+  "appWorkflows.state.complete": "Complete",
+  "appWorkflows.state.errored": "Errored",
+  "appWorkflows.state.terminated": "Terminated",
   "appWorkflows.history": "History",
   "appWorkflows.historyHint":
     "What happened to the instance, oldest first: calls, steps, states and outside actions. The newest 2000 entries are kept.",
