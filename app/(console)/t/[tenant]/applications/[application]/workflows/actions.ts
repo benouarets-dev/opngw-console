@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { control, errorMessage } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type { FormState, WorkflowInstance } from "@/lib/types"
 
@@ -107,6 +107,37 @@ export async function terminateInstance(
       { method: "POST" }
     )
   } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(detail(tenant, id, environment, workflow, instance))
+  return { ok: true }
+}
+
+/**
+ * Runs an errored instance again from where it failed: finished steps are kept, the failed ones
+ * run again with fresh attempts (ADR-0087 §7). `409 not_errored` for any other status.
+ */
+export async function retryInstance(
+  tenant: string,
+  id: string,
+  environment: string,
+  workflow: string,
+  instance: string,
+  _state: FormState
+): Promise<FormState> {
+  try {
+    await control(
+      `${instances(tenant, id, environment, workflow)}/${instance}/retry`,
+      { method: "POST" }
+    )
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === "not_errored"
+    ) {
+      return { error: (await getT())("appWorkflows.notErrored") }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(detail(tenant, id, environment, workflow, instance))

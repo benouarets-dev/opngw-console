@@ -1,6 +1,8 @@
 import {
   ArrowLeftIcon,
+  HistoryIcon,
   OctagonXIcon,
+  RotateCcwIcon,
   SendIcon,
   WorkflowIcon,
 } from "lucide-react"
@@ -18,16 +20,19 @@ import { Code } from "@/components/app/code"
 import { CopyButton } from "@/components/app/copy-button"
 import { CreateDialog } from "@/components/app/create-dialog"
 import { DataTable } from "@/components/app/data-table"
+import { CursorPager } from "@/components/app/pager"
 import { DetailList } from "@/components/opngw/detail-list"
 import { TextAreaField, TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/opngw/page-header"
+import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import { SectionCard } from "@/components/app/section-card"
-import { ApiError, control } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
+import type { MessageKey, Translate } from "@/lib/i18n"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canDeploy, getTenant } from "@/lib/session"
 import type { Application, WorkflowInstance } from "@/lib/types"
 
-import { sendEvent, terminateInstance } from "../../../actions"
+import { retryInstance, sendEvent, terminateInstance } from "../../../actions"
 
 type Params = {
   tenant: string
@@ -35,6 +40,48 @@ type Params = {
   environment: string
   workflow: string
   instance: string
+}
+
+/** History entries per page (the API allows 1–500). */
+const LIMIT = 50
+
+/** URL state: the history's cursor and the cursors of the pages before it. */
+type Query = { hc?: string; ht?: string }
+
+/** An entry of an instance's history (ADR-0087 §7). */
+interface HistoryEvent {
+  seq: number
+  at: string
+  type: string
+  step: string | null
+  detail: Record<string, unknown> | null
+}
+
+const HISTORY_TYPES = [
+  "created",
+  "call",
+  "step",
+  "sleeping",
+  "waiting",
+  "retrying",
+  "complete",
+  "errored",
+  "terminated",
+  "paused",
+  "resumed",
+  "restarted",
+  "retried",
+  "event",
+] as const
+
+const HISTORY_TONE: Partial<Record<string, Tone>> = {
+  call: "info",
+  waiting: "warning",
+  retrying: "warning",
+  complete: "success",
+  errored: "danger",
+  retried: "info",
+  restarted: "info",
 }
 
 export async function generateMetadata({
@@ -51,28 +98,49 @@ export async function generateMetadata({
 const pretty = (value: unknown) => JSON.stringify(value, null, 2) ?? "null"
 
 /**
- * One workflow instance (ADR-0087): its status, parameters, output or error, and its steps with
- * their attempts, output and error; send it an event or terminate it while it has not ended.
+ * One workflow instance (ADR-0087): its status, parameters, output or error, its steps with
+ * their attempts, output and error, and its history a page at a time (cursor in the URL); send it
+ * an event or terminate it while it has not ended, retry it once it errored.
  */
 export default async function WorkflowInstancePage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<Query>
 }) {
-  const p = await params
+  const [p, query] = await Promise.all([params, searchParams])
   const { tenant, application: id } = p
   const environment = decodeURIComponent(p.environment)
   const workflow = decodeURIComponent(p.workflow)
   const { entry } = await getTenant(tenant)
   const [t, locale] = await Promise.all([getT(), getLocale()])
+  const api = `/tenants/${tenant}/applications/${id}/environments/${encodeURIComponent(environment)}/workflows/${encodeURIComponent(workflow)}/instances/${encodeURIComponent(p.instance)}`
+  const cursor = query.hc || undefined
+  const trail = (query.ht ?? "").split(",").filter(Boolean)
   let app: Application
   let instance: WorkflowInstance
+  let history: {
+    events: HistoryEvent[]
+    next: string | null
+    error: string | null
+  }
   try {
-    ;[app, instance] = await Promise.all([
+    ;[app, instance, history] = await Promise.all([
       control<Application>(`/tenants/${tenant}/applications/${id}`),
-      control<WorkflowInstance>(
-        `/tenants/${tenant}/applications/${id}/environments/${encodeURIComponent(environment)}/workflows/${encodeURIComponent(workflow)}/instances/${encodeURIComponent(p.instance)}`
-      ),
+      control<WorkflowInstance>(api),
+      control<{ events: HistoryEvent[]; cursor: string | null }>(
+        `${api}/history?${new URLSearchParams({
+          limit: String(LIMIT),
+          ...(cursor ? { cursor } : {}),
+        })}`
+      )
+        .then((r) => ({ events: r.events, next: r.cursor, error: null }))
+        .catch((error: unknown) => ({
+          events: [] as HistoryEvent[],
+          next: null,
+          error: errorMessage(error),
+        })),
     ])
   } catch (error) {
     if (
@@ -99,6 +167,10 @@ export default async function WorkflowInstancePage({
     to ? ms.format(Math.max(0, Date.parse(to) - Date.parse(from))) : "–"
   const open = !finished(instance.status)
   const deployable = canDeploy(entry) && open
+  const retryable = canDeploy(entry) && instance.status === "errored"
+  const self = `/t/${tenant}/applications/${id}/workflows/${encodeURIComponent(environment)}/${encodeURIComponent(workflow)}/${encodeURIComponent(p.instance)}`
+  const historyPage = trail.length + (cursor ? 2 : 1)
+  const historyFrom = (historyPage - 1) * LIMIT + 1
   const steps = instance.steps ?? []
   const list = `/t/${tenant}/applications/${id}?${new URLSearchParams({
     tab: "workflows",
@@ -188,6 +260,27 @@ export default async function WorkflowInstancePage({
             />
           </>
         )}
+        {retryable && (
+          <ActionForm
+            action={retryInstance.bind(
+              null,
+              tenant,
+              id,
+              environment,
+              workflow,
+              instance.id
+            )}
+            submit={
+              <>
+                <RotateCcwIcon data-icon="inline-start" />
+                {t("appWorkflows.retry")}
+              </>
+            }
+            confirm={t("appWorkflows.retryConfirm")}
+            confirmLabel={t("appWorkflows.retry")}
+            success={t("appWorkflows.retried")}
+          />
+        )}
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
@@ -261,6 +354,86 @@ export default async function WorkflowInstancePage({
               }))}
             />
           </SectionCard>
+          <SectionCard
+            title={t("appWorkflows.history")}
+            description={t("appWorkflows.historyHint")}
+            flush
+          >
+            {history.error ? (
+              <p className="px-4 py-6 text-sm text-destructive">
+                {t("appWorkflows.historyUnavailable", {
+                  error: history.error,
+                })}
+              </p>
+            ) : (
+              <DataTable
+                bare
+                id="workflow-history"
+                footer={
+                  cursor || history.next ? (
+                    <CursorPager
+                      href={(c, nextTrail) => {
+                        const search = new URLSearchParams()
+                        if (c) search.set("hc", c)
+                        if (nextTrail.length > 0)
+                          search.set("ht", nextTrail.join(","))
+                        const s = search.toString()
+                        return s ? `${self}?${s}` : self
+                      }}
+                      cursor={cursor}
+                      trail={trail}
+                      next={history.next}
+                      range={t("appWorkflows.historyRange", {
+                        page: String(historyPage),
+                        from: String(
+                          history.events.length > 0 ? historyFrom : 0
+                        ),
+                        to: String(historyFrom + history.events.length - 1),
+                      })}
+                    />
+                  ) : undefined
+                }
+                columns={[
+                  { id: "seq", header: "#", align: "right", className: "w-0" },
+                  { id: "at", header: t("appWorkflows.historyAt") },
+                  { id: "type", header: t("appWorkflows.historyType") },
+                  { id: "step", header: t("appWorkflows.step") },
+                  { id: "detail", header: t("appWorkflows.historyDetail") },
+                ]}
+                empty={t("appWorkflows.noHistory")}
+                emptyIcon={HistoryIcon}
+                rows={history.events.map((e) => ({
+                  id: String(e.seq),
+                  cells: {
+                    seq: (
+                      <span className="text-muted-foreground tabular-nums">
+                        {e.seq}
+                      </span>
+                    ),
+                    at: (
+                      <span className="whitespace-nowrap text-muted-foreground">
+                        {at(e.at)}
+                      </span>
+                    ),
+                    type: <HistoryBadge t={t} type={e.type} />,
+                    step: e.step ? (
+                      <code className="font-mono text-xs">{e.step}</code>
+                    ) : (
+                      <span className="text-muted-foreground">–</span>
+                    ),
+                    detail: (
+                      <HistoryDetail
+                        t={t}
+                        detail={e.detail}
+                        at={at}
+                        ms={(value) => ms.format(value)}
+                      />
+                    ),
+                  },
+                }))}
+              />
+            )}
+          </SectionCard>
           {instance.output !== null && instance.output !== undefined && (
             <SectionCard title={t("appWorkflows.output")}>
               <Code
@@ -322,5 +495,73 @@ export default async function WorkflowInstancePage({
         </div>
       </div>
     </>
+  )
+}
+
+/** The type of a history entry. */
+function HistoryBadge({ t, type }: { t: Translate; type: string }) {
+  const known = (HISTORY_TYPES as readonly string[]).includes(type)
+  return (
+    <StatusBadge tone={HISTORY_TONE[type] ?? "neutral"}>
+      {known ? t(`appWorkflows.history.${type}` as MessageKey) : type}
+    </StatusBadge>
+  )
+}
+
+const DETAIL_LABELS: Record<string, MessageKey> = {
+  by: "appWorkflows.detail.by",
+  duration_ms: "appWorkflows.duration",
+  http_status: "appWorkflows.detail.httpStatus",
+  status: "apps.status",
+  attempts: "appWorkflows.attempts",
+  attempt: "appWorkflows.detail.attempt",
+  next_at: "appWorkflows.nextCall",
+  event: "appWorkflows.waitingForLabel",
+  type: "appWorkflows.eventType",
+  dropped_steps: "appWorkflows.detail.droppedSteps",
+}
+
+/** What else a history entry knows: labelled facts, and its error in red. */
+function HistoryDetail({
+  t,
+  detail,
+  at,
+  ms,
+}: {
+  t: Translate
+  detail: Record<string, unknown> | null
+  at: (iso: string | null) => string
+  ms: (value: number) => string
+}) {
+  if (!detail || Object.keys(detail).length === 0) {
+    return <span className="text-muted-foreground">–</span>
+  }
+  const value = (key: string, v: unknown) => {
+    if (key === "duration_ms" && typeof v === "number") return ms(v)
+    if (key === "next_at" && typeof v === "string") return at(v)
+    if (Array.isArray(v)) return v.map((x) => String(x)).join(", ")
+    if (v !== null && typeof v === "object") return JSON.stringify(v)
+    return String(v)
+  }
+  const facts = Object.entries(detail).filter(
+    ([key, v]) => key !== "error" && v !== null && v !== undefined
+  )
+  const error = typeof detail.error === "string" ? detail.error : null
+  return (
+    <span className="flex max-w-md flex-col gap-1 text-xs whitespace-normal">
+      {facts.length > 0 && (
+        <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground">
+          {facts.map(([key, v]) => (
+            <span key={key}>
+              {DETAIL_LABELS[key] ? t(DETAIL_LABELS[key]) : key}:{" "}
+              <span className="text-foreground">{value(key, v)}</span>
+            </span>
+          ))}
+        </span>
+      )}
+      {error && (
+        <span className="whitespace-pre-wrap text-destructive">{error}</span>
+      )}
+    </span>
   )
 }
