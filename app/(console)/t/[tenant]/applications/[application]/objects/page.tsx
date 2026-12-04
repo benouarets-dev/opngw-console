@@ -16,8 +16,10 @@ import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
-import { getTenant } from "@/lib/session"
+import { canDeploy, getTenant } from "@/lib/session"
 import type { Application, EnvironmentView, ObjectStorage } from "@/lib/types"
+
+import { ObjectBackups } from "./backups"
 
 export async function generateMetadata({
   params,
@@ -50,13 +52,13 @@ export default async function DurableObjectsPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string; application: string }>
-  searchParams: Promise<{ env?: string }>
+  searchParams: Promise<{ env?: string; cursor?: string; trail?: string }>
 }) {
   const [{ tenant, application: id }, query] = await Promise.all([
     params,
     searchParams,
   ])
-  await getTenant(tenant)
+  const { entry } = await getTenant(tenant)
   const t = await getT()
   const base = `/tenants/${tenant}/applications/${id}`
   let app: Application
@@ -87,6 +89,18 @@ export default async function DurableObjectsPage({
     } catch (error) {
       problem = t("appObjects.unavailable", { error: errorMessage(error) })
     }
+  }
+
+  // The backups' pages: the cursor of this one and the cursors before it (newest first).
+  const trail = (query.trail ?? "").split(",").filter(Boolean)
+  const backupsPage = (cursor: string | undefined, before: string[]) => {
+    const search = new URLSearchParams()
+    if (environment && app.environments.length > 1)
+      search.set("env", environment)
+    if (cursor) search.set("cursor", cursor)
+    if (before.length > 0) search.set("trail", before.join(","))
+    const s = search.toString()
+    return `/t/${tenant}/applications/${id}/objects${s ? `?${s}` : ""}`
   }
 
   return (
@@ -280,6 +294,19 @@ export default async function DurableObjectsPage({
               />
             )}
           </div>
+          {storage && environment && (
+            <div className="lg:col-span-2">
+              <ObjectBackups
+                tenant={tenant}
+                id={id}
+                environment={environment}
+                deployable={canDeploy(entry)}
+                cursor={query.cursor || undefined}
+                trail={trail}
+                href={backupsPage}
+              />
+            </div>
+          )}
         </div>
       )}
     </>

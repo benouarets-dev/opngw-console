@@ -888,6 +888,43 @@ export interface ObjectStorage {
   directory: string
 }
 
+/** How the backups of an environment's Durable Objects stand (ADR-0092). */
+export interface ObjectBackupStatus {
+  runner: { id: string; name: string | null; available: boolean }
+  /** Minutes between scheduled backups; 0: on request only. */
+  backup_minutes: number
+  /** The runner's last answer to a due backup (written, unchanged or failed). */
+  last_check_at: string | null
+  /** The last backup's error, if it failed. */
+  last_error: string | null
+  /** A requested backup the runner has not answered yet. */
+  backup_requested_at: string | null
+  /** A requested restore, applied once by the next deployment. */
+  restore: { id: string; backup: string; requested_at: string } | null
+  created_at: string
+}
+
+/** A backup of an environment's Durable Objects (ADR-0092). */
+export interface ObjectBackup {
+  /** Unix milliseconds; what a restore names. */
+  id: string
+  taken_at: string
+  /** The runner that wrote it. */
+  runner: string
+  files: number
+  bytes: number
+  /** What was uploaded for it (unchanged objects are shared with earlier backups). */
+  uploaded_bytes: number
+  /** The request it answered; null for a scheduled backup. */
+  request: string | null
+}
+
+/** Backups, newest first, a page at a time. */
+export interface ObjectBackupList {
+  backups: ObjectBackup[]
+  cursor: string | null
+}
+
 /** Replicas of a component in an environment: the manifest's, an override and what runs (ADR-0082). */
 export interface ComponentReplicas {
   environment: string

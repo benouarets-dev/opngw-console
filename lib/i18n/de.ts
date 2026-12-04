@@ -2185,7 +2185,7 @@ export const de: Messages = {
   "appObjects.storage": "Speicher",
   "appObjects.runner": "Runner",
   "appObjects.runnerHint":
-    "Der Runner, den die Steuerungsebene bei der ersten Bereitstellung der Umgebung mit Durable Objects festgehalten hat. Jede Bereitstellung der Umgebung geht dorthin; die Objekte umzuziehen ist eine Wiederherstellung durch den Betrieb.",
+    "Der Runner, den die Steuerungsebene bei der ersten Bereitstellung der Umgebung mit Durable Objects festgehalten hat. Jede Bereitstellung der Umgebung geht dorthin; die Objekte auf einen anderen Runner umzuziehen ist eine Wiederherstellung (unten).",
   "appObjects.copyRunner": "Runner-ID kopieren",
   "appObjects.runnerId": "Runner-ID",
   "appObjects.runnerState": "Zustand",
@@ -2193,7 +2193,7 @@ export const de: Messages = {
   "appObjects.available": "Verfügbar",
   "appObjects.unavailableRunner": "Nicht verfügbar",
   "appObjects.unavailableRunnerHint":
-    "Der Runner, der diese Objekte hält, ist kein freigegebener Runner mehr. Bereitstellungen dieser Umgebung scheitern mit object_storage_unavailable, bis der Betrieb die Objekte auf einen anderen Runner wiederherstellt.",
+    "Der Runner, der diese Objekte hält, ist kein freigegebener Runner mehr. Bereitstellungen dieser Umgebung scheitern mit object_storage_unavailable, bis die Objekte auf einen anderen Runner wiederhergestellt sind (Wiederherstellen unten).",
   "appObjects.class": "Klasse",
   "appObjects.exportedBy": "aus {component}",
   "appObjects.notPinned":
@@ -2201,6 +2201,70 @@ export const de: Messages = {
   "appObjects.directory": "Verzeichnis auf dem Objekt-Volume des Runners",
   "appObjects.database": "SQLite je Objekt (Key-Value- und SQL-Storage-API)",
   "appObjects.unavailable": "Die Umgebung konnte nicht gelesen werden: {error}",
+  "appObjects.backups": "Backups",
+  "appObjects.backupsHint":
+    "Der Runner sichert die Durable Objects der Umgebung nach Zeitplan und auf Anfrage in den Objektspeicher. Backups bleiben sieben Tage, die zwei neuesten immer.",
+  "appObjects.backupsUnavailable":
+    "Die Backups konnten nicht gelesen werden: {error}",
+  "appObjects.backupsRange": "Seite {page} · {from}–{to}",
+  "appObjects.backupNow": "Jetzt sichern",
+  "appObjects.backupRequested":
+    "Backup angefordert; der Runner übernimmt es innerhalb von 15 Sekunden",
+  "appObjects.noBackups": "Noch keine Backups",
+  "appObjects.noBackupsHint":
+    "Das erste entsteht bei der nächsten geplanten Prüfung oder sofort mit „Jetzt sichern“.",
+  "appObjects.backupTaken": "Erstellt",
+  "appObjects.backupTrigger": "Auslöser",
+  "appObjects.backupOnRequest": "Auf Anfrage",
+  "appObjects.backupScheduled": "Geplant",
+  "appObjects.backupFiles": "Dateien",
+  "appObjects.backupSize": "Größe",
+  "appObjects.backupUploaded": "Hochgeladen",
+  "appObjects.backupState": "Stand der Backups",
+  "appObjects.backupSchedule": "Zeitplan",
+  "appObjects.backupEvery": "Alle {minutes} Minuten",
+  "appObjects.backupRequestOnly": "Nur auf Anfrage",
+  "appObjects.backupLastCheck": "Letzte Prüfung",
+  "appObjects.backupNotYet": "Noch nicht",
+  "appObjects.backupResult": "Letztes Ergebnis",
+  "appObjects.backupOk": "OK",
+  "appObjects.backupFailed": "Fehlgeschlagen",
+  "appObjects.backupPending": "Backup angefordert um",
+  "appObjects.backupError": "Das letzte Backup ist fehlgeschlagen: {error}",
+  "appObjects.restorePending": "Letzte angeforderte Wiederherstellung",
+  "appObjects.restore": "Wiederherstellen",
+  "appObjects.restoreThis": "Dieses Backup wiederherstellen",
+  "appObjects.restoreBackup": "Backup",
+  "appObjects.restoreLatest": "Neuestes Backup",
+  "appObjects.restoreNone": "Keines: Objekte leer starten",
+  "appObjects.restoreRunner": "Ziel-Runner-ID (optional)",
+  "appObjects.restoreRunnerHint":
+    "Nur für einen Umzug, wenn der Runner mit den Objekten weg ist. Leer gelassen, geht ein Umzug auf den Runner mit den wenigsten Workloads.",
+  "appObjects.restoreRunnerInvalid": "Die Runner-ID ist keine UUID.",
+  "appObjects.restoreInPlaceHint":
+    "Spielt ein Backup auf dem Runner zurück, der die Objekte hält: Die Umgebung wird neu bereitgestellt und ihre Durable Objects erhalten die Daten des Backups. Schreibvorgänge nach dem Backup gehen verloren.",
+  "appObjects.restoreMoveHint":
+    "Der Runner mit den Objekten ist weg: Die Wiederherstellung zieht sie mit dem gewählten Backup auf einen anderen Runner um und stellt die Umgebung dort bereit. Schreibvorgänge nach dem Backup gehen verloren.",
+  "appObjects.restoreAvailableHint":
+    "Der Runner ist noch verfügbar, daher lassen sich die Objekte nur an Ort und Stelle wiederherstellen. Ein Ziel-Runner wird abgelehnt (object_storage_available), bis dieser Runner entfernt ist.",
+  "appObjects.restoreConfirm":
+    "Das Backup vom {time} wiederherstellen? Die Umgebung wird neu bereitgestellt und ihre Durable Objects erhalten die Daten dieses Backups; spätere Schreibvorgänge gehen verloren.",
+  "appObjects.restoreMoveConfirm":
+    "Das Backup vom {time} auf einen anderen Runner wiederherstellen? Die Umgebung wird dort mit den Daten dieses Backups bereitgestellt; spätere Schreibvorgänge gehen verloren.",
+  "appObjects.restoreFormConfirm":
+    "Das gewählte Backup wiederherstellen? Die Umgebung wird neu bereitgestellt und ihre Durable Objects erhalten die Daten des Backups; spätere Schreibvorgänge gehen verloren.",
+  "appObjects.restoreMoveFormConfirm":
+    "Die Durable Objects mit dem gewählten Backup auf einen anderen Runner umziehen? Die Umgebung wird dort bereitgestellt; Schreibvorgänge nach dem Backup gehen verloren.",
+  "appObjects.restoreRequested":
+    "Wiederherstellung angefordert; eine Bereitstellung der Umgebung wendet sie an",
+  "appObjects.restoreAvailableError":
+    "Der Runner, der diese Durable Objects hält, ist noch ein freigegebener Runner, daher können sie nicht auf einen anderen umziehen: Ziel-Runner leer lassen, um an Ort und Stelle wiederherzustellen, oder den Runner zuerst vom Betrieb entfernen lassen.",
+  "appObjects.restoreUnavailableError":
+    "Der Runner, der diese Durable Objects hält, ist kein freigegebener Runner mehr: einen anderen Runner angeben oder das Feld leer lassen, um den Runner mit den wenigsten Workloads zu nehmen.",
+  "appObjects.restoreNoBackupError":
+    "Für diese Durable Objects gibt es noch kein Backup. Zuerst sichern; beim Umzug auf einen anderen Runner startet „Keines“ sie leer.",
+  "appObjects.restoreBackupNotFound":
+    "Dieses Backup gibt es nicht mehr (Backups bleiben sieben Tage). Seite neu laden und ein anderes wählen.",
   "appKv.title": "KV-Namespaces",
   "appKv.hint":
     "Key-Value-Namespaces der Anwendung (Ressourcen vom Typ kv): Schlüssel nach Präfix, Werte mit Metadaten und Ablauf.",

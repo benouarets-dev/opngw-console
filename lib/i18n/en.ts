@@ -2149,7 +2149,7 @@ export const en = {
   "appObjects.storage": "Storage",
   "appObjects.runner": "Runner",
   "appObjects.runnerHint":
-    "The runner the control plane recorded at the environment's first deployment with Durable Objects. Every deployment of the environment goes there; moving the objects is an operator's restore.",
+    "The runner the control plane recorded at the environment's first deployment with Durable Objects. Every deployment of the environment goes there; moving the objects to another runner is a restore (below).",
   "appObjects.copyRunner": "Copy runner id",
   "appObjects.runnerId": "Runner id",
   "appObjects.runnerState": "State",
@@ -2157,7 +2157,7 @@ export const en = {
   "appObjects.available": "Available",
   "appObjects.unavailableRunner": "Unavailable",
   "appObjects.unavailableRunnerHint":
-    "The runner that holds these objects is no longer an approved runner. Deployments of this environment fail with object_storage_unavailable until an operator restores the objects onto another runner.",
+    "The runner that holds these objects is no longer an approved runner. Deployments of this environment fail with object_storage_unavailable until the objects are restored onto another runner (Restore below).",
   "appObjects.class": "Class",
   "appObjects.exportedBy": "from {component}",
   "appObjects.notPinned":
@@ -2165,6 +2165,69 @@ export const en = {
   "appObjects.directory": "Directory on the runner's objects volume",
   "appObjects.database": "SQLite per object (key-value and SQL storage API)",
   "appObjects.unavailable": "The environment could not be read: {error}",
+  "appObjects.backups": "Backups",
+  "appObjects.backupsHint":
+    "The runner backs the environment's Durable Objects up to object storage on a schedule and on request. Backups are kept seven days, the newest two always.",
+  "appObjects.backupsUnavailable": "The backups could not be read: {error}",
+  "appObjects.backupsRange": "Page {page} · {from}–{to}",
+  "appObjects.backupNow": "Back up now",
+  "appObjects.backupRequested":
+    "Backup requested; the runner takes it within 15 seconds",
+  "appObjects.noBackups": "No backups yet",
+  "appObjects.noBackupsHint":
+    "The first one is written at the next scheduled check, or now with Back up now.",
+  "appObjects.backupTaken": "Taken",
+  "appObjects.backupTrigger": "Trigger",
+  "appObjects.backupOnRequest": "On request",
+  "appObjects.backupScheduled": "Scheduled",
+  "appObjects.backupFiles": "Files",
+  "appObjects.backupSize": "Size",
+  "appObjects.backupUploaded": "Uploaded",
+  "appObjects.backupState": "Backup state",
+  "appObjects.backupSchedule": "Schedule",
+  "appObjects.backupEvery": "Every {minutes} minutes",
+  "appObjects.backupRequestOnly": "On request only",
+  "appObjects.backupLastCheck": "Last check",
+  "appObjects.backupNotYet": "Not yet",
+  "appObjects.backupResult": "Last result",
+  "appObjects.backupOk": "OK",
+  "appObjects.backupFailed": "Failed",
+  "appObjects.backupPending": "Backup requested at",
+  "appObjects.backupError": "The last backup failed: {error}",
+  "appObjects.restorePending": "Last restore requested",
+  "appObjects.restore": "Restore",
+  "appObjects.restoreThis": "Restore this backup",
+  "appObjects.restoreBackup": "Backup",
+  "appObjects.restoreLatest": "Newest backup",
+  "appObjects.restoreNone": "None: start the objects empty",
+  "appObjects.restoreRunner": "Target runner id (optional)",
+  "appObjects.restoreRunnerHint":
+    "Only for a move once the runner that holds the objects is gone. Left empty, a move goes to the runner with the fewest workloads.",
+  "appObjects.restoreRunnerInvalid": "The runner id is not a UUID.",
+  "appObjects.restoreInPlaceHint":
+    "Puts a backup back on the runner that holds the objects: the environment is deployed again and its Durable Objects get the backup's data. Writes after the backup are lost.",
+  "appObjects.restoreMoveHint":
+    "The runner that holds the objects is gone: the restore moves them onto another runner with the chosen backup and deploys the environment there. Writes after the backup are lost.",
+  "appObjects.restoreAvailableHint":
+    "The runner is still available, so the objects can only be restored in place. A target runner is refused (object_storage_available) until that runner is removed.",
+  "appObjects.restoreConfirm":
+    "Restore the backup of {time}? The environment is deployed again and its Durable Objects get this backup's data; writes after it are lost.",
+  "appObjects.restoreMoveConfirm":
+    "Restore the backup of {time} onto another runner? The environment is deployed there with this backup's data; writes after it are lost.",
+  "appObjects.restoreFormConfirm":
+    "Restore the chosen backup? The environment is deployed again and its Durable Objects get the backup's data; writes after it are lost.",
+  "appObjects.restoreMoveFormConfirm":
+    "Move the Durable Objects onto another runner with the chosen backup? The environment is deployed there; writes after the backup are lost.",
+  "appObjects.restoreRequested":
+    "Restore requested; a deployment of the environment applies it",
+  "appObjects.restoreAvailableError":
+    "The runner that holds these Durable Objects is still an approved runner, so they cannot be moved to another one: leave the target runner empty to restore in place, or have an operator remove that runner first.",
+  "appObjects.restoreUnavailableError":
+    "The runner that holds these Durable Objects is not an approved runner any more: name another runner, or leave the field empty to use the runner with the fewest workloads.",
+  "appObjects.restoreNoBackupError":
+    "These Durable Objects have no backup yet. Back them up first; when moving them to another runner, None starts them empty.",
+  "appObjects.restoreBackupNotFound":
+    "That backup no longer exists (backups are kept seven days). Reload the page and pick another one.",
   "appKv.title": "KV namespaces",
   "appKv.hint":
     "Key-value namespaces of the application (resources of kind kv): keys by prefix, values with metadata and expiration.",
