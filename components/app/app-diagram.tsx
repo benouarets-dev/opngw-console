@@ -83,11 +83,12 @@ function componentState(
 }
 
 /**
- * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); undefined when
- * the console has no page for it (KV namespaces and queues).
+ * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); KV namespaces
+ * and queues on the application's own pages; undefined when the console has no page for it.
  */
 function resourceHref(
   base: string,
+  application: string,
   resource: ApplicationResource
 ): string | undefined {
   switch (resource.kind) {
@@ -98,6 +99,7 @@ function resourceHref(
     case "service":
       return `${base}/applications`
     case "kv":
+      return `${base}/applications/${application}/kv?${new URLSearchParams({ ns: resource.name })}`
     case "queue":
       return undefined
     default:
@@ -291,7 +293,7 @@ export function AppDiagram({
                 ? undefined
                 : {
                     label: resource.name,
-                    href: resourceHref(base, resource),
+                    href: resourceHref(base, app.id, resource),
                     icon: resourceIcon(resource),
                   },
           },

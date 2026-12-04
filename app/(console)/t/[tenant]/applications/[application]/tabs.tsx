@@ -841,6 +841,23 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
     app.components
       .filter((c) => openapi.has(`${environment}/${c.name}`))
       .map((c) => c.name)
+  // The KV browser and the queues of a deployed environment (ADR-0090).
+  const kinds = new Set(app.resources.map((r) => r.kind))
+  const stores = (environment: string, live: boolean) =>
+    live
+      ? [
+          ...(kinds.has("kv")
+            ? [
+                {
+                  key: "kv",
+                  icon: KeyRoundIcon,
+                  label: t("appKv.title"),
+                  href: `/t/${tenant}/applications/${app.id}/kv?${new URLSearchParams({ env: environment })}`,
+                },
+              ]
+            : []),
+        ]
+      : []
   return (
     <>
       <EnvironmentMetrics ctx={ctx} />
@@ -870,6 +887,7 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
           emptyIcon={LayersIcon}
           rows={list.map((e) => {
             const docs = documents(e.name)
+            const data = stores(e.name, e.live !== null)
             const sleep = ctx.scale?.find((s) => s.environment === e.name)
             return {
               id: e.name,
@@ -906,7 +924,7 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                   <Muted>–</Muted>
                 ),
                 urls:
-                  e.urls.length > 0 || docs.length > 0 ? (
+                  e.urls.length > 0 || docs.length > 0 || data.length > 0 ? (
                     <span className="flex flex-col items-start gap-1">
                       {e.urls.map((url) => (
                         <a
@@ -941,6 +959,21 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                               {docs.length > 1
                                 ? `${t("appEnvs.openapi")} · ${component}`
                                 : t("appEnvs.openapi")}
+                            </Badge>
+                          ))}
+                        </span>
+                      )}
+                      {data.length > 0 && (
+                        <span className="flex flex-wrap gap-1">
+                          {data.map((d) => (
+                            <Badge
+                              key={d.key}
+                              variant="outline"
+                              className="font-normal"
+                              render={<Link href={d.href} />}
+                            >
+                              <d.icon />
+                              {d.label}
                             </Badge>
                           ))}
                         </span>

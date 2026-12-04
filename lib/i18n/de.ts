@@ -2085,4 +2085,70 @@ export const de: Messages = {
   "appOverview.access.oauth": "OAuth",
   "appOverview.access.mtls": "mTLS",
   "appOverview.access.zero_trust": "Zero Trust",
+  "appKv.title": "KV-Namespaces",
+  "appKv.hint":
+    "Key-Value-Namespaces der Anwendung (Ressourcen vom Typ kv): Schlüssel nach Präfix, Werte mit Metadaten und Ablauf.",
+  "appKv.namespace": "Namespace",
+  "appKv.show": "Anzeigen",
+  "appKv.notDeployed":
+    "Die Umgebung {environment} hat noch kein aktives Deployment.",
+  "appKv.unavailable": "Der Namespace konnte nicht gelesen werden: {error}",
+  "appKv.noEnvironment": "Keine Umgebung",
+  "appKv.noEnvironmentHint":
+    "Deploye die Anwendung, um ihre KV-Namespaces zu durchsuchen.",
+  "appKv.noNamespaces": "Kein KV-Namespace",
+  "appKv.noNamespacesHint":
+    "Deklariere einen in der opngw.yaml als Ressource mit kind: kv und binde ihn an eine Komponente.",
+  "appKv.notProvisioned":
+    "Der Namespace {namespace} hat noch keine Datenbank; sie wird mit dem nächsten Deployment angelegt.",
+  "appKv.prefix": "Nach Schlüsselpräfix filtern…",
+  "appKv.key": "Schlüssel",
+  "appKv.value": "Wert",
+  "appKv.expiration": "Läuft ab",
+  "appKv.never": "Nie",
+  "appKv.metadata": "Metadaten",
+  "appKv.noMetadata": "Keine Metadaten.",
+  "appKv.empty": "Keine Schlüssel",
+  "appKv.emptyHint":
+    "Schlüssel erscheinen hier, sobald die Anwendung oder die Konsole Werte speichert.",
+  "appKv.noMatch": "Kein Schlüssel beginnt mit {prefix}",
+  "appKv.range": "Seite {page} · Schlüssel {from}–{to}",
+  "appKv.keyMissing": "Dieser Schlüssel existiert nicht oder ist abgelaufen.",
+  "appKv.close": "Schließen",
+  "appKv.kind.text": "Text",
+  "appKv.kind.json": "JSON",
+  "appKv.kind.binary": "Binär",
+  "appKv.asJson": "JSON",
+  "appKv.asText": "Rohtext",
+  "appKv.download": "Herunterladen",
+  "appKv.downloadFailed": "Der Wert konnte nicht heruntergeladen werden.",
+  "appKv.binaryHint":
+    "Der Wert ist kein UTF-8-Text; lade ihn herunter, um seine Bytes anzusehen.",
+  "appKv.truncated":
+    "Nur der Anfang wird angezeigt; der Download enthält den ganzen Wert.",
+  "appKv.facts": "Details",
+  "appKv.size": "Größe",
+  "appKv.put": "Schlüssel speichern",
+  "appKv.edit": "Bearbeiten",
+  "appKv.editTitle": "Wert bearbeiten",
+  "appKv.putHint":
+    "Speichern ersetzt den Wert, seine Metadaten und seinen Ablauf. Bis zu 2 MiB pro Wert.",
+  "appKv.save": "Speichern",
+  "appKv.encoding": "Kodierung",
+  "appKv.encoding.text": "Text (UTF-8)",
+  "appKv.encoding.base64": "Bytes als Base64",
+  "appKv.valueHint": "Text wie geschrieben oder die Bytes in Base64.",
+  "appKv.metadataHint":
+    "Optional: ein beliebiger JSON-Wert, höchstens 1024 Bytes.",
+  "appKv.ttl": "Läuft ab nach (Sekunden)",
+  "appKv.ttlHint":
+    "Optional, mindestens 60. Leer behält den Wert, bis er gelöscht wird.",
+  "appKv.keyRequired": "Gib einen Schlüssel ein.",
+  "appKv.metadataInvalid": "Metadaten müssen gültiges JSON sein.",
+  "appKv.ttlInvalid":
+    "Der Ablauf ist eine ganze Zahl von Sekunden, mindestens 60.",
+  "appKv.delete": "Schlüssel löschen",
+  "appKv.deleteConfirm":
+    "Den Schlüssel {key} und seinen Wert löschen? Das kann nicht rückgängig gemacht werden.",
+  "appKv.deleted": "Schlüssel gelöscht",
 }

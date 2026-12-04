@@ -1311,3 +1311,97 @@ export interface RegistryLogin {
   last_used_at: string | null
   expires_at: string
 }
+
+/** A KV namespace of an application environment (ADR-0090). */
+export interface KvNamespace {
+  name: string
+  /** Its database (kind `kv`), once the environment was deployed with it. */
+  database: string | null
+}
+
+/** A key of a KV namespace as listed. */
+export interface KvKey {
+  name: string
+  /** Seconds since the epoch. */
+  expiration?: number
+  metadata?: unknown
+}
+
+/** A page of keys; `cursor` is null when the list is complete. */
+export interface KvKeyPage {
+  keys: KvKey[]
+  list_complete: boolean
+  cursor: string | null
+}
+
+/** A value of a KV namespace with its metadata. */
+export interface KvValue {
+  key: string
+  /** The value as UTF-8 text; null when it is not text. */
+  text: string | null
+  base64: string
+  size: number
+  metadata: unknown
+  /** Seconds since the epoch. */
+  expiration: number | null
+}
+
+/** The consumer of a queue (`triggers.queues`). */
+export interface QueueConsumer {
+  component: string
+  batch_size: number
+  max_wait_ms: number
+  retries: number
+  retry_delay_seconds: number
+  dead_letter: string | null
+  concurrency: number
+}
+
+/** A queue of an application environment with its state (ADR-0090). */
+export interface QueueView {
+  name: string
+  consumer: QueueConsumer | null
+  delivery_delay_seconds: number
+  retention_seconds: number
+  /** Messages that can be delivered now. */
+  ready: number
+  /** Messages waiting for their delay. */
+  delayed: number
+  /** Messages in batches being delivered. */
+  in_flight: number
+  total: number
+  bytes: number
+  /** When the oldest message was sent. */
+  oldest_at: string | null
+  /** Messages sent to the dead-letter queue (or dropped) in the recorded deliveries. */
+  dead_lettered: number
+  /** Failed deliveries among the recorded ones. */
+  failed_deliveries: number
+}
+
+/** A batch delivered to a queue's consumer. */
+export interface QueueDelivery {
+  component: string
+  started_at: string
+  duration_ms: number
+  messages: number
+  acked: number
+  retried: number
+  dead_lettered: number
+  http_status: number | null
+  error: string | null
+}
+
+/** A message of a queue, peeked without a lease. */
+export interface QueueMessage {
+  id: string
+  /** Milliseconds since the epoch. */
+  timestamp: number
+  attempts: number
+  content_type: "json" | "text" | "bytes"
+  /** The JSON value, the text, or base64 for `bytes`. */
+  body: unknown
+  /** Milliseconds since the epoch. */
+  visible_at: number | null
+  in_flight: boolean
+}

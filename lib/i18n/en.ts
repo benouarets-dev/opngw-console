@@ -2051,6 +2051,71 @@ export const en = {
   "appOverview.access.oauth": "OAuth",
   "appOverview.access.mtls": "mTLS",
   "appOverview.access.zero_trust": "Zero Trust",
+  "appKv.title": "KV namespaces",
+  "appKv.hint":
+    "Key-value namespaces of the application (resources of kind kv): keys by prefix, values with metadata and expiration.",
+  "appKv.namespace": "Namespace",
+  "appKv.show": "Show",
+  "appKv.notDeployed":
+    "The environment {environment} has no live deployment yet.",
+  "appKv.unavailable": "The namespace could not be read: {error}",
+  "appKv.noEnvironment": "No environment",
+  "appKv.noEnvironmentHint":
+    "Deploy the application to browse its KV namespaces.",
+  "appKv.noNamespaces": "No KV namespace",
+  "appKv.noNamespacesHint":
+    "Declare one in opngw.yaml as a resource with kind: kv and bind it to a component.",
+  "appKv.notProvisioned":
+    "The namespace {namespace} has no database yet; it is created with the next deployment.",
+  "appKv.prefix": "Filter by key prefix…",
+  "appKv.key": "Key",
+  "appKv.value": "Value",
+  "appKv.expiration": "Expires",
+  "appKv.never": "Never",
+  "appKv.metadata": "Metadata",
+  "appKv.noMetadata": "No metadata.",
+  "appKv.empty": "No keys",
+  "appKv.emptyHint":
+    "Keys appear here once the application or the console stores values.",
+  "appKv.noMatch": "No key starts with {prefix}",
+  "appKv.range": "Page {page} · keys {from}–{to}",
+  "appKv.keyMissing": "This key does not exist or has expired.",
+  "appKv.close": "Close",
+  "appKv.kind.text": "Text",
+  "appKv.kind.json": "JSON",
+  "appKv.kind.binary": "Binary",
+  "appKv.asJson": "JSON",
+  "appKv.asText": "Raw text",
+  "appKv.download": "Download",
+  "appKv.downloadFailed": "The value could not be downloaded.",
+  "appKv.binaryHint":
+    "The value is not UTF-8 text; download it to look at its bytes.",
+  "appKv.truncated":
+    "Only the beginning is shown; the download has the whole value.",
+  "appKv.facts": "Details",
+  "appKv.size": "Size",
+  "appKv.put": "Put key",
+  "appKv.edit": "Edit",
+  "appKv.editTitle": "Edit value",
+  "appKv.putHint":
+    "Saving replaces the value, its metadata and its expiration. Up to 2 MiB per value.",
+  "appKv.save": "Save",
+  "appKv.encoding": "Encoding",
+  "appKv.encoding.text": "Text (UTF-8)",
+  "appKv.encoding.base64": "Bytes as base64",
+  "appKv.valueHint": "Text as written, or the bytes in base64.",
+  "appKv.metadataHint": "Optional: any JSON value, at most 1024 bytes.",
+  "appKv.ttl": "Expires after (seconds)",
+  "appKv.ttlHint":
+    "Optional, at least 60. Empty keeps the value until it is deleted.",
+  "appKv.keyRequired": "Enter a key.",
+  "appKv.metadataInvalid": "Metadata must be valid JSON.",
+  "appKv.ttlInvalid":
+    "The expiration is a whole number of seconds, at least 60.",
+  "appKv.delete": "Delete key",
+  "appKv.deleteConfirm":
+    "Delete the key {key} and its value? This cannot be undone.",
+  "appKv.deleted": "Key deleted",
 } as const
 
 export type MessageKey = keyof typeof en
