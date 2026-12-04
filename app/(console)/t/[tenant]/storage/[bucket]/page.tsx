@@ -22,6 +22,7 @@ import { canWrite, getTenant } from "@/lib/session"
 import type { BucketListing, BucketUsage } from "@/lib/types"
 
 import { deleteObject } from "../actions"
+import { BucketTabs } from "./tabs"
 import { UploadButton } from "./upload-button"
 
 /** Objects of one page of the browser. */
@@ -172,6 +173,7 @@ export default async function BucketPage({
           <UploadButton tenant={tenant} bucket={bucket} prefix={prefix} />
         )}
       </PageHeader>
+      <BucketTabs tenant={tenant} bucket={bucket} value="objects" />
       {query.download === "failed" && (
         <Alert variant="destructive">
           <AlertCircleIcon />

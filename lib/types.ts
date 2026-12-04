@@ -1000,6 +1000,26 @@ export interface BucketUsage {
   complete: boolean
 }
 
+/** A bucket's versioning (ADR-0107); `null` when it was never enabled. */
+export interface BucketVersioning {
+  status: "Enabled" | "Suspended" | null
+}
+
+/** A lifecycle rule of a bucket (ADR-0107). */
+export interface LifecycleRule {
+  id: string
+  enabled: boolean
+  prefix: string
+  expiration_days: number | null
+  noncurrent_days: number | null
+  abort_upload_days: number | null
+}
+
+/** A bucket's lifecycle rules. */
+export interface BucketLifecycle {
+  rules: LifecycleRule[]
+}
+
 /** A created access key with its secret (shown once). */
 export interface StorageKeyCreated extends StorageKey {
   secret: string
