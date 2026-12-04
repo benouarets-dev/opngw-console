@@ -5,17 +5,34 @@ import { DataTable } from "@/components/app/data-table"
 import { CursorPager } from "@/components/app/pager"
 import { SectionCard } from "@/components/app/section-card"
 import { DetailList } from "@/components/opngw/detail-list"
-import { StatusBadge } from "@/components/opngw/status-badge"
+import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import { SelectField, TextField } from "@/components/page/fields"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { formatBytes } from "@/lib/bytes"
 import { control, errorMessage } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
-import type { ObjectBackupList, ObjectBackupStatus } from "@/lib/types"
+import type { MessageKey } from "@/lib/i18n"
+import type {
+  ObjectBackupList,
+  ObjectBackupStatus,
+  ObjectRestoreState,
+} from "@/lib/types"
 
 import { requestObjectBackup, restoreObjects } from "./actions"
 
 const LIMIT = 20
+
+/** How a restore stands (ADR-0092 addendum): pending until the runner reports it. */
+const RESTORE_STATE: Record<ObjectRestoreState, MessageKey> = {
+  pending: "appObjects.restoreStatePending",
+  applied: "appObjects.restoreStateApplied",
+  failed: "appObjects.restoreStateFailed",
+}
+const RESTORE_TONE: Record<ObjectRestoreState, Tone> = {
+  pending: "info",
+  applied: "success",
+  failed: "danger",
+}
 
 /**
  * Backups of an environment's Durable Objects (ADR-0092): how they stand, the backups a page at a
@@ -76,6 +93,7 @@ export async function ObjectBackups({
   const page = trail.length + (cursor ? 2 : 1)
   const from = (page - 1) * LIMIT + 1
   const available = status.runner.available
+  const restore = status.restore
 
   // Only the runner that holds the objects takes a backup request.
   const backupNow =
@@ -255,18 +273,35 @@ export async function ObjectBackups({
                   },
                 ]
               : []),
-            ...(status.restore
+            ...(restore
               ? [
                   {
-                    label: t("appObjects.restorePending"),
+                    label: t("appObjects.restoreLast"),
                     value: (
                       <span className="flex flex-col items-end">
                         <code className="font-mono text-xs">
-                          {status.restore.backup}
+                          {restore.backup}
                         </code>
                         <span className="text-xs text-muted-foreground tabular-nums">
-                          {time(status.restore.requested_at)}
+                          {t("appObjects.restoreRequestedAt", {
+                            time: time(restore.requested_at),
+                          })}
                         </span>
+                      </span>
+                    ),
+                  },
+                  {
+                    label: t("appObjects.restoreState"),
+                    value: (
+                      <span className="flex flex-col items-end gap-1">
+                        <StatusBadge tone={RESTORE_TONE[restore.state]}>
+                          {t(RESTORE_STATE[restore.state])}
+                        </StatusBadge>
+                        {restore.finished_at && (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {time(restore.finished_at)}
+                          </span>
+                        )}
                       </span>
                     ),
                   },
@@ -325,6 +360,15 @@ export async function ObjectBackups({
           </ActionForm>
         )}
       </div>
+      {restore?.state === "failed" && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("appObjects.restoreFailedError", {
+              error: restore.error ?? "",
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
       {status.last_error && (
         <Alert variant="destructive">
           <AlertDescription>

@@ -899,9 +899,28 @@ export interface ObjectBackupStatus {
   last_error: string | null
   /** A requested backup the runner has not answered yet. */
   backup_requested_at: string | null
-  /** A requested restore, applied once by the next deployment. */
-  restore: { id: string; backup: string; requested_at: string } | null
+  /** The last requested restore and its outcome (ADR-0092 addendum). */
+  restore: ObjectRestore | null
   created_at: string
+}
+
+/** Where a restore of Durable Objects stands. */
+export type ObjectRestoreState = "pending" | "applied" | "failed"
+
+/**
+ * The last restore of an environment's Durable Objects: carried by deployments while pending,
+ * applied once; an applied or failed one stays until the next request.
+ */
+export interface ObjectRestore {
+  id: string
+  /** The backup's id. */
+  backup: string
+  requested_at: string
+  state: ObjectRestoreState
+  /** Why the runner could not put the backup in place (failed). */
+  error: string | null
+  /** When the runner reported it applied or failed; null while pending. */
+  finished_at: string | null
 }
 
 /** A backup of an environment's Durable Objects (ADR-0092). */
