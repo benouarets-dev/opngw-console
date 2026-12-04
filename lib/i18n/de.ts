@@ -1737,6 +1737,10 @@ export const de: Messages = {
   "apps.resource.service": "Service",
   "apps.resource.kv": "KV-Namespace",
   "apps.resource.queue": "Warteschlange",
+  "apps.resource.workflow": "Workflow",
+  "apps.resource.durable_object": "Durable-Object-Namespace",
+  "apps.bindingsShared": "Jede Komponente (env)",
+  "apps.bindingsIsolates": "Jede Isolate-Komponente (env)",
   "apps.components": "Komponenten",
   "apps.environments": "Umgebungen",
   "apps.routes": "Routen",
@@ -2157,6 +2161,33 @@ export const de: Messages = {
   "appOverview.access.oauth": "OAuth",
   "appOverview.access.mtls": "mTLS",
   "appOverview.access.zero_trust": "Zero Trust",
+  "appObjects.title": "Durable Objects",
+  "appObjects.hint":
+    "Die Durable-Object-Namespaces einer Umgebung und der Runner, der ihre Objekte speichert. Jede Isolate-Komponente erhält env.<namespace>; Objekte entstehen im Code und halten ihre Daten in SQLite auf diesem Runner.",
+  "appObjects.show": "Anzeigen",
+  "appObjects.namespaces": "Namespaces",
+  "appObjects.namespacesHint":
+    "Ein Namespace je Ressource mit kind: durable_object in opngw.yaml. Die API listet die Objekte eines Namespace nicht auf.",
+  "appObjects.binding": "Binding",
+  "appObjects.reachedFrom": "Erreichbar aus",
+  "appObjects.noIsolate": "Keine Isolate-Komponente",
+  "appObjects.none": "Keine Durable Objects",
+  "appObjects.noneHint":
+    "Füge opngw.yaml eine Ressource mit kind: durable_object, class_name und component hinzu (eine Isolate-Komponente, die die Klasse exportiert).",
+  "appObjects.noEnvironment": "Keine Umgebung",
+  "appObjects.noEnvironmentHint":
+    "Stelle die Anwendung zuerst in einer Umgebung bereit.",
+  "appObjects.storage": "Speicher",
+  "appObjects.runner": "Runner",
+  "appObjects.runnerHint":
+    "Der Runner der Live-Bereitstellung der Umgebung. Die Umgebung bleibt auf dem Runner, der ihre Objekte hält; sie umzuziehen ist eine Wiederherstellung durch den Betrieb.",
+  "appObjects.copyRunner": "Runner-ID kopieren",
+  "appObjects.deployment": "Bereitstellung",
+  "appObjects.directory": "Verzeichnis auf dem Objekt-Volume des Runners",
+  "appObjects.database": "SQLite je Objekt (Key-Value- und SQL-Storage-API)",
+  "appObjects.notDeployed":
+    "{environment} hat noch keine Bereitstellung; ihre Objekte bekommen ihren Runner mit der ersten.",
+  "appObjects.unavailable": "Die Umgebung konnte nicht gelesen werden: {error}",
   "appKv.title": "KV-Namespaces",
   "appKv.hint":
     "Key-Value-Namespaces der Anwendung (Ressourcen vom Typ kv): Schlüssel nach Präfix, Werte mit Metadaten und Ablauf.",

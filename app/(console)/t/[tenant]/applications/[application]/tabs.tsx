@@ -842,8 +842,9 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
     app.components
       .filter((c) => openapi.has(`${environment}/${c.name}`))
       .map((c) => c.name)
-  // The KV browser and the queues of a deployed environment (ADR-0090).
-  const kinds = new Set(app.resources.map((r) => r.kind))
+  // The KV browser, the queues (ADR-0090) and the Durable Objects (ADR-0091) of a deployed
+  // environment; strings, as lib/types does not list durable_object yet.
+  const kinds = new Set<string>(app.resources.map((r) => r.kind))
   const stores = (environment: string, live: boolean) =>
     live
       ? [
@@ -864,6 +865,16 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                   icon: ListOrderedIcon,
                   label: t("appQueues.title"),
                   href: `/t/${tenant}/applications/${app.id}/queues?${new URLSearchParams({ env: environment })}`,
+                },
+              ]
+            : []),
+          ...(kinds.has("durable_object")
+            ? [
+                {
+                  key: "objects",
+                  icon: BoxesIcon,
+                  label: t("appObjects.title"),
+                  href: `/t/${tenant}/applications/${app.id}/objects?${new URLSearchParams({ env: environment })}`,
                 },
               ]
             : []),

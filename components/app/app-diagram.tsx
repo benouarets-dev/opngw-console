@@ -1,4 +1,5 @@
 import {
+  BoxesIcon,
   BoxIcon,
   CogIcon,
   DatabaseIcon,
@@ -82,16 +83,28 @@ function componentState(
   return { state: up === total ? "live" : "deploying", up, total, health }
 }
 
+/** Resource kinds, with workflows and Durable Objects (ADR-0091) that lib/types does not list yet. */
+type ResourceKind = ApplicationResource["kind"] | "workflow" | "durable_object"
+
+const kindOf = (resource: ApplicationResource) => resource.kind as ResourceKind
+
 /**
- * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); KV namespaces
- * and queues on the application's own pages.
+ * Resources that reach code as `env.<name>` through the bindings proxy (ADR-0090, ADR-0091)
+ * rather than through variables, so the API binds them to no component: every component gets
+ * them, Durable Object namespaces every isolate component.
+ */
+const SHARED: ReadonlySet<ResourceKind> = new Set(["kv", "queue", "workflow"])
+
+/**
+ * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); KV namespaces,
+ * queues, workflows and Durable Objects on the application's own pages.
  */
 function resourceHref(
   base: string,
   application: string,
   resource: ApplicationResource
 ): string | undefined {
-  switch (resource.kind) {
+  switch (kindOf(resource)) {
     case "bucket":
       return `${base}/storage`
     case "oidc":
@@ -102,6 +115,10 @@ function resourceHref(
       return `${base}/applications/${application}/kv?${new URLSearchParams({ ns: resource.name })}`
     case "queue":
       return `${base}/applications/${application}/queues`
+    case "workflow":
+      return `${base}/applications/${application}?tab=workflows`
+    case "durable_object":
+      return `${base}/applications/${application}/objects`
     default:
       return `${base}/databases`
   }
@@ -109,7 +126,7 @@ function resourceHref(
 
 /** The icon of a binding's resource, as on its list page. */
 function resourceIcon(resource: ApplicationResource): LucideIcon {
-  switch (resource.kind) {
+  switch (kindOf(resource)) {
     case "bucket":
       return HardDriveIcon
     case "oidc":
@@ -120,6 +137,10 @@ function resourceIcon(resource: ApplicationResource): LucideIcon {
       return KeyRoundIcon
     case "queue":
       return ListOrderedIcon
+    case "workflow":
+      return WorkflowIcon
+    case "durable_object":
+      return BoxesIcon
     default:
       return DatabaseIcon
   }
@@ -278,29 +299,39 @@ export function AppDiagram({
   const resources = new Map(
     (app.resources ?? []).map((r) => [r.name, r] as const)
   )
-  const bindings: BindingGroup[] = components
-    .map((c) => ({
+  const binding = (resource: ApplicationResource) => ({
+    name: resource.name,
+    kind: `${t(`apps.resource.${kindOf(resource)}`)}${resource.version ? ` ${resource.version}` : ""}`,
+    target:
+      resource.provider === "external"
+        ? undefined
+        : {
+            label: resource.name,
+            href: resourceHref(base, app.id, resource),
+            icon: resourceIcon(resource),
+          },
+  })
+  const bound = new Set(components.flatMap((c) => c.bindings ?? []))
+  const unbound = (app.resources ?? []).filter((r) => !bound.has(r.name))
+  const bindings: BindingGroup[] = [
+    ...components.map((c) => ({
       component: components.length > 1 ? c.name : undefined,
       bindings: (c.bindings ?? []).flatMap((name) => {
         const resource = resources.get(name)
-        if (!resource) return []
-        return [
-          {
-            name: resource.name,
-            kind: `${t(`apps.resource.${resource.kind}`)}${resource.version ? ` ${resource.version}` : ""}`,
-            target:
-              resource.provider === "external"
-                ? undefined
-                : {
-                    label: resource.name,
-                    href: resourceHref(base, app.id, resource),
-                    icon: resourceIcon(resource),
-                  },
-          },
-        ]
+        return resource ? [binding(resource)] : []
       }),
-    }))
-    .filter((g) => g.bindings.length > 0)
+    })),
+    {
+      component: t("apps.bindingsShared"),
+      bindings: unbound.filter((r) => SHARED.has(kindOf(r))).map(binding),
+    },
+    {
+      component: t("apps.bindingsIsolates"),
+      bindings: unbound
+        .filter((r) => kindOf(r) === "durable_object")
+        .map(binding),
+    },
+  ].filter((g) => g.bindings.length > 0)
   const routeRows =
     routes.length > 0
       ? routes.map((r) => ({

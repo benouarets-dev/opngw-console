@@ -1712,6 +1712,10 @@ export const en = {
   "apps.resource.service": "Service",
   "apps.resource.kv": "KV namespace",
   "apps.resource.queue": "Queue",
+  "apps.resource.workflow": "Workflow",
+  "apps.resource.durable_object": "Durable Object namespace",
+  "apps.bindingsShared": "Every component (env)",
+  "apps.bindingsIsolates": "Every isolate component (env)",
   "apps.components": "Components",
   "apps.environments": "Environments",
   "apps.routes": "Routes",
@@ -2121,6 +2125,33 @@ export const en = {
   "appOverview.access.oauth": "OAuth",
   "appOverview.access.mtls": "mTLS",
   "appOverview.access.zero_trust": "Zero Trust",
+  "appObjects.title": "Durable Objects",
+  "appObjects.hint":
+    "The Durable Object namespaces of an environment and the runner that stores their objects. Every isolate component gets env.<namespace>; objects are created by code and keep their data in SQLite on that runner.",
+  "appObjects.show": "Show",
+  "appObjects.namespaces": "Namespaces",
+  "appObjects.namespacesHint":
+    "One namespace per kind: durable_object resource of opngw.yaml. The API does not list the objects of a namespace.",
+  "appObjects.binding": "Binding",
+  "appObjects.reachedFrom": "Reached from",
+  "appObjects.noIsolate": "No isolate component",
+  "appObjects.none": "No Durable Objects",
+  "appObjects.noneHint":
+    "Add a resource with kind: durable_object, class_name and component (an isolate component that exports the class) to opngw.yaml.",
+  "appObjects.noEnvironment": "No environment",
+  "appObjects.noEnvironmentHint":
+    "Deploy the application to an environment first.",
+  "appObjects.storage": "Storage",
+  "appObjects.runner": "Runner",
+  "appObjects.runnerHint":
+    "The runner of the environment's live deployment. The environment stays on the runner that holds its objects; moving them is an operator's restore.",
+  "appObjects.copyRunner": "Copy runner id",
+  "appObjects.deployment": "Deployment",
+  "appObjects.directory": "Directory on the runner's objects volume",
+  "appObjects.database": "SQLite per object (key-value and SQL storage API)",
+  "appObjects.notDeployed":
+    "{environment} has no deployment yet; its objects get their runner with the first one.",
+  "appObjects.unavailable": "The environment could not be read: {error}",
   "appKv.title": "KV namespaces",
   "appKv.hint":
     "Key-value namespaces of the application (resources of kind kv): keys by prefix, values with metadata and expiration.",
