@@ -44,7 +44,10 @@ export default async function NewRoutingRulePage({
             name="domain"
             label={t("email.domain")}
             required
-            options={routed.map((d) => ({ value: d.domain, label: d.domain }))}
+            options={routed.map((d) => ({
+              value: d.address_domain,
+              label: d.address_domain,
+            }))}
           />
           <SelectField
             name="match"

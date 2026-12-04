@@ -88,8 +88,8 @@ export default async function RoutingRulesPage({
                     param: "domain",
                     label: t("email.domain"),
                     options: routed.map((d) => ({
-                      value: d.domain,
-                      label: d.domain,
+                      value: d.address_domain,
+                      label: d.address_domain,
                     })),
                   },
                 ]}

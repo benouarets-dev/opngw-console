@@ -1733,8 +1733,55 @@ export interface EmailRecord {
   detail?: string
 }
 
+/** A mail provider opngw recognises in a zone. */
+export type EmailProvider =
+  | "microsoft_365"
+  | "google_workspace"
+  | "cloudflare"
+  | "amazon_ses"
+  | "sendgrid"
+  | "mailgun"
+  | "mailchimp"
+  | "zoho"
+
+/** A record the zone already has; opngw keeps it as it is. */
+export interface EmailExistingRecord {
+  type: "MX" | "TXT" | "CNAME"
+  name: string
+  value: string
+  priority?: number
+  role:
+    | "inbound_mx"
+    | "spf"
+    | "dkim"
+    | "dmarc"
+    | "verification"
+    | "autodiscover"
+    | "device_management"
+    | "sending_subdomain"
+  provider?: EmailProvider
+}
+
+/** The DMARC policy that applies to a sending domain and how mail from opngw meets it. */
+export interface EmailDmarc {
+  name: string
+  record: string
+  policy: string
+  inherited: boolean
+  adkim: "r" | "s"
+  aspf: "r" | "s"
+  dkim_aligned: boolean
+  spf_aligned: boolean
+  passes: boolean
+  detail: string
+}
+
 export interface EmailDomain {
   domain: string
+  zone: string
+  subdomain: string
+  existing: EmailExistingRecord[]
+  dmarc: EmailDmarc | null
   status: "pending" | "verified"
   selector: string
   return_path: string
@@ -1760,9 +1807,16 @@ export interface EmailKeyCreated extends EmailKey {
 
 export interface RoutingDomain {
   domain: string
+  zone: string
+  address_domain: string
+  subdomain: string
   verification: "pending" | "verified"
   enabled: boolean
   subaddressing: boolean
+  takeover_apex: boolean
+  foreign_mx: string[]
+  suggested_subdomain: string | null
+  warning: string | null
   status: "disabled" | "pending" | "active"
   records: EmailRecord[]
   rules: number

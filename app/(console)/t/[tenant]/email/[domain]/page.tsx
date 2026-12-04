@@ -1,4 +1,4 @@
-import { RefreshCwIcon, Trash2Icon } from "lucide-react"
+import { MailWarningIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -8,7 +8,8 @@ import { DangerZone } from "@/components/opngw/danger-zone"
 import { DetailList } from "@/components/opngw/detail-list"
 import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge } from "@/components/opngw/status-badge"
-import { CheckboxField } from "@/components/page/fields"
+import { CheckboxField, TextField } from "@/components/page/fields"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ApiError } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
@@ -17,10 +18,17 @@ import type { EmailDomain, RoutingDomain } from "@/lib/types"
 import {
   deleteDomain,
   saveRouting,
+  takeOverDomain,
   verifyDomain,
   verifyRouting,
 } from "../actions"
-import { loadEmail, NotConfigured, RecordsTable } from "../shared"
+import {
+  DmarcNote,
+  ExistingRecordsTable,
+  loadEmail,
+  NotConfigured,
+  RecordsTable,
+} from "../shared"
 
 export async function generateMetadata({
   params,
@@ -101,6 +109,7 @@ export default async function EmailDomainPage({
       <DetailList
         columns={3}
         items={[
+          { label: t("email.zone"), value: sending.zone },
           {
             label: t("email.selector"),
             value: (
@@ -123,6 +132,19 @@ export default async function EmailDomainPage({
       >
         <RecordsTable id="email-sending-records" records={sendingRecords} />
       </SectionCard>
+      <SectionCard
+        title={t("email.existingRecords")}
+        description={t("email.existingRecordsHint")}
+        flush
+      >
+        <ExistingRecordsTable
+          id="email-existing-records"
+          records={sending.existing}
+        />
+        <div className="border-t px-6 py-4">
+          <DmarcNote dmarc={sending.dmarc} />
+        </div>
+      </SectionCard>
       {routing ? (
         <SectionCard
           title={t("email.receiving")}
@@ -142,6 +164,26 @@ export default async function EmailDomainPage({
           }
         >
           <div className="flex flex-col gap-6">
+            {routing.warning ? (
+              <Alert variant="destructive">
+                <MailWarningIcon />
+                <AlertTitle>{t("email.takeoverActive")}</AlertTitle>
+                <AlertDescription>{routing.warning}</AlertDescription>
+              </Alert>
+            ) : (
+              routing.foreign_mx.length > 0 && (
+                <Alert>
+                  <MailWarningIcon />
+                  <AlertTitle>{t("email.foreignMx")}</AlertTitle>
+                  <AlertDescription>
+                    {t("email.foreignMxHint", {
+                      domain,
+                      hosts: routing.foreign_mx.join(", "),
+                    })}
+                  </AlertDescription>
+                </Alert>
+              )
+            )}
             {writable && (
               <ActionForm
                 action={saveRouting.bind(null, tenant, domain)}
@@ -158,6 +200,21 @@ export default async function EmailDomainPage({
                   defaultChecked={routing.enabled}
                   disabled={sending.status !== "verified" && !routing.enabled}
                 />
+                <TextField
+                  name="subdomain"
+                  label={t("email.routingSubdomain")}
+                  description={t("email.routingSubdomainHint", { domain })}
+                  maxLength={63}
+                  placeholder="mail"
+                  autoComplete="off"
+                  defaultValue={
+                    routing.enabled
+                      ? routing.subdomain
+                      : routing.foreign_mx.length > 0
+                        ? (routing.suggested_subdomain ?? "")
+                        : ""
+                  }
+                />
                 <CheckboxField
                   name="subaddressing"
                   label={t("email.subaddressing")}
@@ -166,9 +223,30 @@ export default async function EmailDomainPage({
                 />
               </ActionForm>
             )}
+            {writable &&
+              sending.status === "verified" &&
+              routing.foreign_mx.length > 0 &&
+              !(routing.takeover_apex && routing.subdomain === "") && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed p-4">
+                  <p className="max-w-xl text-sm text-muted-foreground">
+                    {t("email.takeoverHint", { domain })}
+                  </p>
+                  <ActionForm
+                    action={takeOverDomain.bind(null, tenant, domain)}
+                    submit={t("email.takeover")}
+                    confirm={t("email.takeoverConfirm", {
+                      domain,
+                      hosts: routing.foreign_mx.join(", "),
+                    })}
+                    variant="destructive"
+                    size="sm"
+                  />
+                </div>
+              )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
                 {t("email.mxHint", {
+                  address: routing.address_domain,
                   rules: routing.rules,
                   checked: when(routing.checked_at),
                 })}

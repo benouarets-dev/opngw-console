@@ -2675,6 +2675,71 @@ export const de: Messages = {
   "nav.emailRouting": "Routing-Regeln",
   "nav.emailDestinations": "Zieladressen",
   "nav.emailActivity": "Aktivität",
+  "email.mxHint":
+    "Empfang an {address} · {rules} Regeln · MX geprüft: {checked}",
+  "email.selectDomain": "Domain wählen",
+  "email.selectDomainHint":
+    "Als die Zone selbst senden, neben dem bisherigen Mail-Anbieter, oder als Subdomain davon.",
+  "email.verifyActivate": "Prüfen und aktivieren",
+  "email.verifyActivateHint":
+    "Die Einträge von opngw beim DNS-Anbieter anlegen, dann prüfen. Bestehende Einträge bleiben, wie sie sind.",
+  "email.verifyNext":
+    "Als Nächstes erzeugt opngw den DKIM-Schlüssel der Domain, sieht sich die bestehenden Mail-Einträge der Zone an und zeigt die anzulegenden Einträge. opngw legt nur eigene Namen an: MX-, SPF-, DKIM- und DMARC-Einträge Ihres Mail-Anbieters bleiben unberührt.",
+  "email.zone": "Zone",
+  "email.zoneHint": "Die DNS-Zone, die Sie verwalten, z. B. example.com.",
+  "email.subdomain": "Subdomain",
+  "email.subdomainHint": "Leer lassen, um die oberste Ebene zu verwenden.",
+  "email.topLevel": "Oberste Ebene",
+  "email.opngwRecords": "Anzulegende Einträge",
+  "email.opngwRecordsHint":
+    "Namen, die nur opngw gehören: der eigene DKIM-Selektor und der Return-Path.",
+  "email.existingRecords": "Bestehende Einträge, beibehalten",
+  "email.existingRecordsHint":
+    "Was die Zone schon für Mail hat. opngw lässt diese Einträge, wie sie sind, und ändert, ersetzt oder löscht sie nie.",
+  "email.noExistingRecords":
+    "Keine Mail-Einträge eines anderen Anbieters gefunden",
+  "email.notFoundYet": "Noch nicht gefunden: {records}",
+  "email.kept": "Beibehalten, unberührt",
+  "email.role": "Rolle",
+  "email.role.inbound_mx": "Eingehende Mail (MX)",
+  "email.role.spf": "SPF",
+  "email.role.dkim": "DKIM",
+  "email.role.dmarc": "DMARC",
+  "email.role.verification": "Domain-Bestätigung",
+  "email.role.autodiscover": "Autodiscover",
+  "email.role.device_management": "Geräteverwaltung",
+  "email.role.sending_subdomain": "Versand-Subdomain",
+  "email.provider.microsoft_365": "Microsoft 365",
+  "email.provider.google_workspace": "Google Workspace",
+  "email.provider.cloudflare": "Cloudflare",
+  "email.provider.amazon_ses": "Amazon SES",
+  "email.provider.sendgrid": "SendGrid",
+  "email.provider.mailgun": "Mailgun",
+  "email.provider.mailchimp": "Mailchimp",
+  "email.provider.zoho": "Zoho Mail",
+  "email.provider.unknown": "Bestehend",
+  "email.noDmarc":
+    "Die Domain hat keine DMARC-Richtlinie; opngw schlägt eine vor (p=none).",
+  "email.dmarcPasses": "DMARC besteht",
+  "email.dmarcFails": "DMARC scheitert",
+  "email.dmarcDetail":
+    "{name} (p={policy}) bleibt bestehen. Mail von opngw ist per DKIM für die Absender-Domain signiert und besteht über DKIM ({dkim} Ausrichtung).",
+  "email.dmarcSpfStrict":
+    "SPF des Return-Path ist unter aspf=s nicht ausgerichtet; DMARC hängt allein an DKIM.",
+  "email.strict": "strikte",
+  "email.relaxed": "lockere",
+  "email.routingSubdomain": "Empfang an Subdomain",
+  "email.routingSubdomainHint":
+    "Regeln und Adressen liegen unter <Subdomain>.{domain}. Leer lassen, um an {domain} selbst zu empfangen.",
+  "email.foreignMx": "Ein anderer Anbieter empfängt die Mail dieser Domain",
+  "email.foreignMxHint":
+    "{domain} hat MX-Einträge von {hosts}. opngw übernimmt sie nicht: Empfangen Sie stattdessen an einer Subdomain.",
+  "email.takeover": "Domain übernehmen",
+  "email.takeoverHint":
+    "Nur wenn {domain} alle Mail über opngw empfangen soll: Ihre MX-Einträge zeigen dann auf opngw statt auf den bisherigen Anbieter.",
+  "email.takeoverConfirm":
+    "Alle Mail von {domain} über opngw empfangen? Sobald die MX-Einträge auf opngw zeigen, empfängt {hosts} sie nicht mehr, und Mail an Adressen ohne Regel wird abgewiesen.",
+  "email.takeoverActive": "Diese Domain ist übernommen",
   "email.unavailable": "E-Mail ist in dieser Installation nicht eingerichtet",
   "email.unavailableHint":
     "Der Betreiber richtet [email] in control.toml ein (ein Relay für den Versand), bevor Domains hinzugefügt werden können.",
@@ -2705,8 +2770,6 @@ export const de: Messages = {
   "email.domainsHint":
     "Domains, die Mails senden und empfangen. Eine Verifizierung gilt für beides: die DKIM- und Return-Path-Einträge belegen, dass die Domain Ihnen gehört; bestehende Mail-Einträge bleiben unverändert.",
   "email.addDomain": "Domain hinzufügen",
-  "email.addDomainHint":
-    "Jede Domain oder Subdomain, die Sie verwalten, z. B. example.com oder mail.example.com. Die DNS-Einträge folgen im nächsten Schritt.",
   "email.domain": "Domain",
   "email.sending": "Versand",
   "email.receiving": "Empfang",
@@ -2738,7 +2801,6 @@ export const de: Messages = {
   "email.subaddressing": "Subadressierung",
   "email.subaddressingHint":
     "user+tag@ erreicht die Regel von user@, wenn es keine eigene Regel hat.",
-  "email.mxHint": "{rules} Regeln · MX geprüft: {checked}",
   "email.checkMx": "MX-Einträge prüfen",
   "email.dangerZone": "Gefahrenbereich",
   "email.deleteDomain": "Domain entfernen",

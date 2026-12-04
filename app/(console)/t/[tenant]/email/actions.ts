@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { control, errorMessage } from "@/lib/control"
-import type { EmailKeyCreated, FormState, RoutingRule } from "@/lib/types"
+import { getT } from "@/lib/i18n/server"
+import type {
+  EmailDomain,
+  EmailKeyCreated,
+  FormState,
+  RoutingRule,
+} from "@/lib/types"
 
 // Server Actions of the Email area: sending domains with their DNS plan and sending keys
 // (opngw ADR-0108), routing domains, rules and destination addresses (ADR-0111). A sending key's
@@ -32,7 +38,10 @@ const domainPath = (tenant: string, domain: string) =>
 const routingPath = (tenant: string, domain: string) =>
   `/tenants/${tenant}/email/routing/domains/${encodeURIComponent(domain)}`
 
-/** Adds a sending domain and opens its DNS plan. */
+/**
+ * Adds a sending domain from a zone and an optional subdomain (empty: the zone itself), then
+ * opens the second step of the create flow with its DNS plan.
+ */
 export async function addDomain(
   tenant: string,
   _state: FormState,
@@ -42,14 +51,46 @@ export async function addDomain(
   try {
     const added = await control<{ domain: string }>(
       `/tenants/${tenant}/email/domains`,
-      { method: "POST", body: { domain: text(formData, "domain") } }
+      {
+        method: "POST",
+        body: {
+          zone: text(formData, "zone"),
+          subdomain: text(formData, "subdomain"),
+        },
+      }
     )
     domain = added.domain
   } catch (error) {
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/email`, "layout")
-  redirect(`/t/${tenant}/email/${encodeURIComponent(domain)}`)
+  redirect(`/t/${tenant}/email/new?domain=${encodeURIComponent(domain)}`)
+}
+
+/** Verifies a new domain's records; an error names the records that are not there yet. */
+export async function activateDomain(
+  tenant: string,
+  domain: string,
+  _state: FormState
+): Promise<FormState> {
+  let checked: EmailDomain
+  try {
+    checked = await control<EmailDomain>(
+      `${domainPath(tenant, domain)}/verify`,
+      { method: "POST" }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/email`, "layout")
+  if (checked.status !== "verified") {
+    const open = checked.records
+      .filter((r) => r.required && r.status !== "ok")
+      .map((r) => r.name)
+    const t = await getT()
+    return { error: t("email.notFoundYet", { records: open.join(", ") }) }
+  }
+  return { ok: true }
 }
 
 export async function verifyDomain(
@@ -87,7 +128,25 @@ export async function saveRouting(
       body: {
         enabled: formData.get("enabled") === "on",
         subaddressing: formData.get("subaddressing") === "on",
+        subdomain: text(formData, "subdomain"),
       },
+    })
+  )
+}
+
+/**
+ * Receives at the sending domain itself although another provider's MX records are there
+ * (`takeover_apex`); the page asks for confirmation first.
+ */
+export async function takeOverDomain(
+  tenant: string,
+  domain: string,
+  _state: FormState
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(routingPath(tenant, domain), {
+      method: "PUT",
+      body: { enabled: true, subdomain: "", takeover_apex: true },
     })
   )
 }

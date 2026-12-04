@@ -2629,6 +2629,70 @@ export const en = {
   "nav.emailRouting": "Routing rules",
   "nav.emailDestinations": "Destinations",
   "nav.emailActivity": "Activity",
+  "email.mxHint":
+    "Receives at {address} · {rules} rules · MX checked: {checked}",
+  "email.selectDomain": "Select domain",
+  "email.selectDomainHint":
+    "Send as the zone itself, next to its current mail provider, or as a subdomain of it.",
+  "email.verifyActivate": "Verify and activate",
+  "email.verifyActivateHint":
+    "Add opngw's records at your DNS provider, then verify. Existing records stay as they are.",
+  "email.verifyNext":
+    "Next, opngw generates the domain's DKIM key, looks at the zone's existing mail records and shows the records to add. It only ever adds its own names: your mail provider's MX, SPF, DKIM and DMARC records stay untouched.",
+  "email.zone": "Zone",
+  "email.zoneHint": "The DNS zone you manage, e.g. example.com.",
+  "email.subdomain": "Subdomain",
+  "email.subdomainHint": "Leave blank to use the top level.",
+  "email.topLevel": "Top level",
+  "email.opngwRecords": "Records to add",
+  "email.opngwRecordsHint":
+    "Names that belong to opngw only: its own DKIM selector and return path.",
+  "email.existingRecords": "Existing records, kept",
+  "email.existingRecordsHint":
+    "What the zone already has for mail. opngw keeps these as they are and never changes, replaces or deletes them.",
+  "email.noExistingRecords": "No mail records of another provider found",
+  "email.notFoundYet": "Not found yet: {records}",
+  "email.kept": "Kept, not touched",
+  "email.role": "Role",
+  "email.role.inbound_mx": "Incoming mail (MX)",
+  "email.role.spf": "SPF",
+  "email.role.dkim": "DKIM",
+  "email.role.dmarc": "DMARC",
+  "email.role.verification": "Domain verification",
+  "email.role.autodiscover": "Autodiscover",
+  "email.role.device_management": "Device management",
+  "email.role.sending_subdomain": "Sending subdomain",
+  "email.provider.microsoft_365": "Microsoft 365",
+  "email.provider.google_workspace": "Google Workspace",
+  "email.provider.cloudflare": "Cloudflare",
+  "email.provider.amazon_ses": "Amazon SES",
+  "email.provider.sendgrid": "SendGrid",
+  "email.provider.mailgun": "Mailgun",
+  "email.provider.mailchimp": "Mailchimp",
+  "email.provider.zoho": "Zoho Mail",
+  "email.provider.unknown": "Existing",
+  "email.noDmarc":
+    "The domain has no DMARC policy; opngw proposes one (p=none).",
+  "email.dmarcPasses": "DMARC passes",
+  "email.dmarcFails": "DMARC fails",
+  "email.dmarcDetail":
+    "{name} (p={policy}) is kept. Mail from opngw is DKIM-signed for the From domain and passes through DKIM ({dkim} alignment).",
+  "email.dmarcSpfStrict":
+    "SPF of the return path does not align under aspf=s; DKIM alone carries DMARC.",
+  "email.strict": "strict",
+  "email.relaxed": "relaxed",
+  "email.routingSubdomain": "Receive at subdomain",
+  "email.routingSubdomainHint":
+    "Rules and addresses live at <subdomain>.{domain}. Leave blank to receive at {domain} itself.",
+  "email.foreignMx": "Another provider receives this domain's mail",
+  "email.foreignMxHint":
+    "{domain} has MX records of {hosts}. opngw does not take them over: receive at a subdomain instead.",
+  "email.takeover": "Take over domain",
+  "email.takeoverHint":
+    "Only if {domain} should receive all its mail through opngw: its MX records then point at opngw instead of the current provider.",
+  "email.takeoverConfirm":
+    "Receive all mail of {domain} through opngw? Once you point its MX records at opngw, {hosts} no longer receives it, and mail to addresses without a rule is rejected.",
+  "email.takeoverActive": "This domain is taken over",
   "email.unavailable": "Email is not set up on this installation",
   "email.unavailableHint":
     "The operator configures [email] in control.toml (a relay for sending) before domains can be added.",
@@ -2659,8 +2723,6 @@ export const en = {
   "email.domainsHint":
     "Domains that send and receive mail. One verification serves both: the DKIM and return-path records prove the domain is yours; existing mail records stay as they are.",
   "email.addDomain": "Add domain",
-  "email.addDomainHint":
-    "Any domain or subdomain you control, e.g. example.com or mail.example.com. Its DNS records are shown next.",
   "email.domain": "Domain",
   "email.sending": "Sending",
   "email.receiving": "Receiving",
@@ -2691,7 +2753,6 @@ export const en = {
   "email.subaddressing": "Subaddressing",
   "email.subaddressingHint":
     "user+tag@ reaches the rule of user@ when it has no rule of its own.",
-  "email.mxHint": "{rules} rules · MX checked: {checked}",
   "email.checkMx": "Check MX records",
   "email.dangerZone": "Danger zone",
   "email.deleteDomain": "Remove domain",
