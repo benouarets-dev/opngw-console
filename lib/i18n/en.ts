@@ -2797,6 +2797,39 @@ export const en = {
   "emailConfirm.invalid": "This link is unknown or was used already.",
   "emailConfirm.expired": "Link expired",
   "emailConfirm.expiredHint": "Ask for a new verification mail in the console.",
+  "errors.reservedDomain":
+    "{host} cannot be used: it belongs to {suffix}, a domain reserved for this installation. Only organizations the platform administrators mark as platform organizations may use it; ask them if this host should be yours.",
+  "apps.github.section": "Deploy from GitHub Actions",
+  "apps.github.hint":
+    "Workflows of trusted repositories exchange GitHub's OIDC ID token for a deploy token of this application valid for one hour; no secret is stored in GitHub. The tokens act as the person who created the rule.",
+  "apps.github.audience": "Audience",
+  "apps.github.endpoint": "Token endpoint",
+  "apps.github.workflow": "Workflow",
+  "apps.github.workflowHint":
+    "The action benouarets-dev/opngw-action requests the ID token with this audience, exchanges it and deploys; pull requests open their preview.",
+  "apps.github.add": "Trust a repository",
+  "apps.github.addHint":
+    "ID tokens whose subject matches get a deploy token of this application.",
+  "apps.github.subject": "Subject",
+  "apps.github.subjectHint":
+    "repo:<owner>/<name>: followed by ref:refs/heads/<branch> (or refs/tags/v* with a wildcard), environment:<GitHub environment>, or pull_request (only the preview of that pull request).",
+  "apps.github.environments": "Environments",
+  "apps.github.environmentsHint":
+    "Optional, comma-separated: the environments push tokens may deploy. Empty: every environment except previews. Leave empty for pull_request.",
+  "apps.github.kind": "Kind",
+  "apps.github.kind.push": "Push",
+  "apps.github.kind.pull_request": "Pull request",
+  "apps.github.allEnvironments": "All but previews",
+  "apps.github.previewOnly": "Its preview",
+  "apps.github.repositoryId": "Repository id",
+  "apps.github.notPinned": "Pinned at first use",
+  "apps.github.lastUsed": "Last used",
+  "apps.github.never": "Never",
+  "apps.github.none": "No repository is trusted yet.",
+  "apps.github.delete": "Delete rule",
+  "apps.github.deleteConfirm":
+    "Workflows matching {subject} can no longer deploy; their tokens stop working at once.",
+  "apps.github.deleted": "Rule deleted",
 } as const
 
 export type MessageKey = keyof typeof en

@@ -426,6 +426,47 @@ export async function restorePostgres(
 }
 
 /** Removes the preview of a pull request (ADR-0100). */
+/** Trusts GitHub Actions' ID tokens whose `sub` matches the pattern (opngw ADR-0113). */
+export async function addGithubTrust(
+  tenant: string,
+  id: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const environments = text(formData, "environments")
+    .split(/[\s,]+/)
+    .filter(Boolean)
+  try {
+    await control(`/tenants/${tenant}/applications/${id}/github-trust`, {
+      method: "POST",
+      body: { subject: text(formData, "subject"), environments },
+    })
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
+/** Removes a trust rule; its deploy tokens stop working at once. */
+export async function deleteGithubTrust(
+  tenant: string,
+  id: string,
+  rule: string,
+  _state: FormState
+): Promise<FormState> {
+  try {
+    await control(
+      `/tenants/${tenant}/applications/${id}/github-trust/${rule}`,
+      { method: "DELETE" }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
 export async function removePreview(
   tenant: string,
   id: string,

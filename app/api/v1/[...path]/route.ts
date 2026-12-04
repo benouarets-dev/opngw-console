@@ -7,7 +7,14 @@ const CONTROL_URL = process.env.OPNGW_CONTROL_URL ?? "http://127.0.0.1:8080"
 const MAX_BYTES = 1024 * 1024
 const FORWARDED = ["authorization", "content-type", "accept"]
 /** Endpoints reachable without a token: they hand out or end sign-ins. */
-const PUBLIC = new Set(["app/token", "cli/device", "cli/token", "cli/revoke"])
+const PUBLIC = new Set([
+  "app/token",
+  "cli/device",
+  "cli/token",
+  "cli/revoke",
+  // GitHub Actions exchange their OIDC ID token for a deploy token (opngw ADR-0113).
+  "github/oidc/token",
+])
 
 async function forward(
   request: Request,

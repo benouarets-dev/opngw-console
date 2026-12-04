@@ -31,7 +31,7 @@ import { LiveDeployment } from "@/components/apps/live-deployment"
 import { LiveLogs } from "@/components/apps/live-logs"
 import { MetricCell } from "@/components/opngw/metric-cell"
 import { MetricStrip } from "@/components/opngw/metric-strip"
-import { CopyButton } from "@/components/app/copy-button"
+import { CopyButton, CopyValue } from "@/components/app/copy-button"
 import { ActionForm } from "@/components/app/action-form"
 import { Code } from "@/components/app/code"
 import { CreateDialog } from "@/components/app/create-dialog"
@@ -61,6 +61,7 @@ import type {
   ComponentReplicas,
   DeploymentStatus,
   EnvironmentView,
+  GithubTrustList,
   ManagedRoute,
   Realm,
   RealmClient,
@@ -68,8 +69,10 @@ import type {
 } from "@/lib/types"
 
 import {
+  addGithubTrust,
   chooseSignIn,
   deleteApplication,
+  deleteGithubTrust,
   deleteSecret,
   redeploy,
   removePreview,
@@ -92,6 +95,8 @@ export interface Context {
   latest: ApplicationDeployment | null
   history: { deployments: ApplicationDeployment[]; total: number }
   directories: { realm: Realm; clients: RealmClient[] }[]
+  /** Trust rules for GitHub Actions; only loaded for the settings tab. */
+  github: GithubTrustList | null
   page: number
   writable: boolean
   deployable: boolean
@@ -1584,6 +1589,159 @@ export function EnvironmentTab({ ctx }: { ctx: Context }) {
   )
 }
 
+/**
+ * Deploy from GitHub Actions without stored secrets (opngw ADR-0113): what a workflow needs, the
+ * trust rules, and adding and deleting them (people with write and deploy rights).
+ */
+function GithubActions({
+  ctx,
+  github,
+}: {
+  ctx: Context
+  github: GithubTrustList
+}) {
+  const { t, tenant, app } = ctx
+  const manage = ctx.writable && ctx.deployable
+  const workflow = `name: Deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: benouarets-dev/opngw-action@v1
+        with:
+          url: ${github.audience}
+          application: ${app.id}
+`
+  return (
+    <SectionCard
+      id="github-actions"
+      title={t("apps.github.section")}
+      description={t("apps.github.hint")}
+      flush
+      action={
+        manage && (
+          <CreateDialog
+            variant="outline"
+            size="sm"
+            trigger={t("apps.github.add")}
+            title={t("apps.github.add")}
+            description={t("apps.github.addHint")}
+            action={addGithubTrust.bind(null, tenant, app.id)}
+            submit={t("apps.github.add")}
+          >
+            <TextField
+              id="github-subject"
+              name="subject"
+              label={t("apps.github.subject")}
+              description={t("apps.github.subjectHint")}
+              placeholder="repo:owner/name:ref:refs/heads/main"
+              required
+              spellCheck={false}
+              autoComplete="off"
+              className="font-mono"
+            />
+            <TextField
+              id="github-environments"
+              name="environments"
+              label={t("apps.github.environments")}
+              description={t("apps.github.environmentsHint")}
+              placeholder={app.environments[0] ?? "production"}
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </CreateDialog>
+        )
+      }
+    >
+      <div className="flex flex-col gap-4 border-b p-4">
+        <dl className="grid gap-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
+          <dt className="text-muted-foreground">{t("apps.github.audience")}</dt>
+          <dd className="min-w-0">
+            <CopyValue value={github.audience} />
+          </dd>
+          <dt className="text-muted-foreground">{t("apps.github.endpoint")}</dt>
+          <dd className="min-w-0">
+            <CopyValue value={github.token_endpoint} />
+          </dd>
+        </dl>
+        <Code
+          value={workflow}
+          language="yaml"
+          title=".github/workflows/deploy.yml"
+          size="sm"
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("apps.github.workflowHint")}
+        </p>
+      </div>
+      <DataTable
+        bare
+        id="app-github-trust"
+        columns={[
+          { id: "subject", header: t("apps.github.subject") },
+          { id: "kind", header: t("apps.github.kind") },
+          { id: "environments", header: t("apps.github.environments") },
+          { id: "repository", header: t("apps.github.repositoryId") },
+          { id: "used", header: t("apps.github.lastUsed") },
+          { id: "actions", header: "", align: "right", className: "w-0" },
+        ]}
+        empty={t("apps.github.none")}
+        emptyIcon={GitBranchIcon}
+        rows={github.rules.map((rule) => ({
+          id: rule.id,
+          cells: {
+            subject: <code className="font-mono text-xs">{rule.subject}</code>,
+            kind: (
+              <Badge variant="outline">
+                {t(`apps.github.kind.${rule.kind}`)}
+              </Badge>
+            ),
+            environments:
+              rule.kind === "pull_request" ? (
+                <Muted>{t("apps.github.previewOnly")}</Muted>
+              ) : rule.environments.length > 0 ? (
+                <Names names={rule.environments} />
+              ) : (
+                <Muted>{t("apps.github.allEnvironments")}</Muted>
+              ),
+            repository: rule.repository_id ? (
+              <code className="font-mono text-xs">{rule.repository_id}</code>
+            ) : (
+              <Muted>{t("apps.github.notPinned")}</Muted>
+            ),
+            used: rule.last_used_at ? (
+              ctx.ago(rule.last_used_at)
+            ) : (
+              <Muted>{t("apps.github.never")}</Muted>
+            ),
+            actions: ctx.writable ? (
+              <ActionForm
+                action={deleteGithubTrust.bind(null, tenant, app.id, rule.id)}
+                submit={t("apps.github.delete")}
+                confirm={t("apps.github.deleteConfirm", {
+                  subject: rule.subject,
+                })}
+                success={t("apps.github.deleted")}
+                icon={<Trash2Icon />}
+                variant="destructive"
+              />
+            ) : null,
+          },
+        }))}
+      />
+    </SectionCard>
+  )
+}
+
 /** Escapes a name for an HTML `pattern` (the delete confirmation must match it exactly). */
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&")
 
@@ -1603,6 +1761,9 @@ export function SettingsTab({ ctx }: { ctx: Context }) {
           label: t("apps.postgresSection", { name: c.name }),
         })),
         { id: "repository", label: t("apps.repositorySection") },
+        ...(ctx.github
+          ? [{ id: "github-actions", label: t("apps.github.section") }]
+          : []),
         { id: "manifest", label: t("apps.manifest") },
         ...(ctx.writable
           ? [{ id: "danger", label: t("apps.dangerZone"), danger: true }]
@@ -1780,6 +1941,7 @@ export function SettingsTab({ ctx }: { ctx: Context }) {
           }
         />
       )}
+      {ctx.github && <GithubActions ctx={ctx} github={ctx.github} />}
       {ctx.writable ? (
         <div id="manifest" className="scroll-mt-20">
           <ActionForm

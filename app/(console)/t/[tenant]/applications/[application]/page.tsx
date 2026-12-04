@@ -24,6 +24,7 @@ import type {
   ComponentReplicas,
   DeploymentStatus,
   EnvironmentView,
+  GithubTrustList,
   Realm,
   RealmClient,
 } from "@/lib/types"
@@ -193,6 +194,12 @@ export default async function ApplicationPage({
   const workflows =
     tab === "workflows" ? await loadWorkflows(tenant, app, query) : null
   const cron = tab === "cron" ? await loadCron(tenant, app, query) : null
+  // Trust rules for GitHub Actions (opngw ADR-0113), only for the settings; an older control
+  // plane without them shows no section.
+  const github =
+    tab === "settings"
+      ? await control<GithubTrustList>(`${base}/github-trust`).catch(() => null)
+      : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
@@ -205,6 +212,7 @@ export default async function ApplicationPage({
     latest,
     history,
     directories,
+    github,
     page,
     writable: canWrite(entry),
     deployable: canDeploy(entry),

@@ -3,6 +3,8 @@ import "server-only"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { getT } from "@/lib/i18n/server"
+
 // Server-side client of the opngw management API. Only the console server talks to opngw-control;
 // it forwards the user's session cookie and identifies itself with the console origin (ADR-0009).
 
@@ -60,14 +62,30 @@ async function request(path: string, options: Options): Promise<Response> {
   })
 }
 
+/**
+ * The message of an error answer in the console's language where the console knows the code:
+ * `reserved_domain` (opngw ADR-0113) names the host and the reserved domain it falls under.
+ */
+async function localized(code: string, message: string): Promise<string> {
+  if (code === "reserved_domain") {
+    const match = /^(\S+) is reserved: (\S+) belongs/.exec(message)
+    if (match) {
+      const t = await getT()
+      return t("errors.reservedDomain", { host: match[1], suffix: match[2] })
+    }
+  }
+  return message
+}
+
 async function parse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    const code: string = data?.error ?? "error"
     throw new ApiError(
       response.status,
-      data?.error ?? "error",
-      data?.message ?? response.statusText
+      code,
+      await localized(code, data?.message ?? response.statusText)
     )
   }
   return data as T

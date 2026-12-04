@@ -1200,6 +1200,31 @@ export interface ApplicationSource {
   updated_at: string
 }
 
+/** A rule that trusts GitHub Actions' ID tokens of an application (opngw ADR-0113). */
+export interface GithubTrust {
+  id: string
+  /** `owner/name`. */
+  repository: string
+  /** Pattern of the ID token's `sub`, e.g. `repo:acme/shop:ref:refs/heads/main`. */
+  subject: string
+  /** Environments push tokens may deploy; empty: every one but previews. */
+  environments: string[]
+  kind: "push" | "pull_request"
+  /** GitHub's repository id, pinned at the first exchange. */
+  repository_id: string | null
+  created_by: string
+  created_at: string
+  last_used_at: string | null
+}
+
+/** An application's trust rules and what a workflow needs (`GET …/github-trust`). */
+export interface GithubTrustList {
+  audience: string
+  token_endpoint: string
+  issuer: string
+  rules: GithubTrust[]
+}
+
 export interface Application {
   id: string
   name: string

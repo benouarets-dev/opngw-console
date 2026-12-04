@@ -2848,4 +2848,37 @@ export const de: Messages = {
   "emailConfirm.expired": "Link abgelaufen",
   "emailConfirm.expiredHint":
     "Fordern Sie in der Konsole eine neue Verifizierungsmail an.",
+  "errors.reservedDomain":
+    "{host} kann nicht verwendet werden: Der Host gehört zu {suffix}, einer für diese Installation reservierten Domain. Nur Organisationen, die die Plattform-Administratoren als Plattform-Organisation markiert haben, dürfen sie nutzen; frag sie, wenn dieser Host deiner sein soll.",
+  "apps.github.section": "Aus GitHub Actions deployen",
+  "apps.github.hint":
+    "Workflows vertrauenswürdiger Repositorys tauschen das OIDC-ID-Token von GitHub gegen ein eine Stunde gültiges Deploy-Token dieser Anwendung; in GitHub wird kein Secret gespeichert. Die Tokens handeln als die Person, die die Regel angelegt hat.",
+  "apps.github.audience": "Audience",
+  "apps.github.endpoint": "Token-Endpunkt",
+  "apps.github.workflow": "Workflow",
+  "apps.github.workflowHint":
+    "Die Action benouarets-dev/opngw-action fordert das ID-Token mit dieser Audience an, tauscht es und deployt; Pull Requests öffnen ihre Vorschau.",
+  "apps.github.add": "Repository vertrauen",
+  "apps.github.addHint":
+    "ID-Tokens, deren Subject passt, erhalten ein Deploy-Token dieser Anwendung.",
+  "apps.github.subject": "Subject",
+  "apps.github.subjectHint":
+    "repo:<owner>/<name>: gefolgt von ref:refs/heads/<branch> (oder refs/tags/v* mit Platzhalter), environment:<GitHub-Environment> oder pull_request (nur die Vorschau dieses Pull Requests).",
+  "apps.github.environments": "Umgebungen",
+  "apps.github.environmentsHint":
+    "Optional, durch Kommas getrennt: die Umgebungen, die Push-Tokens deployen dürfen. Leer: jede Umgebung außer Vorschauen. Für pull_request leer lassen.",
+  "apps.github.kind": "Art",
+  "apps.github.kind.push": "Push",
+  "apps.github.kind.pull_request": "Pull Request",
+  "apps.github.allEnvironments": "Alle außer Vorschauen",
+  "apps.github.previewOnly": "Seine Vorschau",
+  "apps.github.repositoryId": "Repository-ID",
+  "apps.github.notPinned": "Bei erster Nutzung festgelegt",
+  "apps.github.lastUsed": "Zuletzt genutzt",
+  "apps.github.never": "Nie",
+  "apps.github.none": "Noch wird keinem Repository vertraut.",
+  "apps.github.delete": "Regel löschen",
+  "apps.github.deleteConfirm":
+    "Workflows, die zu {subject} passen, können nicht mehr deployen; ihre Tokens werden sofort ungültig.",
+  "apps.github.deleted": "Regel gelöscht",
 }
