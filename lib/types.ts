@@ -867,6 +867,67 @@ export interface ApplicationScale {
   last_cold_start_ms: number | null
 }
 
+export type WorkflowInstanceStatus =
+  | "queued"
+  | "running"
+  | "sleeping"
+  | "waiting"
+  | "retrying"
+  | "complete"
+  | "errored"
+  | "terminated"
+
+/** A step of a workflow instance; its output is kept, so it runs once (ADR-0087). */
+export interface WorkflowStep {
+  name: string
+  status: "complete" | "failed" | "sleeping" | "waiting"
+  output: unknown
+  error: string | null
+  attempts: number
+  started_at: string
+  finished_at: string | null
+}
+
+/** An instance of a workflow component in an environment (ADR-0087). */
+export interface WorkflowInstance {
+  id: string
+  workflow: string
+  environment: string
+  status: WorkflowInstanceStatus
+  params: unknown
+  output: unknown
+  error: string | null
+  /** Failed calls of the current piece of work. */
+  attempt: number
+  /** When the engine calls it next. */
+  next_at: string | null
+  /** The event type it waits for. */
+  waiting_for: string | null
+  created_at: string
+  updated_at: string
+  finished_at: string | null
+  /** Only on single reads. */
+  steps?: WorkflowStep[]
+}
+
+/** A fire of a cron trigger (ADR-0087). */
+export interface CronRun {
+  environment: string
+  component: string
+  cron: string
+  /** The minute it fired for. */
+  scheduled_at: string
+  status: "running" | "succeeded" | "failed"
+  started_at: string
+  finished_at: string | null
+  duration_ms: number | null
+  /** The component's answer. */
+  http_status: number | null
+  error: string | null
+  /** The workflow instance a fire of a workflow started. */
+  instance: string | null
+}
+
 /** Health of an environment's live version and its scale to zero (ADR-0085). */
 export interface ApplicationMetrics {
   environment: string

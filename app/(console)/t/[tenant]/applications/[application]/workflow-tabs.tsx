@@ -1,0 +1,501 @@
+import { CalendarClockIcon, PlayIcon, WorkflowIcon } from "lucide-react"
+import Link from "next/link"
+
+import {
+  CronRunBadge,
+  INSTANCE_STATUSES,
+  InstanceBadge,
+} from "@/components/apps/workflow-status"
+import { CreateDialog } from "@/components/page/create-dialog"
+import { DataTable } from "@/components/page/data-table"
+import { TextAreaField } from "@/components/page/fields"
+import { NameCell } from "@/components/page/name-cell"
+import { Pager } from "@/components/page/pager"
+import { SectionCard } from "@/components/page/section-card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { control, errorMessage } from "@/lib/control"
+import { PAGE_SIZE, pageOf } from "@/lib/paging"
+import type {
+  Application,
+  CronRun,
+  WorkflowInstance,
+  WorkflowInstanceStatus,
+} from "@/lib/types"
+
+import type { Context } from "./tabs"
+import { startInstance } from "./workflows/actions"
+
+/** The page parameter of the workflow and cron lists (`page` pages the deployments). */
+const PAGE = "p"
+
+/** Instances of one workflow in one environment (URL params `workflow`, `env`, `status`, `p`). */
+export interface WorkflowsData {
+  workflows: string[]
+  workflow: string | null
+  environment: string | null
+  status: WorkflowInstanceStatus | undefined
+  page: number
+  instances: WorkflowInstance[]
+  total: number
+  error: string | null
+}
+
+export async function loadWorkflows(
+  tenant: string,
+  app: Application,
+  query: { workflow?: string; env?: string; status?: string; p?: string }
+): Promise<WorkflowsData> {
+  const workflows = app.components
+    .filter((c) => c.kind === "workflow")
+    .map((c) => c.name)
+  const workflow =
+    workflows.find((w) => w === query.workflow) ?? workflows[0] ?? null
+  const environment =
+    app.environments.find((e) => e === query.env) ?? app.environments[0] ?? null
+  const status = INSTANCE_STATUSES.find((s) => s === query.status)
+  const page = pageOf(query.p)
+  const data: WorkflowsData = {
+    workflows,
+    workflow,
+    environment,
+    status,
+    page,
+    instances: [],
+    total: 0,
+    error: null,
+  }
+  if (!workflow || !environment) return data
+  const search = new URLSearchParams({
+    offset: String((page - 1) * PAGE_SIZE),
+    limit: String(PAGE_SIZE),
+  })
+  if (status) search.set("status", status)
+  try {
+    const result = await control<{
+      instances: WorkflowInstance[]
+      total: number
+    }>(
+      `/tenants/${tenant}/applications/${app.id}/environments/${encodeURIComponent(environment)}/workflows/${encodeURIComponent(workflow)}/instances?${search}`
+    )
+    return { ...data, ...result }
+  } catch (error) {
+    return { ...data, error: errorMessage(error) }
+  }
+}
+
+/** Where an instance is shown. */
+export const instanceHref = (
+  tenant: string,
+  app: string,
+  environment: string,
+  workflow: string,
+  instance: string
+) =>
+  `/t/${tenant}/applications/${app}/workflows/${encodeURIComponent(environment)}/${encodeURIComponent(workflow)}/${instance}`
+
+/** Instances of the application's workflows, with a filter and "Start instance" (ADR-0087). */
+export function WorkflowsTab({
+  ctx,
+  data,
+}: {
+  ctx: Context
+  data: WorkflowsData
+}) {
+  const { t, tenant, app } = ctx
+  const { workflow, environment } = data
+  if (!workflow || !environment) {
+    return (
+      <SectionCard title={t("appWorkflows.title")}>
+        <p className="text-sm text-muted-foreground">
+          {t("appWorkflows.noWorkflow")}
+        </p>
+      </SectionCard>
+    )
+  }
+  const picker = (
+    <form method="get" className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="tab" value="workflows" />
+      {data.workflows.length > 1 && (
+        <NativeSelect
+          name="workflow"
+          size="sm"
+          defaultValue={workflow}
+          aria-label={t("appWorkflows.workflow")}
+        >
+          {data.workflows.map((w) => (
+            <NativeSelectOption key={w} value={w}>
+              {w}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      )}
+      {app.environments.length > 1 && (
+        <NativeSelect
+          name="env"
+          size="sm"
+          defaultValue={environment}
+          aria-label={t("apps.environment")}
+        >
+          {app.environments.map((e) => (
+            <NativeSelectOption key={e} value={e}>
+              {e}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      )}
+      <NativeSelect
+        name="status"
+        size="sm"
+        defaultValue={data.status ?? ""}
+        aria-label={t("apps.status")}
+      >
+        <NativeSelectOption value="">
+          {t("appWorkflows.allStatuses")}
+        </NativeSelectOption>
+        {INSTANCE_STATUSES.map((s) => (
+          <NativeSelectOption key={s} value={s}>
+            {t(`appWorkflows.status.${s}`)}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <Button type="submit" variant="outline" size="sm">
+        {t("appWorkflows.show")}
+      </Button>
+    </form>
+  )
+  const start = ctx.deployable ? (
+    <CreateDialog
+      trigger={t("appWorkflows.start")}
+      title={t("appWorkflows.start")}
+      description={t("appWorkflows.startHint", { environment, workflow })}
+      action={startInstance.bind(null, tenant, app.id, environment, workflow)}
+      submit={t("appWorkflows.start")}
+      icon={<PlayIcon data-icon="inline-start" />}
+      size="sm"
+    >
+      <TextAreaField
+        name="params"
+        label={t("appWorkflows.params")}
+        description={t("appWorkflows.paramsHint")}
+        defaultValue="{}"
+        rows={6}
+        className="font-mono text-xs"
+      />
+    </CreateDialog>
+  ) : null
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {picker}
+        {start}
+      </div>
+      <SectionCard
+        title={t("appWorkflows.title")}
+        description={
+          data.error
+            ? t("appWorkflows.unavailable", { error: data.error })
+            : t("appWorkflows.hint", { workflow, environment })
+        }
+        flush
+      >
+        <DataTable
+          bare
+          id="app-workflow-instances"
+          columns={[
+            { id: "instance", header: t("appWorkflows.instance") },
+            { id: "status", header: t("apps.status"), sortable: true },
+            { id: "progress", header: t("appWorkflows.progress") },
+            {
+              id: "created",
+              header: t("appWorkflows.created"),
+              sortable: true,
+            },
+            { id: "finished", header: t("appWorkflows.finished") },
+          ]}
+          empty={t("appWorkflows.empty")}
+          emptyIcon={WorkflowIcon}
+          rows={data.instances.map((i) => ({
+            id: i.id,
+            sortValues: { status: i.status, created: i.created_at },
+            cells: {
+              instance: (
+                <NameCell
+                  icon={WorkflowIcon}
+                  href={instanceHref(
+                    tenant,
+                    app.id,
+                    environment,
+                    workflow,
+                    i.id
+                  )}
+                >
+                  <code className="font-mono text-xs" title={i.id}>
+                    {i.id.slice(0, 8)}
+                  </code>
+                </NameCell>
+              ),
+              status: <InstanceBadge t={t} status={i.status} />,
+              progress: (
+                <span className="block max-w-sm text-xs whitespace-normal text-muted-foreground">
+                  {[
+                    i.waiting_for
+                      ? t("appWorkflows.waitingFor", { event: i.waiting_for })
+                      : null,
+                    i.next_at
+                      ? t("appWorkflows.nextAt", { time: ctx.ago(i.next_at) })
+                      : null,
+                    i.attempt > 0
+                      ? t("appWorkflows.attempt", { count: String(i.attempt) })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "–"}
+                  {i.error && (
+                    <span className="block truncate text-destructive">
+                      {i.error}
+                    </span>
+                  )}
+                </span>
+              ),
+              created: (
+                <span
+                  className="whitespace-nowrap text-muted-foreground"
+                  title={ctx.dateTime.format(new Date(i.created_at))}
+                >
+                  {ctx.ago(i.created_at)}
+                </span>
+              ),
+              finished: i.finished_at ? (
+                <span
+                  className="whitespace-nowrap text-muted-foreground"
+                  title={ctx.dateTime.format(new Date(i.finished_at))}
+                >
+                  {ctx.duration(
+                    Date.parse(i.finished_at) - Date.parse(i.created_at)
+                  )}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">–</span>
+              ),
+            },
+          }))}
+        />
+      </SectionCard>
+      <Pager
+        page={data.page}
+        total={data.total}
+        name={PAGE}
+        params={{
+          tab: "workflows",
+          workflow: data.workflows.length > 1 ? workflow : undefined,
+          env: app.environments.length > 1 ? environment : undefined,
+          status: data.status,
+        }}
+      />
+    </>
+  )
+}
+
+/** Fires of the application's cron triggers: a page of them and the newest 200 for the summary. */
+export interface CronData {
+  page: number
+  runs: CronRun[]
+  total: number
+  /** The newest fires, for the last run of each trigger. */
+  recent: CronRun[]
+  error: string | null
+}
+
+export async function loadCron(
+  tenant: string,
+  id: string,
+  p: string | undefined
+): Promise<CronData> {
+  const page = pageOf(p)
+  const base = `/tenants/${tenant}/applications/${id}/triggers`
+  try {
+    const [list, recent] = await Promise.all([
+      control<{ runs: CronRun[]; total: number }>(
+        `${base}?${new URLSearchParams({
+          offset: String((page - 1) * PAGE_SIZE),
+          limit: String(PAGE_SIZE),
+        })}`
+      ),
+      control<{ runs: CronRun[]; total: number }>(`${base}?limit=200`),
+    ])
+    return { page, ...list, recent: recent.runs, error: null }
+  } catch (error) {
+    return { page, runs: [], total: 0, recent: [], error: errorMessage(error) }
+  }
+}
+
+/**
+ * Cron triggers (`triggers.cron`, `workflow.schedules`) by their newest fire, and every fire with
+ * its status, duration and answer (ADR-0087). The API lists fires only, so a trigger appears once
+ * it has fired.
+ */
+export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
+  const { t, tenant, app, locale } = ctx
+  const ms = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "millisecond",
+    unitDisplay: "narrow",
+    maximumFractionDigits: 0,
+  })
+  const workflows = new Set(
+    app.components.filter((c) => c.kind === "workflow").map((c) => c.name)
+  )
+  const key = (r: CronRun) => `${r.environment}|${r.component}|${r.cron}`
+  const triggers = [
+    ...new Map(
+      [...data.recent].reverse().map((r) => [key(r), r] as const)
+    ).values(),
+  ].sort((a, b) => key(a).localeCompare(key(b)))
+  const trigger = (r: CronRun) => (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <code className="font-mono text-xs">{r.component}</code>
+      <Badge variant="secondary" className="font-normal">
+        {r.environment}
+      </Badge>
+    </span>
+  )
+  const when = (iso: string) => (
+    <span
+      className="whitespace-nowrap text-muted-foreground"
+      title={ctx.dateTime.format(new Date(iso))}
+    >
+      {ctx.ago(iso)}
+    </span>
+  )
+  return (
+    <>
+      <SectionCard
+        title={t("appCron.triggers")}
+        description={
+          data.error
+            ? t("appCron.unavailable", { error: data.error })
+            : t("appCron.triggersHint")
+        }
+        flush
+      >
+        <DataTable
+          bare
+          id="app-cron-triggers"
+          columns={[
+            { id: "trigger", header: t("apps.component"), sortable: true },
+            { id: "schedule", header: t("appCron.schedule") },
+            { id: "last", header: t("appCron.lastRun"), sortable: true },
+          ]}
+          empty={t("appCron.noTriggers")}
+          emptyIcon={CalendarClockIcon}
+          rows={triggers.map((r) => ({
+            id: key(r),
+            sortValues: { trigger: key(r), last: r.scheduled_at },
+            cells: {
+              trigger: (
+                <NameCell icon={CalendarClockIcon}>{trigger(r)}</NameCell>
+              ),
+              schedule: (
+                <span className="flex items-center gap-1.5">
+                  <code className="font-mono text-xs">{r.cron}</code>
+                  <span className="text-xs text-muted-foreground">UTC</span>
+                </span>
+              ),
+              last: (
+                <span className="flex flex-wrap items-center gap-2">
+                  <CronRunBadge t={t} status={r.status} />
+                  {when(r.scheduled_at)}
+                </span>
+              ),
+            },
+          }))}
+        />
+      </SectionCard>
+      <SectionCard
+        title={t("appCron.runs")}
+        description={t("appCron.runsHint")}
+        flush
+      >
+        <DataTable
+          bare
+          id="app-cron-runs"
+          columns={[
+            {
+              id: "scheduled",
+              header: t("appCron.scheduledAt"),
+              sortable: true,
+            },
+            { id: "trigger", header: t("apps.component") },
+            { id: "status", header: t("apps.status"), sortable: true },
+            { id: "duration", header: t("appWorkflows.duration") },
+            { id: "response", header: t("appCron.response") },
+          ]}
+          empty={t("appCron.noRuns")}
+          emptyIcon={CalendarClockIcon}
+          rows={data.runs.map((r) => ({
+            id: `${key(r)}|${r.scheduled_at}`,
+            sortValues: { scheduled: r.scheduled_at, status: r.status },
+            cells: {
+              scheduled: when(r.scheduled_at),
+              trigger: (
+                <span className="flex flex-col items-start gap-1">
+                  {trigger(r)}
+                  <code className="font-mono text-xs text-muted-foreground">
+                    {r.cron}
+                  </code>
+                </span>
+              ),
+              status: (
+                <span className="flex flex-col items-start gap-1">
+                  <CronRunBadge t={t} status={r.status} />
+                  {r.error && (
+                    <span className="max-w-xs text-xs whitespace-normal text-destructive">
+                      {r.error}
+                    </span>
+                  )}
+                </span>
+              ),
+              duration: (
+                <span className="text-muted-foreground tabular-nums">
+                  {r.duration_ms !== null ? ms.format(r.duration_ms) : "–"}
+                </span>
+              ),
+              response: r.instance ? (
+                workflows.has(r.component) ? (
+                  <Link
+                    href={instanceHref(
+                      tenant,
+                      app.id,
+                      r.environment,
+                      r.component,
+                      r.instance
+                    )}
+                    className="font-mono text-xs hover:underline"
+                  >
+                    {t("appCron.instance", { id: r.instance.slice(0, 8) })}
+                  </Link>
+                ) : (
+                  <code className="font-mono text-xs">
+                    {r.instance.slice(0, 8)}
+                  </code>
+                )
+              ) : (
+                <span className="text-muted-foreground tabular-nums">
+                  {r.http_status ?? "–"}
+                </span>
+              ),
+            },
+          }))}
+        />
+      </SectionCard>
+      <Pager
+        page={data.page}
+        total={data.total}
+        name={PAGE}
+        params={{ tab: "cron" }}
+      />
+    </>
+  )
+}

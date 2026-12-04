@@ -37,11 +37,14 @@ import {
   OverviewTab,
   SettingsTab,
 } from "./tabs"
+import { CronTab, loadCron, loadWorkflows, WorkflowsTab } from "./workflow-tabs"
 
 const TABS = [
   "overview",
   "deployments",
   "environments",
+  "workflows",
+  "cron",
   "logs",
   "environment",
   "settings",
@@ -76,6 +79,10 @@ export default async function ApplicationPage({
     live?: string
     environment?: string
     metrics?: string
+    workflow?: string
+    env?: string
+    status?: string
+    p?: string
   }>
 }) {
   const [{ tenant, application: id }, query] = await Promise.all([
@@ -162,7 +169,12 @@ export default async function ApplicationPage({
       )
     )
   )
-  const tab = TABS.includes(query.tab ?? "")
+  // The workflows tab only for applications with a workflow component.
+  const tabs = TABS.filter(
+    (value) =>
+      value !== "workflows" || app.components.some((c) => c.kind === "workflow")
+  )
+  const tab = tabs.includes(query.tab ?? "")
     ? (query.tab as string)
     : query.logs
       ? "logs"
@@ -178,6 +190,9 @@ export default async function ApplicationPage({
     tab === "overview" || tab === "environments"
       ? await control<ApplicationScale[]>(`${base}/scale`).catch(() => null)
       : null
+  const workflows =
+    tab === "workflows" ? await loadWorkflows(tenant, app, query) : null
+  const cron = tab === "cron" ? await loadCron(tenant, app.id, query.p) : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {
@@ -281,7 +296,7 @@ export default async function ApplicationPage({
       </PageHeader>
       <LinkTabs
         value={tab}
-        tabs={TABS.map((value) => ({
+        tabs={tabs.map((value) => ({
           value,
           href: value === "overview" ? "?" : `?tab=${value}`,
           label: t(`apps.tab.${value}` as "apps.tab.overview"),
@@ -291,6 +306,8 @@ export default async function ApplicationPage({
       {tab === "overview" && <OverviewTab ctx={ctx} />}
       {tab === "deployments" && <DeploymentsTab ctx={ctx} />}
       {tab === "environments" && <EnvironmentsTab ctx={ctx} />}
+      {workflows && <WorkflowsTab ctx={ctx} data={workflows} />}
+      {cron && <CronTab ctx={ctx} data={cron} />}
       {tab === "logs" && <LogsTab ctx={ctx} />}
       {tab === "environment" && <EnvironmentTab ctx={ctx} />}
       {tab === "settings" && <SettingsTab ctx={ctx} />}
