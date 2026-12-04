@@ -2263,7 +2263,7 @@ export const de: Messages = {
     "Ein Namespace je Ressource mit kind: durable_object in opngw.yaml. Die API listet die Objekte eines Namespace nicht auf.",
   "appObjects.binding": "Binding",
   "appObjects.reachedFrom": "Erreichbar aus",
-  "appObjects.noIsolate": "Keine Isolate-Komponente",
+  "appObjects.noReach": "Keine Komponente erreicht ihn",
   "appObjects.none": "Keine Durable Objects",
   "appObjects.noneHint":
     "Füge opngw.yaml eine Ressource mit kind: durable_object, class_name und component hinzu (eine Isolate-Komponente, die die Klasse exportiert, oder eine api-, application- oder worker-Komponente mit Port, deren SDK sie registriert).",
@@ -2311,6 +2311,7 @@ export const de: Messages = {
   "appObjects.hostSdk": "SDK",
   "appObjects.hostState": "Zustand",
   "appObjects.hostRunner": "Runner",
+  "appObjects.hostRunnerRemoved": "Runner entfernt",
   "appObjects.hostUpdated": "Aktualisiert",
   "appObjects.stateStarting": "Startet",
   "appObjects.stateRunning": "Läuft",

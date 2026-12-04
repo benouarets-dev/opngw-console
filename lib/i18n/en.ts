@@ -2226,7 +2226,7 @@ export const en = {
     "One namespace per kind: durable_object resource of opngw.yaml. The API does not list the objects of a namespace.",
   "appObjects.binding": "Binding",
   "appObjects.reachedFrom": "Reached from",
-  "appObjects.noIsolate": "No isolate component",
+  "appObjects.noReach": "No component reaches it",
   "appObjects.none": "No Durable Objects",
   "appObjects.noneHint":
     "Add a resource with kind: durable_object, class_name and component (an isolate component that exports the class, or an api, application or worker component with a port whose SDK registers it) to opngw.yaml.",
@@ -2273,6 +2273,7 @@ export const en = {
   "appObjects.hostSdk": "SDK",
   "appObjects.hostState": "State",
   "appObjects.hostRunner": "Runner",
+  "appObjects.hostRunnerRemoved": "Runner removed",
   "appObjects.hostUpdated": "Updated",
   "appObjects.stateStarting": "Starting",
   "appObjects.stateRunning": "Running",

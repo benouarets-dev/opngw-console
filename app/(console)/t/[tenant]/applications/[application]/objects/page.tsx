@@ -53,7 +53,8 @@ export async function generateMetadata({
  * The Durable Object namespaces of an application environment (ADR-0091, ADR-0121), the hosts
  * that run their classes and the runner that holds their objects. The namespaces come from the
  * manifest (`kind: durable_object`) with their class, hosting component, runtime (workerd or a
- * class host) and language, and the components that reach them; the API has no list of objects.
+ * class host) and language, and the components that reach them (`reach: "environment"`, every
+ * component but workflows: ADR-0121 §17); the API has no list of objects.
  * The hosts are the runner's last report. The runner is the one the control plane recorded at the
  * environment's first deployment with Durable Objects (`object_storage` of the environments view):
  * every later deployment goes there.
@@ -80,11 +81,6 @@ export default async function DurableObjectsPage({
     throw error
   }
   const namespaces = app.resources.filter((r) => r.kind === "durable_object")
-  // Control planes before ADR-0091's API addendum do not say who reaches a namespace: every
-  // isolate component (ADR-0091 §2).
-  const isolates = app.components
-    .filter((c) => c.kind === "isolate")
-    .map((c) => c.name)
   const environment =
     app.environments.find((e) => e === query.env) ?? app.environments[0] ?? null
   // Control planes before ADR-0121 do not report a namespace's runtime: the hosting component's
@@ -193,7 +189,7 @@ export default async function DurableObjectsPage({
               empty={t("appObjects.none")}
               emptyIcon={BoxesIcon}
               rows={namespaces.map((n) => {
-                const reachedFrom = n.reachable_by ?? isolates
+                const reachedFrom = n.reachable_by ?? []
                 const runtime = runtimeOf(n)
                 const language =
                   n.language !== undefined
@@ -252,7 +248,7 @@ export default async function DurableObjectsPage({
                         </span>
                       ) : (
                         <span className="text-muted-foreground">
-                          {t("appObjects.noIsolate")}
+                          {t("appObjects.noReach")}
                         </span>
                       ),
                   },

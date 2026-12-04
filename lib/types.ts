@@ -700,18 +700,18 @@ export interface ApplicationComponent {
   bindings: string[]
   /**
    * Resources the component can reach when it runs, by name: its `bindings` and every binding
-   * of its environment (Durable Objects: isolate components only). Missing on control planes
-   * before ADR-0091's API addendum.
+   * of its environment (Durable Objects included, except for workflow components: ADR-0121 §17).
+   * Missing on control planes before ADR-0091's API addendum.
    */
   reaches?: string[]
 }
 
 /**
  * Which components reach a resource when they run: `environment` (a binding of every component,
- * `env.<name>`), `isolates` (every isolate component: Durable Objects) or `variables` (only the
- * components that refer to it, `used_by`).
+ * `env.<name>`; Durable Objects: every component but workflows, ADR-0121 §17) or `variables`
+ * (only the components that refer to it, `used_by`).
  */
-export type ResourceReach = "environment" | "isolates" | "variables"
+export type ResourceReach = "environment" | "variables"
 
 /** A resource of an application (`resources:` in `opngw.yaml`) and the components bound to it. */
 export interface ApplicationResource {
@@ -917,13 +917,16 @@ export interface ObjectHost {
   runtime: ObjectRuntime
   /** Null for workerd's object host. */
   component: string | null
+  /** `javascript` for workerd's; a class host's is null until its SDK answered (ADR-0121 §17). */
   language: ObjectLanguage | null
+  /** Null for workerd's, and for a class host until its SDK answered. */
   sdk_version: string | null
   /** The classes it serves (a class host: those its SDK registered). */
   classes: string[]
   state: ObjectHostState
-  /** Why, for `failed` (and other states the runner explains). */
+  /** Why the host failed; null in every other state. */
   message: string | null
+  /** `name` is null when the runner is gone (removed from the installation). */
   runner: { id: string; name: string | null; available: boolean }
   updated_at: string
 }

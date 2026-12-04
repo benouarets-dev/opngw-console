@@ -123,7 +123,7 @@ export async function ObjectHosts({
                     >
                       {STATE[host.state] ? t(STATE[host.state]) : host.state}
                     </StatusBadge>
-                    {host.message && (
+                    {host.state === "failed" && host.message && (
                       <span className="text-xs break-words text-muted-foreground">
                         {host.message}
                       </span>
@@ -132,7 +132,14 @@ export async function ObjectHosts({
                 ),
                 language: (
                   <div className="flex flex-col items-start gap-1">
-                    <LanguageBadge language={host.language} t={t} />
+                    <LanguageBadge
+                      language={
+                        // Reports before ADR-0121 §17 left workerd's language empty.
+                        host.language ??
+                        (host.component === null ? "javascript" : null)
+                      }
+                      t={t}
+                    />
                     {host.sdk_version && (
                       <span className="text-xs text-muted-foreground">
                         {t("appObjects.hostSdk")}{" "}
@@ -168,9 +175,13 @@ export async function ObjectHosts({
                       tone={host.runner.available ? "success" : "danger"}
                     />
                     {host.runner.name ?? (
-                      <code className="font-mono text-xs">
-                        {host.runner.id}
-                      </code>
+                      <span
+                        className="text-muted-foreground"
+                        title={host.runner.id}
+                      >
+                        <span aria-hidden>— </span>
+                        {t("appObjects.hostRunnerRemoved")}
+                      </span>
                     )}
                     <span className="sr-only">
                       {host.runner.available
