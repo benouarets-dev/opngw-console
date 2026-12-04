@@ -33,14 +33,15 @@ export async function createApplication(
   formData: FormData
 ): Promise<FormState> {
   const preset = text(formData, "preset")
-  // `sqlite` (the default), `postgres` or `none` (opngw ADR-0083 addendum).
+  // `sqlite` (the default), `postgres` or `none` (opngw ADR-0083 addendum). The default is left
+  // out: control planes before the addendum reject the unknown field.
   const database = text(formData, "database")
   return created(tenant, {
     starter: {
       name: text(formData, "name"),
       kind: text(formData, "kind"),
       preset: preset || null,
-      database: database || "sqlite",
+      ...(database && database !== "sqlite" ? { database } : {}),
     },
   })
 }
