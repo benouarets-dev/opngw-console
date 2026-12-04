@@ -1,7 +1,7 @@
 import { SearchXIcon } from "lucide-react"
 import Link from "next/link"
 
-import type { Tone } from "@/components/page/status-badge"
+import type { Tone } from "@/components/opngw/status-badge"
 import { getT } from "@/lib/i18n/server"
 import { cn } from "@/lib/utils"
 

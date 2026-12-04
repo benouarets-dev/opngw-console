@@ -1,4 +1,4 @@
-import { CreateFlow } from "@/components/page/create-flow"
+import { CreateFlow } from "@/components/app/create-flow"
 import { SelectField, TextField } from "@/components/page/fields"
 import { MailFields } from "@/components/realms/realm-fields"
 import { load } from "@/lib/control"

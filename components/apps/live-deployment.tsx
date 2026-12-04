@@ -2,11 +2,11 @@
 
 import * as React from "react"
 
-import { DeploymentBadge } from "@/components/apps/deployment-status"
+import { DeploymentBadge } from "@/components/opngw/deployment-status"
 import { eventStore } from "@/components/apps/event-store"
-import { Code } from "@/components/page/code"
-import { SectionCard } from "@/components/page/section-card"
-import { StatusBadge } from "@/components/page/status-badge"
+import { Code } from "@/components/app/code"
+import { SectionCard } from "@/components/app/section-card"
+import { StatusBadge } from "@/components/opngw/status-badge"
 import { useI18n } from "@/lib/i18n/client"
 import type { ApplicationDeployment } from "@/lib/types"
 

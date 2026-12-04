@@ -4,7 +4,7 @@ import { PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
 import * as React from "react"
 
 import { eventStore } from "@/components/apps/event-store"
-import { StatusBadge } from "@/components/page/status-badge"
+import { StatusBadge } from "@/components/opngw/status-badge"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/lib/i18n/client"
 import type { LogLine } from "@/lib/types"

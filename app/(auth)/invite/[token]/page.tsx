@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 
 import { AuthHeading } from "@/components/auth/auth-heading"
 import { PasskeyForm } from "@/components/auth/passkey-form"
-import { ActionForm } from "@/components/page/action-form"
+import { ActionForm } from "@/components/app/action-form"
 import { TextField } from "@/components/page/fields"
 import { CardContent } from "@/components/ui/card"
 import { control } from "@/lib/control"

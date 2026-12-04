@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 
 import { PasskeyForm } from "@/components/auth/passkey-form"
 import { Logo } from "@/components/brand"
-import { ActionForm } from "@/components/page/action-form"
+import { ActionForm } from "@/components/app/action-form"
 import { CheckboxField, TextField } from "@/components/page/fields"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"

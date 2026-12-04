@@ -145,25 +145,3 @@ export function organizationSettings(orgAdmin: boolean): NavLink[] {
     { href: "/settings/tenants", label: "settings.tenants" },
   ]
 }
-
-const under = (pathname: string, path: string) =>
-  pathname === path || pathname.startsWith(`${path}/`)
-
-/** The link a path belongs to: the longest matching path; the tenant home matches only itself. */
-export function activeLink(
-  groups: NavItem[][],
-  pathname: string
-): { item: NavItem; link: NavLink } | undefined {
-  let best: { item: NavItem; link: NavLink; length: number } | undefined
-  for (const item of groups.flat()) {
-    for (const link of item.children ?? [item]) {
-      for (const path of [link.href, ...(link.match ?? [])]) {
-        const home = /^\/t\/[^/]+$/.test(path) || path === "/settings"
-        const hit = home ? pathname === path : under(pathname, path)
-        if (hit && (!best || path.length > best.length))
-          best = { item, link, length: path.length }
-      }
-    }
-  }
-  return best && { item: best.item, link: best.link }
-}

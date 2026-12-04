@@ -1,4 +1,4 @@
-import { LinkTabs } from "@/components/page/link-tabs"
+import { LinkTabs } from "@/components/app/link-tabs"
 import { getT } from "@/lib/i18n/server"
 
 /** Objects and settings of a bucket. */

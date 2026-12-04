@@ -6,12 +6,12 @@ import {
   INSTANCE_STATUSES,
   InstanceBadge,
 } from "@/components/apps/workflow-status"
-import { CreateDialog } from "@/components/page/create-dialog"
-import { DataTable } from "@/components/page/data-table"
+import { CreateDialog } from "@/components/app/create-dialog"
+import { DataTable } from "@/components/app/data-table"
 import { TextAreaField } from "@/components/page/fields"
-import { NameCell } from "@/components/page/name-cell"
-import { Pager } from "@/components/page/pager"
-import { SectionCard } from "@/components/page/section-card"
+import { NameCell } from "@/components/app/name-cell"
+import { Pager } from "@/components/app/pager"
+import { SectionCard } from "@/components/app/section-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"

@@ -1,18 +1,18 @@
 import { BoxesIcon, MapPinIcon } from "lucide-react"
 import type { Metadata } from "next"
 
-import { CreateDialog } from "@/components/page/create-dialog"
-import { NewButton } from "@/components/page/new-button"
+import { CreateDialog } from "@/components/app/create-dialog"
+import { NewButton } from "@/components/app/new-button"
 import {
   TenantExport,
   TenantImport,
 } from "@/components/settings/tenant-transfer"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { DataTable } from "@/components/page/data-table"
+import { DataTable } from "@/components/app/data-table"
 import { SelectField } from "@/components/page/fields"
-import { NameCell } from "@/components/page/name-cell"
-import { PageHeader } from "@/components/page/page-header"
-import { SectionCard } from "@/components/page/section-card"
+import { NameCell } from "@/components/app/name-cell"
+import { PageHeader } from "@/components/opngw/page-header"
+import { SectionCard } from "@/components/app/section-card"
 import { Badge } from "@/components/ui/badge"
 import { getT } from "@/lib/i18n/server"
 import { load } from "@/lib/control"

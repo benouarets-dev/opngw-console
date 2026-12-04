@@ -16,7 +16,7 @@ import {
 import { LogFooter, LogTable } from "@/components/logs/log-table"
 import { ToolbarAction } from "@/components/logs/toolbar-action"
 import { LogHistogram } from "@/components/opngw/log-histogram"
-import type { Tone } from "@/components/page/status-badge"
+import type { Tone } from "@/components/opngw/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,

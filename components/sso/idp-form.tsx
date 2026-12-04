@@ -1,7 +1,7 @@
 import Link from "next/link"
 
-import { ActionForm } from "@/components/page/action-form"
-import { CopyValue } from "@/components/page/copy-button"
+import { ActionForm } from "@/components/app/action-form"
+import { CopyValue } from "@/components/app/copy-button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   CheckboxField,

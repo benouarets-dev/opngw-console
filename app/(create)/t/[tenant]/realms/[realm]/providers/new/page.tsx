@@ -1,4 +1,4 @@
-import { CreateFlow } from "@/components/page/create-flow"
+import { CreateFlow } from "@/components/app/create-flow"
 import { CheckboxField, TextField } from "@/components/page/fields"
 
 import { createRealmProvider } from "@/app/(console)/t/[tenant]/realms/actions"

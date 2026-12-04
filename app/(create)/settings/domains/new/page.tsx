@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { CreateFlow } from "@/components/page/create-flow"
+import { CreateFlow } from "@/components/app/create-flow"
 import { OrganizationField, TextField } from "@/components/page/fields"
 import { getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"

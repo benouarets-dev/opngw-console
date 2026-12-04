@@ -4,7 +4,7 @@ import { AlertCircleIcon, PlayIcon, TerminalIcon } from "lucide-react"
 import * as React from "react"
 
 import { SqlResultTable } from "@/components/data/sql-result"
-import { EmptyState } from "@/components/page/empty-state"
+import { EmptyState } from "@/components/opngw/empty-state"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

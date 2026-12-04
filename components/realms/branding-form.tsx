@@ -1,4 +1,4 @@
-import { ActionForm } from "@/components/page/action-form"
+import { ActionForm } from "@/components/app/action-form"
 import {
   CheckboxField,
   SelectField,

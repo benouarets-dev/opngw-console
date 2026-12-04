@@ -1,9 +1,9 @@
 import { DownloadIcon, Trash2Icon } from "lucide-react"
 import { notFound } from "next/navigation"
 
-import { ActionForm } from "@/components/page/action-form"
-import { DetailList } from "@/components/page/detail-list"
-import { PageHeader } from "@/components/page/page-header"
+import { ActionForm } from "@/components/app/action-form"
+import { DetailList } from "@/components/opngw/detail-list"
+import { PageHeader } from "@/components/opngw/page-header"
 import { Button } from "@/components/ui/button"
 import { formatBytes } from "@/lib/bytes"
 import { ApiError, load } from "@/lib/control"

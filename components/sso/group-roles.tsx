@@ -1,9 +1,9 @@
 import { UsersIcon } from "lucide-react"
 
-import { DataTable } from "@/components/page/data-table"
-import { NameCell } from "@/components/page/name-cell"
-import { RowActions } from "@/components/page/row-actions"
-import { SectionCard } from "@/components/page/section-card"
+import { DataTable } from "@/components/app/data-table"
+import { NameCell } from "@/components/app/name-cell"
+import { RowActions } from "@/components/app/row-actions"
+import { SectionCard } from "@/components/app/section-card"
 import { getT } from "@/lib/i18n/server"
 import { moveGroupRoleUp, removeGroupRole } from "@/lib/sso-actions"
 import type { GroupRole } from "@/lib/types"

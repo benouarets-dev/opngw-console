@@ -1,9 +1,9 @@
 import { AlertCircleIcon, Trash2Icon } from "lucide-react"
 
-import { ActionForm } from "@/components/page/action-form"
-import { DataTable } from "@/components/page/data-table"
+import { ActionForm } from "@/components/app/action-form"
+import { DataTable } from "@/components/app/data-table"
 import { SelectField, TextField } from "@/components/page/fields"
-import { PageHeader } from "@/components/page/page-header"
+import { PageHeader } from "@/components/opngw/page-header"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ApiError, load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"

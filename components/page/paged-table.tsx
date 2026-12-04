@@ -1,5 +1,5 @@
-import { DataTable } from "@/components/page/data-table"
-import { Pager } from "@/components/page/pager"
+import { DataTable } from "@/components/app/data-table"
+import { Pager } from "@/components/app/pager"
 import { paginate } from "@/lib/paging"
 import { formatSort, nextSort, parseSort, sortRows } from "@/lib/sorting"
 

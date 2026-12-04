@@ -1,6 +1,6 @@
 import { DatabaseIcon } from "lucide-react"
 
-import { DataTable } from "@/components/page/data-table"
+import { DataTable } from "@/components/opngw/data-table"
 import type { SortValue } from "@/lib/sorting"
 import type { EditorResult, EditorValue } from "@/lib/types"
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { type Action, ActionForm } from "@/components/page/action-form"
+import { type Action, ActionForm } from "@/components/app/action-form"
 
 /**
  * A Server Action as an icon button of the log toolbar (export, erase): its label is the tooltip,

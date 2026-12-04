@@ -2,7 +2,7 @@
 
 import { AlertTriangleIcon, RotateCwIcon } from "lucide-react"
 
-import { EmptyState } from "@/components/page/empty-state"
+import { EmptyState } from "@/components/opngw/empty-state"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/lib/i18n/client"
 

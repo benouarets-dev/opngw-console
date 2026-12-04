@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation"
 
-import { NewButton } from "@/components/page/new-button"
+import { NewButton } from "@/components/app/new-button"
 import { GroupRoles } from "@/components/sso/group-roles"
 import { IdpForm } from "@/components/sso/idp-form"
-import { PageHeader } from "@/components/page/page-header"
+import { PageHeader } from "@/components/opngw/page-header"
 import { ScimProvisioning } from "@/components/sso/scim-provisioning"
 import { SsoMembers } from "@/components/sso/sso-members"
 import { load } from "@/lib/control"

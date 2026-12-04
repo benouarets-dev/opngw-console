@@ -1,12 +1,12 @@
 import { FingerprintIcon, TagsIcon, Trash2Icon } from "lucide-react"
 
-import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
-import { DataTable } from "@/components/page/data-table"
-import { NameCell } from "@/components/page/name-cell"
-import { NewButton } from "@/components/page/new-button"
+import { ActionForm } from "@/components/app/action-form"
+import { CreateDialog } from "@/components/app/create-dialog"
+import { DataTable } from "@/components/app/data-table"
+import { NameCell } from "@/components/app/name-cell"
+import { NewButton } from "@/components/app/new-button"
 import { SelectField, TextField } from "@/components/page/fields"
-import { RowActions } from "@/components/page/row-actions"
+import { RowActions } from "@/components/app/row-actions"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {

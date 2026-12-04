@@ -9,7 +9,7 @@ import {
 import { PanelFooter, TimeRangeSection } from "@/components/logs/log-panel"
 import { LogFooter, LogTable } from "@/components/logs/log-table"
 import { LogHistogram } from "@/components/opngw/log-histogram"
-import type { Tone } from "@/components/page/status-badge"
+import type { Tone } from "@/components/opngw/status-badge"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import {

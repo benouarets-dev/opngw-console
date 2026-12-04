@@ -1,5 +1,5 @@
 import { TextField } from "@/components/page/fields"
-import { CreateFlow } from "@/components/page/create-flow"
+import { CreateFlow } from "@/components/app/create-flow"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
 

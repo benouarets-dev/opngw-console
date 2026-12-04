@@ -1,4 +1,4 @@
-import { StatusBadge, type Tone } from "@/components/page/status-badge"
+import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import type { Translate } from "@/lib/i18n"
 import type { CronRun, WorkflowInstanceStatus, WorkflowStep } from "@/lib/types"
 

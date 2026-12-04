@@ -1,4 +1,4 @@
-import { CreateFlow } from "@/components/page/create-flow"
+import { CreateFlow } from "@/components/app/create-flow"
 import { TextField } from "@/components/page/fields"
 import { FormTagInput } from "@/components/page/form-controls"
 import { getT } from "@/lib/i18n/server"

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 
-import { CreateFlow } from "@/components/page/create-flow"
+import { CreateFlow } from "@/components/app/create-flow"
 import { TextField } from "@/components/page/fields"
 import { MailFields, RoleFields } from "@/components/realms/realm-fields"
 import { ApiError, control, load } from "@/lib/control"

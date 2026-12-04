@@ -1,7 +1,7 @@
 import { SearchXIcon } from "lucide-react"
 import Link from "next/link"
 
-import { EmptyState } from "@/components/page/empty-state"
+import { EmptyState } from "@/components/opngw/empty-state"
 import { Button } from "@/components/ui/button"
 import { getT } from "@/lib/i18n/server"
 

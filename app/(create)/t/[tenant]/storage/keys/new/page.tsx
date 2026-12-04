@@ -1,4 +1,4 @@
-import { CreateFlow, type CreateStep } from "@/components/page/create-flow"
+import { CreateFlow, type CreateStep } from "@/components/app/create-flow"
 import { CheckboxField, TextField } from "@/components/page/fields"
 import { FieldSet } from "@/components/ui/field"
 import { load } from "@/lib/control"

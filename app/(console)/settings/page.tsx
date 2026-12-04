@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
 
 import { LanguageSelect, ThemeSelect } from "@/components/settings/preferences"
-import { ActionForm } from "@/components/page/action-form"
-import { CreateDialog } from "@/components/page/create-dialog"
+import { ActionForm } from "@/components/app/action-form"
+import { CreateDialog } from "@/components/app/create-dialog"
 import { TextField } from "@/components/page/fields"
-import { PageHeader } from "@/components/page/page-header"
-import { SettingsRows } from "@/components/page/settings-rows"
-import { UserAvatar } from "@/components/shell/user-avatar"
+import { PageHeader } from "@/components/opngw/page-header"
+import { SettingsRows } from "@/components/opngw/settings-rows"
+import { UserAvatar } from "@/components/opngw/user-avatar"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
 
