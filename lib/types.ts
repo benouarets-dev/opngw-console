@@ -830,6 +830,21 @@ export interface ApplicationDeployment {
 }
 
 /**
+ * Output of a running build as the deployment events stream it (`event: build_output`, opngw
+ * ADR-0102): `reset` replaces what was shown for the build, otherwise `text` is appended.
+ */
+export interface BuildOutputEvent {
+  build: string
+  component: string
+  reset: boolean
+  text: string
+  /** Output is missing (only the end is kept, or the runner dropped some). */
+  truncated: boolean
+  /** No more live output follows; the end of the log comes with the build's result. */
+  capped: boolean
+}
+
+/**
  * An environment of an application (ADR-0100): production, a branch, the preview template
  * (`previews`, no URLs) or one open pull request (`preview`, named `<base>-pr-<n>`).
  */

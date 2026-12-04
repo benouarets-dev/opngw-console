@@ -1468,6 +1468,10 @@ export const de: Messages = {
   "apps.liveDeploymentHint":
     "Builds, Release und Rollout aktualisieren sich hier laufend.",
   "apps.liveDeploymentDone": "Das Deployment ist abgeschlossen.",
+  "apps.buildOutputTruncated":
+    "Frühere Ausgabe wird nicht angezeigt; nur das Ende der Build-Ausgabe bleibt erhalten.",
+  "apps.buildOutputCapped":
+    "Die Live-Ausgabe hat ihr Limit erreicht; das Ende des Logs erscheint, wenn der Build fertig ist.",
   "appEnvs.metrics": "Zustand",
   "appEnvs.showMetrics": "Anzeigen",
   "appEnvs.metricsUnavailable":

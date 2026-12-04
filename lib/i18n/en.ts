@@ -1448,6 +1448,10 @@ export const en = {
   "apps.liveDeploymentHint":
     "Builds, release and rollout update here as they progress.",
   "apps.liveDeploymentDone": "The deployment is finished.",
+  "apps.buildOutputTruncated":
+    "Earlier output is not shown; only the end of the build output is kept.",
+  "apps.buildOutputCapped":
+    "Live output stopped at its limit; the end of the log appears when the build finishes.",
   "appEnvs.metrics": "Health",
   "appEnvs.showMetrics": "Show",
   "appEnvs.metricsUnavailable": "Health of this environment is not available.",

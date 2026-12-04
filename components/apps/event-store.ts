@@ -14,16 +14,18 @@ interface Entry<T> {
 }
 
 /**
- * A store of one named Server-Sent Events stream per URL for `useSyncExternalStore`: the first
- * subscriber opens the EventSource, the last one closes it. Every event folds into the value with
- * `reduce`; each change is a new state object, so React sees it. A closed connection is not
+ * A store of one Server-Sent Events stream per URL for `useSyncExternalStore`: the first
+ * subscriber opens the EventSource, the last one closes it. Every event of the named kinds folds
+ * into the value with `reduce` (which gets the kind as well); each change is a new state object,
+ * so React sees it. A closed connection is not
  * reopened automatically (the browser would replay the stream from the start); `restart` does it.
  */
 export function eventStore<T>(
-  event: string,
+  events: string | readonly string[],
   initial: T,
-  reduce: (value: T, data: string) => T
+  reduce: (value: T, data: string, event: string) => T
 ) {
+  const kinds = typeof events === "string" ? [events] : events
   const entries = new Map<string, Entry<T>>()
   const empty: StreamState<T> = { value: initial, error: null, ended: false }
   const emit = (entry: Entry<T>) => entry.listeners.forEach((l) => l())
@@ -31,13 +33,15 @@ export function eventStore<T>(
   function open(url: string, entry: Entry<T>) {
     const source = new EventSource(url)
     entry.source = source
-    source.addEventListener(event, (message) => {
-      entry.state = {
-        ...entry.state,
-        value: reduce(entry.state.value, String(message.data)),
-      }
-      emit(entry)
-    })
+    for (const kind of kinds) {
+      source.addEventListener(kind, (message) => {
+        entry.state = {
+          ...entry.state,
+          value: reduce(entry.state.value, String(message.data), kind),
+        }
+        emit(entry)
+      })
+    }
     source.addEventListener("error", (message) => {
       // A named `error` event carries the reason; a failed or finished connection has none.
       const reason =
