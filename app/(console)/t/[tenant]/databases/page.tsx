@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/opngw/page-header"
 import { Pager } from "@/components/app/pager"
 import { ResourceCard } from "@/components/app/resource-grid"
 import { ResourceList } from "@/components/app/resource-list"
+import { Badge } from "@/components/ui/badge"
 import type { View } from "@/components/opngw/view-toggle"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -48,10 +49,11 @@ export default async function DatabasesPage({
     tab === "sqlite"
       ? oneOf(["newest", "size"] as const, query.sort)
       : oneOf(["version"] as const, query.sort)
+  // The kind filter: managed or standalone PostgreSQL; SQLite, KV namespace or queues (ADR-0090).
   const kind =
     tab === "postgres"
       ? oneOf(["application", "standalone"] as const, query.kind)
-      : undefined
+      : oneOf(["sqlite", "kv", "queues"] as const, query.kind)
   const state = {
     tab,
     q: query.q,
@@ -110,7 +112,15 @@ export default async function DatabasesPage({
                 ],
               },
             ]
-          : []
+          : [
+              {
+                param: "kind",
+                options: (["sqlite", "kv", "queues"] as const).map((k) => ({
+                  value: k,
+                  label: t(`databases.kind.${k}`),
+                })),
+              },
+            ]
       }
       sorts={[
         { label: t("common.name") },
@@ -156,13 +166,15 @@ export default async function DatabasesPage({
     const loaded = await load<{ databases: HostedDatabase[]; total: number }>(
       `/tenants/${tenant}/databases?${search}`
     )
-    const sorted = [...loaded.databases].sort((a, b) =>
-      sort === "newest"
-        ? newestFirst(a.created_at, b.created_at)
-        : sort === "size"
-          ? b.max_bytes - a.max_bytes
-          : a.name.localeCompare(b.name)
-    )
+    const sorted = loaded.databases
+      .filter((d) => !kind || (d.kind ?? "sqlite") === kind)
+      .sort((a, b) =>
+        sort === "newest"
+          ? newestFirst(a.created_at, b.created_at)
+          : sort === "size"
+            ? b.max_bytes - a.max_bytes
+            : a.name.localeCompare(b.name)
+      )
     const { rows: databases, total } = slice(sorted, loaded.total)
     const mib = (d: HostedDatabase) =>
       `${size.format(d.max_bytes / 1024 / 1024)} MiB`
@@ -171,7 +183,7 @@ export default async function DatabasesPage({
         view={view}
         id="databases"
         toolbar={toolbar}
-        filtered={!!query.q}
+        filtered={!!query.q || !!kind}
         columns={[
           {
             id: "name",
@@ -179,6 +191,7 @@ export default async function DatabasesPage({
             sortHref: url({ sort: undefined }),
             sorted: !sort ? "asc" : undefined,
           },
+          { id: "kind", header: t("databases.kind") },
           { id: "id", header: "ID" },
           {
             id: "size",
@@ -206,6 +219,11 @@ export default async function DatabasesPage({
                 {d.name}
               </NameCell>
             ),
+            kind: (
+              <Badge variant="secondary" className="font-normal">
+                {t(`databases.kind.${d.kind ?? "sqlite"}`)}
+              </Badge>
+            ),
             id: (
               <code className="font-mono text-xs text-muted-foreground">
                 {d.id}
@@ -231,7 +249,7 @@ export default async function DatabasesPage({
             icon={DatabaseIcon}
             title={d.name}
             meta={<span className="font-mono text-xs">{d.id}</span>}
-            footer={`${mib(d)} · ${date.format(new Date(d.created_at))}`}
+            footer={`${t(`databases.kind.${d.kind ?? "sqlite"}`)} · ${mib(d)} · ${date.format(new Date(d.created_at))}`}
           />
         ))}
         footer={<Pager page={page} total={total} params={state} />}

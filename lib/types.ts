@@ -1121,6 +1121,11 @@ export interface HostedDatabase {
   created_at: string
   /** Time of the last requested point-in-time restore. */
   restored_to: string | null
+  /**
+   * `sqlite`; `kv` for a KV namespace, `queues` for an environment's queues (ADR-0090). Missing
+   * on control planes before ADR-0090.
+   */
+  kind?: "sqlite" | "kv" | "queues"
 }
 
 /** An export or import of a PostgreSQL instance, run by its runner (ADR-0080). */

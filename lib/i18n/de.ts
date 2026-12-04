@@ -2246,4 +2246,12 @@ export const de: Messages = {
   "appQueues.purgeConfirm":
     "Alle {count} Nachrichten von {queue} löschen, auch die in Zustellung? Das kann nicht rückgängig gemacht werden.",
   "appQueues.purged": "Queue geleert",
+  "databases.kind": "Art",
+  "databases.kind.sqlite": "SQLite",
+  "databases.kind.kv": "KV-Namespace",
+  "databases.kind.queues": "Queues",
+  "databases.kindHint.kv":
+    "Enthält einen KV-Namespace einer Anwendung; durchsuche ihn auf der KV-Seite der Anwendung.",
+  "databases.kindHint.queues":
+    "Enthält die Queues einer Anwendungsumgebung; sieh sie auf der Queue-Seite der Anwendung an.",
 }

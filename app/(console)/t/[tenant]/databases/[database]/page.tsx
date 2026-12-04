@@ -13,6 +13,7 @@ import { DetailLayout } from "@/components/page/layouts"
 import { NameCell } from "@/components/app/name-cell"
 import { PageHeader } from "@/components/opngw/page-header"
 import { SectionCard } from "@/components/app/section-card"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ApiError, control, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -75,6 +76,21 @@ export default async function DatabasePage({
               rows
               items={[
                 { label: "ID", value: <CopyValue value={database.id} /> },
+                {
+                  label: t("databases.kind"),
+                  value: (
+                    <span className="flex flex-col items-end gap-1">
+                      <Badge variant="secondary" className="font-normal">
+                        {t(`databases.kind.${database.kind ?? "sqlite"}`)}
+                      </Badge>
+                      {database.kind && database.kind !== "sqlite" && (
+                        <span className="text-right text-xs text-muted-foreground">
+                          {t(`databases.kindHint.${database.kind}`)}
+                        </span>
+                      )}
+                    </span>
+                  ),
+                },
                 {
                   label: t("databases.maxSize"),
                   value: `${Math.round(database.max_bytes / 1024 / 1024)} MiB`,

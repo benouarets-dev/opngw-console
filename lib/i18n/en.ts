@@ -2209,6 +2209,14 @@ export const en = {
   "appQueues.purgeConfirm":
     "Delete all {count} messages of {queue}, including those being delivered? This cannot be undone.",
   "appQueues.purged": "Queue purged",
+  "databases.kind": "Kind",
+  "databases.kind.sqlite": "SQLite",
+  "databases.kind.kv": "KV namespace",
+  "databases.kind.queues": "Queues",
+  "databases.kindHint.kv":
+    "Holds a KV namespace of an application; browse it on the application's KV page.",
+  "databases.kindHint.queues":
+    "Holds the queues of an application environment; see them on the application's queues page.",
 } as const
 
 export type MessageKey = keyof typeof en
