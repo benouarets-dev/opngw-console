@@ -84,7 +84,7 @@ function componentState(
 
 /**
  * Where a binding's resource is managed in the console (`base` = `/t/<tenant>`); KV namespaces
- * and queues on the application's own pages; undefined when the console has no page for it.
+ * and queues on the application's own pages.
  */
 function resourceHref(
   base: string,
@@ -101,7 +101,7 @@ function resourceHref(
     case "kv":
       return `${base}/applications/${application}/kv?${new URLSearchParams({ ns: resource.name })}`
     case "queue":
-      return undefined
+      return `${base}/applications/${application}/queues`
     default:
       return `${base}/databases`
   }

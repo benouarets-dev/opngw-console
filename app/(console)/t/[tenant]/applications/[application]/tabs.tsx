@@ -7,6 +7,7 @@ import {
   GitPullRequestIcon,
   KeyRoundIcon,
   LayersIcon,
+  ListOrderedIcon,
   RadioIcon,
   RocketIcon,
   RotateCcwIcon,
@@ -853,6 +854,16 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                   icon: KeyRoundIcon,
                   label: t("appKv.title"),
                   href: `/t/${tenant}/applications/${app.id}/kv?${new URLSearchParams({ env: environment })}`,
+                },
+              ]
+            : []),
+          ...(kinds.has("queue")
+            ? [
+                {
+                  key: "queues",
+                  icon: ListOrderedIcon,
+                  label: t("appQueues.title"),
+                  href: `/t/${tenant}/applications/${app.id}/queues?${new URLSearchParams({ env: environment })}`,
                 },
               ]
             : []),
