@@ -1570,9 +1570,9 @@ export const en = {
   "appWorkflows.detail.droppedSteps": "Steps run again",
   "appCron.triggers": "Cron triggers",
   "appCron.triggersHint":
-    "Cron triggers (triggers.cron, workflow.schedules) with their newest run. A trigger appears once it has fired; times are UTC.",
+    "Cron triggers (triggers.cron, workflow.schedules) of the live version in {environment}, with their next fire and newest run. Times are UTC.",
   "appCron.noTriggers":
-    "No cron trigger has fired yet. Add triggers.cron to a component in opngw.yaml.",
+    "This environment has no cron trigger. Add triggers.cron to a component in opngw.yaml.",
   "appCron.unavailable": "Cron runs could not be read: {error}",
   "appCron.schedule": "Schedule",
   "appCron.lastRun": "Last run",
@@ -1586,6 +1586,13 @@ export const en = {
   "appCron.status.running": "Running",
   "appCron.status.succeeded": "Succeeded",
   "appCron.status.failed": "Failed",
+  "appCron.notDeployed":
+    "The environment {environment} has no live deployment yet, so it has no cron triggers.",
+  "appCron.triggersUnavailable": "Cron triggers could not be read: {error}",
+  "appCron.nextAt": "Next fire",
+  "appCron.workflow": "Workflow",
+  "appCron.never": "Never",
+  "appCron.notYet": "Not fired yet",
   "appPreset.title": "Create with a preset",
   "appPreset.hint":
     "The repository has no opngw.yaml. opngw looked for a framework it knows how to build and run.",

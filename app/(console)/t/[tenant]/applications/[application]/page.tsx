@@ -192,7 +192,7 @@ export default async function ApplicationPage({
       : null
   const workflows =
     tab === "workflows" ? await loadWorkflows(tenant, app, query) : null
-  const cron = tab === "cron" ? await loadCron(tenant, app.id, query.p) : null
+  const cron = tab === "cron" ? await loadCron(tenant, app, query) : null
   const at = now()
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   const ctx: Context = {

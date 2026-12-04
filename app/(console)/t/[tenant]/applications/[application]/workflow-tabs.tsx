@@ -15,7 +15,7 @@ import { SectionCard } from "@/components/app/section-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { control, errorMessage } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import type {
   Application,
@@ -298,46 +298,80 @@ export function WorkflowsTab({
   )
 }
 
-/** Fires of the application's cron triggers: a page of them and the newest 200 for the summary. */
+/** A cron trigger of an environment's live version (`GET …/environments/{env}/cron`). */
+export interface CronTrigger {
+  component: string
+  cron: string
+  /** Whether the component is a workflow (a fire starts an instance). */
+  workflow: boolean
+  /** The next minute it fires (UTC); null when the expression never fires. */
+  next_at: string | null
+  /** Its newest fire. */
+  last_run: CronRun | null
+}
+
+/**
+ * The cron triggers of one environment (URL param `env`) and a page of the application's fires
+ * (`p`).
+ */
 export interface CronData {
+  environment: string | null
+  triggers: CronTrigger[]
+  /** Why the triggers could not be read; "notDeployed" when the environment has no live version. */
+  triggersError: string | null
   page: number
   runs: CronRun[]
   total: number
-  /** The newest fires, for the last run of each trigger. */
-  recent: CronRun[]
   error: string | null
 }
 
 export async function loadCron(
   tenant: string,
-  id: string,
-  p: string | undefined
+  app: Application,
+  query: { env?: string; p?: string }
 ): Promise<CronData> {
-  const page = pageOf(p)
-  const base = `/tenants/${tenant}/applications/${id}/triggers`
-  try {
-    const [list, recent] = await Promise.all([
-      control<{ runs: CronRun[]; total: number }>(
-        `${base}?${new URLSearchParams({
-          offset: String((page - 1) * PAGE_SIZE),
-          limit: String(PAGE_SIZE),
-        })}`
-      ),
-      control<{ runs: CronRun[]; total: number }>(`${base}?limit=200`),
-    ])
-    return { page, ...list, recent: recent.runs, error: null }
-  } catch (error) {
-    return { page, runs: [], total: 0, recent: [], error: errorMessage(error) }
-  }
+  const page = pageOf(query.p)
+  const environment =
+    app.environments.find((e) => e === query.env) ?? app.environments[0] ?? null
+  const base = `/tenants/${tenant}/applications/${app.id}`
+  const [triggers, runs] = await Promise.all([
+    environment
+      ? control<{ triggers: CronTrigger[] }>(
+          `${base}/environments/${encodeURIComponent(environment)}/cron`
+        )
+          .then((r) => ({ triggers: r.triggers, triggersError: null }))
+          .catch((error: unknown) => ({
+            triggers: [] as CronTrigger[],
+            triggersError:
+              error instanceof ApiError && error.status === 404
+                ? "notDeployed"
+                : errorMessage(error),
+          }))
+      : { triggers: [] as CronTrigger[], triggersError: null },
+    control<{ runs: CronRun[]; total: number }>(
+      `${base}/triggers?${new URLSearchParams({
+        offset: String((page - 1) * PAGE_SIZE),
+        limit: String(PAGE_SIZE),
+      })}`
+    )
+      .then((r) => ({ ...r, error: null }))
+      .catch((error: unknown) => ({
+        runs: [] as CronRun[],
+        total: 0,
+        error: errorMessage(error),
+      })),
+  ])
+  return { environment, page, ...triggers, ...runs }
 }
 
 /**
- * Cron triggers (`triggers.cron`, `workflow.schedules`) by their newest fire, and every fire with
- * its status, duration and answer (ADR-0087). The API lists fires only, so a trigger appears once
- * it has fired.
+ * The cron triggers (`triggers.cron`, `workflow.schedules`) of an environment's live version with
+ * their next fire and newest run, and every fire of the application with its status, duration and
+ * answer (ADR-0087 §7).
  */
 export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
   const { t, tenant, app, locale } = ctx
+  const { environment } = data
   const ms = new Intl.NumberFormat(locale, {
     style: "unit",
     unit: "millisecond",
@@ -347,12 +381,8 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
   const workflows = new Set(
     app.components.filter((c) => c.kind === "workflow").map((c) => c.name)
   )
-  const key = (r: CronRun) => `${r.environment}|${r.component}|${r.cron}`
-  const triggers = [
-    ...new Map(
-      [...data.recent].reverse().map((r) => [key(r), r] as const)
-    ).values(),
-  ].sort((a, b) => key(a).localeCompare(key(b)))
+  const key = (r: { component: string; cron: string }) =>
+    `${r.component}|${r.cron}`
   const trigger = (r: CronRun) => (
     <span className="flex flex-wrap items-center gap-1.5">
       <code className="font-mono text-xs">{r.component}</code>
@@ -369,14 +399,38 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
       {ctx.ago(iso)}
     </span>
   )
+  const picker =
+    app.environments.length > 1 ? (
+      <form method="get" className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="tab" value="cron" />
+        <NativeSelect
+          name="env"
+          size="sm"
+          defaultValue={environment ?? ""}
+          aria-label={t("apps.environment")}
+        >
+          {app.environments.map((e) => (
+            <NativeSelectOption key={e} value={e}>
+              {e}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <Button type="submit" variant="outline" size="sm">
+          {t("appWorkflows.show")}
+        </Button>
+      </form>
+    ) : null
   return (
     <>
+      {picker}
       <SectionCard
         title={t("appCron.triggers")}
         description={
-          data.error
-            ? t("appCron.unavailable", { error: data.error })
-            : t("appCron.triggersHint")
+          data.triggersError === "notDeployed"
+            ? t("appCron.notDeployed", { environment: environment ?? "" })
+            : data.triggersError
+              ? t("appCron.triggersUnavailable", { error: data.triggersError })
+              : t("appCron.triggersHint", { environment: environment ?? "" })
         }
         flush
       >
@@ -386,16 +440,30 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
           columns={[
             { id: "trigger", header: t("apps.component"), sortable: true },
             { id: "schedule", header: t("appCron.schedule") },
+            { id: "next", header: t("appCron.nextAt"), sortable: true },
             { id: "last", header: t("appCron.lastRun"), sortable: true },
           ]}
           empty={t("appCron.noTriggers")}
           emptyIcon={CalendarClockIcon}
-          rows={triggers.map((r) => ({
+          rows={data.triggers.map((r) => ({
             id: key(r),
-            sortValues: { trigger: key(r), last: r.scheduled_at },
+            sortValues: {
+              trigger: key(r),
+              next: r.next_at ?? "",
+              last: r.last_run?.scheduled_at ?? "",
+            },
             cells: {
               trigger: (
-                <NameCell icon={CalendarClockIcon}>{trigger(r)}</NameCell>
+                <NameCell icon={CalendarClockIcon}>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <code className="font-mono text-xs">{r.component}</code>
+                    {r.workflow && (
+                      <Badge variant="secondary" className="font-normal">
+                        {t("appCron.workflow")}
+                      </Badge>
+                    )}
+                  </span>
+                </NameCell>
               ),
               schedule: (
                 <span className="flex items-center gap-1.5">
@@ -403,10 +471,41 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
                   <span className="text-xs text-muted-foreground">UTC</span>
                 </span>
               ),
-              last: (
+              next: r.next_at ? (
+                when(r.next_at)
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("appCron.never")}
+                </span>
+              ),
+              last: r.last_run ? (
                 <span className="flex flex-wrap items-center gap-2">
-                  <CronRunBadge t={t} status={r.status} />
-                  {when(r.scheduled_at)}
+                  <CronRunBadge t={t} status={r.last_run.status} />
+                  {r.last_run.instance && r.workflow && environment ? (
+                    <Link
+                      href={instanceHref(
+                        tenant,
+                        app.id,
+                        environment,
+                        r.component,
+                        r.last_run.instance
+                      )}
+                      className="hover:underline"
+                    >
+                      {when(r.last_run.scheduled_at)}
+                    </Link>
+                  ) : (
+                    when(r.last_run.scheduled_at)
+                  )}
+                  {r.last_run.error && (
+                    <span className="block max-w-xs truncate text-xs text-destructive">
+                      {r.last_run.error}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("appCron.notYet")}
                 </span>
               ),
             },
@@ -415,7 +514,11 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
       </SectionCard>
       <SectionCard
         title={t("appCron.runs")}
-        description={t("appCron.runsHint")}
+        description={
+          data.error
+            ? t("appCron.unavailable", { error: data.error })
+            : t("appCron.runsHint")
+        }
         flush
       >
         <DataTable
@@ -435,7 +538,7 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
           empty={t("appCron.noRuns")}
           emptyIcon={CalendarClockIcon}
           rows={data.runs.map((r) => ({
-            id: `${key(r)}|${r.scheduled_at}`,
+            id: `${r.environment}|${key(r)}|${r.scheduled_at}`,
             sortValues: { scheduled: r.scheduled_at, status: r.status },
             cells: {
               scheduled: when(r.scheduled_at),
@@ -494,7 +597,13 @@ export function CronTab({ ctx, data }: { ctx: Context; data: CronData }) {
         page={data.page}
         total={data.total}
         name={PAGE}
-        params={{ tab: "cron" }}
+        params={{
+          tab: "cron",
+          env:
+            app.environments.length > 1
+              ? (environment ?? undefined)
+              : undefined,
+        }}
       />
     </>
   )

@@ -1593,9 +1593,9 @@ export const de: Messages = {
   "appWorkflows.detail.droppedSteps": "Erneut ausgeführte Schritte",
   "appCron.triggers": "Cron-Trigger",
   "appCron.triggersHint":
-    "Cron-Trigger (triggers.cron, workflow.schedules) mit ihrem neuesten Lauf. Ein Trigger erscheint, sobald er ausgelöst hat; Zeiten in UTC.",
+    "Cron-Trigger (triggers.cron, workflow.schedules) der Live-Version in {environment}, mit nächster Ausführung und letztem Lauf. Zeiten in UTC.",
   "appCron.noTriggers":
-    "Noch kein Cron-Trigger hat ausgelöst. Füge triggers.cron zu einer Komponente in opngw.yaml hinzu.",
+    "Diese Umgebung hat keinen Cron-Trigger. Füge triggers.cron zu einer Komponente in opngw.yaml hinzu.",
   "appCron.unavailable": "Cron-Läufe konnten nicht gelesen werden: {error}",
   "appCron.schedule": "Zeitplan",
   "appCron.lastRun": "Letzter Lauf",
@@ -1609,6 +1609,14 @@ export const de: Messages = {
   "appCron.status.running": "Läuft",
   "appCron.status.succeeded": "Erfolgreich",
   "appCron.status.failed": "Fehlgeschlagen",
+  "appCron.notDeployed":
+    "Die Umgebung {environment} hat noch kein Live-Deployment und daher keine Cron-Trigger.",
+  "appCron.triggersUnavailable":
+    "Cron-Trigger konnten nicht gelesen werden: {error}",
+  "appCron.nextAt": "Nächste Ausführung",
+  "appCron.workflow": "Workflow",
+  "appCron.never": "Nie",
+  "appCron.notYet": "Noch nicht ausgeführt",
   "appPreset.title": "Mit Preset erstellen",
   "appPreset.hint":
     "Das Repository hat keine opngw.yaml. opngw hat nach einem Framework gesucht, das es bauen und betreiben kann.",
