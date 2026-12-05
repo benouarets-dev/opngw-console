@@ -1,4 +1,4 @@
-import { HistoryIcon } from "lucide-react"
+import { HistoryIcon, MailXIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -9,6 +9,7 @@ import { DetailList } from "@/components/opngw/detail-list"
 import { EmptyState } from "@/components/opngw/empty-state"
 import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge } from "@/components/opngw/status-badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { formatBytes } from "@/lib/bytes"
 import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -48,7 +49,7 @@ export default async function EmailMessagePage({
   searchParams,
 }: {
   params: Promise<{ tenant: string; id: string }>
-  searchParams: Promise<{ page?: string }>
+  searchParams: Promise<{ page?: string; suppressed?: string }>
 }) {
   const [{ tenant, id }, query] = await Promise.all([params, searchParams])
   const page = pageOf(query.page)
@@ -80,6 +81,8 @@ export default async function EmailMessagePage({
     timeStyle: "medium",
   })
   const when = (at: string | null) => (at ? date.format(new Date(at)) : "–")
+  // Recipients the send dropped as suppressed (the test message form passes them on).
+  const suppressed = (query.suppressed ?? "").split(",").filter(Boolean)
   const application = message.application_id
     ? (applications?.applications.find((a) => a.id === message.application_id)
         ?.name ?? message.application_id)
@@ -98,6 +101,17 @@ export default async function EmailMessagePage({
           </StatusBadge>
         }
       />
+      {suppressed.length > 0 && (
+        <Alert>
+          <MailXIcon />
+          <AlertTitle>{t("email.test.suppressed")}</AlertTitle>
+          <AlertDescription>
+            {t("email.test.suppressedHint", {
+              recipients: suppressed.join(", "),
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
       <DetailList
         columns={3}
         items={[

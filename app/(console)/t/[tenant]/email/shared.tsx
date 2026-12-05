@@ -7,7 +7,7 @@ import { FilterMenu } from "@/components/opngw/filter-menu"
 import { SearchField } from "@/components/opngw/search-field"
 import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { ApiError, load } from "@/lib/control"
+import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { type ListState, listUrl } from "@/lib/list"
 import type {
@@ -20,6 +20,8 @@ import type {
   SuppressionReason,
 } from "@/lib/types"
 
+import { notEntitled } from "./errors"
+
 // Pieces shared by the pages of the Email area (opngw ADR-0108 sending, ADR-0111 routing).
 
 /** A page's data, or `null` when the installation has no `[email]` (or `[email.routing]`). */
@@ -27,7 +29,7 @@ export async function loadEmail<T>(path: string): Promise<T | null> {
   try {
     return await load<T>(path)
   } catch (error) {
-    if (error instanceof ApiError && error.status === 503) return null
+    if (notEntitled(error)) return null
     throw error
   }
 }
@@ -252,10 +254,11 @@ export const EVENT_TONE: Record<EmailEventType, Tone> = {
 }
 
 export const SUPPRESSION_REASONS = [
-  "hard_bounce",
-  "complaint",
-  "unsubscribe",
   "manual",
+  "complaint",
+  "hard_bounce",
+  "soft_bounce",
+  "policy",
 ] as const satisfies readonly SuppressionReason[]
 
 /** A delivery event's type. */

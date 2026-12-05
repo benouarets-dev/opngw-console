@@ -3003,25 +3003,131 @@ export const de: Messages = {
     "Summen des Zeitraums je Absenderdomain; eine Domain öffnet ihre Zustellereignisse.",
   "email.suppressionsTitle": "Sperrliste",
   "email.suppressionsHint":
-    "Adressen, an die keine Mails mehr gesendet werden. Harte Bounces, Beschwerden und Ein-Klick-Abmeldungen tragen sie selbst ein; ein Versand an eine davon schlägt sofort fehl.",
+    "Adressen, an die keine Mails mehr gesendet werden – für den ganzen Tenant oder eine Absenderdomain. Harte und weiche Bounces sowie Beschwerden tragen sie selbst ein (für die sendende Domain); ein Versand an eine davon schlägt fehl oder lässt den Empfänger weg, wenn die Domain so eingestellt ist.",
   "email.addSuppression": "Adresse hinzufügen",
   "email.addSuppressionHint":
-    "Stoppt alle Mails an diese Adresse (Grund: von Hand hinzugefügt).",
-  "email.suppressionDetail": "Notiz",
-  "email.suppressionDetailPlaceholder": "Warum, für Ihr Team (optional)",
+    "Stoppt Mails an diese Adresse (Grund: von Hand hinzugefügt), von allen Absenderdomains oder nur einer, dauerhaft oder bis zu einem Zeitpunkt.",
   "email.suppressionAdded": "Adresse gesperrt",
-  "email.suppressionRemoved": "Adresse von der Liste entfernt",
+  "email.suppressionRemoved": "Eintrag von der Liste entfernt",
   "email.removeSuppression": "Von der Liste entfernen",
   "email.removeSuppressionConfirm":
-    "An {address} dürfen wieder Mails gesendet werden. Entfernen Sie sie nur, wenn die Adresse funktioniert und Ihre Mails erhalten möchte.",
+    "An {address} dürfen im Geltungsbereich dieses Eintrags wieder Mails gesendet werden. Entfernen Sie ihn nur, wenn die Adresse funktioniert und Ihre Mails erhalten möchte.",
   "email.emptySuppressions": "Keine gesperrten Adressen",
   "email.emptySuppressionsHint":
-    "Bounces, Beschwerden und Abmeldungen erscheinen hier.",
+    "Bounces, Beschwerden, Abmeldungen und von Hand hinzugefügte Einträge erscheinen hier.",
   "email.reason": "Grund",
-  "email.reason.hard_bounce": "Harter Bounce",
-  "email.reason.complaint": "Beschwerde",
-  "email.reason.unsubscribe": "Abgemeldet",
   "email.reason.manual": "Von Hand hinzugefügt",
+  "email.reason.complaint": "Beschwerde",
+  "email.reason.hard_bounce": "Harter Bounce",
+  "email.reason.soft_bounce": "Weicher Bounce",
+  "email.reason.policy": "Richtlinie",
+  "email.suppression.expires": "Läuft ab",
+  "email.suppression.expiryKeep": "Unverändert lassen",
+  "email.suppression.never": "Nie",
+  "email.suppression.expiry1d": "In 1 Tag",
+  "email.suppression.expiry7d": "In 7 Tagen",
+  "email.suppression.expiry30d": "In 30 Tagen",
+  "email.suppression.expiry90d": "In 90 Tagen",
+  "email.suppression.expiry365d": "In 1 Jahr",
+  "email.suppression.expiryCustom": "Eigener Zeitpunkt",
+  "email.suppression.customExpiry": "Eigener Zeitpunkt (UTC)",
+  "email.suppression.customExpiryHint":
+    "Gilt, wenn bei „Läuft ab“ „Eigener Zeitpunkt“ gewählt ist.",
+  "email.suppression.scope": "Geltungsbereich",
+  "email.suppression.scope.account": "Konto",
+  "email.suppression.scope.sending_domain": "Absenderdomain",
+  "email.suppression.scopeDomain": "Absenderdomain",
+  "email.suppression.scopeDomainHint":
+    "Nur für den Bereich Absenderdomain: eine Ihrer Domains oder eine andere, exakt (example.com umfasst nicht mail.example.com).",
+  "email.suppression.anyDomain": "Beliebige Absenderdomain",
+  "email.suppression.note": "Notiz",
+  "email.suppression.notePlaceholder": "Warum, für Ihr Team (optional)",
+  "email.suppression.noteClears": "Leer lassen, um die Notiz zu löschen.",
+  "email.suppression.search": "Adresse, oder user@ für alle Domains…",
+  "email.suppression.readOnly": "Schreibgeschützt",
+  "email.suppression.readOnlyHint":
+    "Von den Betreibern der Plattform gesetzt; hier nicht änder- oder entfernbar.",
+  "email.suppression.edit": "Bearbeiten",
+  "email.suppression.editHint":
+    "Notiz und Ablauf ändern. Der Geltungsbereich lässt sich nicht ändern; entfernen Sie den Eintrag und legen Sie einen neuen an.",
+  "email.suppression.page": "Seite {page}",
+  "email.suppression.badDate": "Der eigene Zeitpunkt ist kein gültiges Datum.",
+  "email.suppression.scopeValueMissing":
+    "Nennen Sie für den Bereich Absenderdomain die Domain.",
+  "email.import.title": "Importieren",
+  "email.import.hint":
+    "Fügt viele Sperren auf einmal hinzu. Bestehende Einträge mit gleicher Adresse und gleichem Bereich werden ersetzt; schreibgeschützte übersprungen.",
+  "email.import.entries": "Einträge",
+  "email.import.formats":
+    "CSV oder Text: ein Eintrag pro Zeile, email[,expires_at[,scope]], wobei expires_at eine ISO-Zeit, never oder leer ist und scope account, eine Absenderdomain oder leer. JSON: ein Array von Adressen oder von Objekten {email, expires_at, scope, note}. Bis zu 10.000 Einträge, gesendet in Paketen zu 1.000 (die API nimmt 10 Importe pro Minute an).",
+  "email.import.file": "Datei",
+  "email.import.fileHint": ".csv, .txt oder .json",
+  "email.import.paste": "Oder Einträge einfügen",
+  "email.import.pasteHint":
+    "Zeilen wie in einer CSV-Datei oder ein JSON-Array. Zeilen, die mit # beginnen, werden übersprungen.",
+  "email.import.defaults": "Für Einträge ohne eigenen Bereich oder Ablauf:",
+  "email.import.submit": "Importieren",
+  "email.import.running": "Importiere…",
+  "email.import.result": "Ergebnis",
+  "email.import.total": "Einträge",
+  "email.import.processed": "Verarbeitet",
+  "email.import.deduplicated": "Duplikate zusammengeführt",
+  "email.import.invalid": "Ungültig",
+  "email.import.skipped": "Übersprungen",
+  "email.import.errors": "Fehler",
+  "email.import.unsent": "Nicht gesendet",
+  "email.import.line": "Zeile",
+  "email.import.error": "Fehler",
+  "email.import.status.invalid": "Ungültig",
+  "email.import.status.skipped": "Übersprungen",
+  "email.import.status.error": "Fehler",
+  "email.import.more": "{count} weitere nicht aufgeführt.",
+  "email.import.badJson":
+    "Das JSON ist kein Array von Adressen oder Einträgen.",
+  "email.import.nothing":
+    "Wählen Sie zuerst eine Datei oder fügen Sie Einträge ein.",
+  "email.import.tooMany":
+    "{count} Einträge sind mehr, als ein Import annimmt ({most}). Teilen Sie die Datei.",
+  "email.error.withDetail": "{message} ({detail})",
+  "email.error.invalidRequest": "Die Anfrage ist ungültig.",
+  "email.error.tooBig": "Die Nachricht ist zu groß (höchstens 25 MiB).",
+  "email.error.invalidMessage": "Die Nachricht ist nicht lesbar.",
+  "email.error.recipientSuppressed": "Ein Empfänger steht auf der Sperrliste.",
+  "email.error.unauthorized": "Sie sind nicht angemeldet.",
+  "email.error.forbidden":
+    "Das dürfen Sie nicht, oder nicht mit diesem Absender.",
+  "email.error.notEntitled":
+    "E-Mail ist auf dieser Installation nicht eingerichtet.",
+  "email.error.sendingDisabled":
+    "Der Versand ist für diese Domain ausgeschaltet.",
+  "email.error.senderNotConfigured":
+    "Die Domain des Absenders ist keine Absenderdomain dieses Tenants.",
+  "email.error.sendingNotReady":
+    "Die DNS-Einträge der Absenderdomain sind noch nicht bestätigt.",
+  "email.error.notFound": "Nicht gefunden.",
+  "email.error.throttled":
+    "Zu viele Anfragen. Versuchen Sie es gleich noch einmal.",
+  "email.error.internal": "Auf dem Server ist etwas schiefgegangen.",
+  "email.error.invalidScopeValue":
+    "Die Absenderdomain darf nur Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche enthalten (höchstens 253 Zeichen).",
+  "email.error.scopeValueRequiresType":
+    "Ein Filter auf eine Absenderdomain braucht den Bereich Absenderdomain.",
+  "email.error.scopeImmutable":
+    "Der Geltungsbereich eines Eintrags lässt sich nicht ändern.",
+  "email.settings.title": "Versand",
+  "email.settings.hint":
+    "Ob diese Domain senden darf und was mit Empfängern auf der Sperrliste geschieht.",
+  "email.settings.on": "Versand an",
+  "email.settings.off": "Versand aus",
+  "email.settings.enabled": "Versand eingeschaltet",
+  "email.settings.enabledHint":
+    "Aus: Sendungen von dieser Domain werden abgelehnt (DNS-Einträge und Schlüssel bleiben).",
+  "email.settings.dropSuppressed": "Gesperrte Empfänger weglassen",
+  "email.settings.dropSuppressedHint":
+    "An: gesperrte Empfänger werden entfernt, der Rest wird gesendet. Aus: ein gesperrter Empfänger lässt den ganzen Versand scheitern.",
+  "email.test.suppressed": "Einige Empfänger wurden weggelassen",
+  "email.test.suppressedHint":
+    "Auf der Sperrliste, daher nicht gesendet an: {recipients}.",
   "email.webhooksTitle": "Webhooks",
   "email.webhooksHint":
     "Zustellereignisse, sobald sie eintreten, an Ihren Endpunkt gesendet: ein signierter POST pro Ereignis, etwa einen Tag lang wiederholt. Höchstens 10 pro Tenant.",

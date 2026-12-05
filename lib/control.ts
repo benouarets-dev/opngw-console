@@ -25,12 +25,19 @@ const BROWSER_COOKIE = PUBLIC_ORIGIN.startsWith("https://")
   ? `__Host-${BROWSER_COOKIE_BASE}`
   : BROWSER_COOKIE_BASE
 
-/** Error answer of the management API: `{"error": code, "message": text}`. */
+/**
+ * Error answer of the management API: `{"error": code, "message": text}`, or Cloudflare's
+ * envelope on the email sending API (opngw ADR-0117 §3), where `code` is the first error's
+ * machine-readable message (`email.sending.error.…`, `invalid_scope_value`), `numeric` its
+ * numeric code and `detail` opngw's human reason.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    message: string
+    message: string,
+    readonly numeric?: number,
+    readonly detail?: string
   ) {
     super(message)
   }
@@ -81,6 +88,17 @@ async function parse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    const first = Array.isArray(data?.errors) ? data.errors[0] : undefined
+    if (first) {
+      const word = String(first.message ?? first.code ?? "error")
+      throw new ApiError(
+        response.status,
+        word,
+        first.detail || word,
+        typeof first.code === "number" ? first.code : undefined,
+        first.detail || undefined
+      )
+    }
     const code: string = data?.error ?? "error"
     throw new ApiError(
       response.status,

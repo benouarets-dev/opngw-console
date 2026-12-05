@@ -11,8 +11,8 @@ import type { EmailDomain } from "@/lib/types"
 import { sendTestMessage } from "@/app/(console)/t/[tenant]/email/actions"
 
 /**
- * Sends a test message from a verified sending domain through the send API
- * (`POST …/email/messages`) and opens its message page with the delivery events.
+ * Sends a test message from a verified sending domain through the REST send API
+ * (`POST …/email/sending/send`, ADR-0117 §1) and opens its message page with the delivery events.
  */
 export default async function NewTestMessagePage({
   params,

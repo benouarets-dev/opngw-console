@@ -1820,6 +1820,10 @@ export interface EmailDomain {
   checked_at: string | null
   verified_at: string | null
   created_at: string
+  /** Off rejects sends from the domain (ADR-0117 §7). */
+  enabled: boolean
+  /** On: suppressed recipients are dropped instead of failing the send (ADR-0117 §6). */
+  drop_suppressed_recipients: boolean
 }
 
 export interface EmailKey {
@@ -1884,15 +1888,79 @@ export interface EmailEvent {
 }
 
 export type SuppressionReason =
-  "hard_bounce" | "complaint" | "unsubscribe" | "manual"
+  "manual" | "complaint" | "hard_bounce" | "soft_bounce" | "policy"
 
-/** An address mail is no longer sent to (ADR-0108 §11). */
+/** Where a suppression applies: every sending domain of the tenant, or one (ADR-0117 §6). */
+export type SuppressionScope =
+  { type: "account" } | { type: "sending_domain"; value: string }
+
+/** An address mail is no longer sent to, in one scope (ADR-0117 §6). */
 export interface EmailSuppression {
-  address: string
+  id: string
+  email: string
   reason: SuppressionReason
-  detail: string | null
-  message_id: string | null
+  scope: SuppressionScope
+  note: string | null
   created_at: string
+  /** `null`: never expires. */
+  expires_at: string | null
+  /** Set by the server (`policy` entries): no edit or delete. */
+  read_only: boolean
+  /** The delivery diagnostic (opngw). */
+  detail?: string | null
+  /** The message that caused it (opngw). */
+  message_id?: string | null
+}
+
+/** One error of Cloudflare's envelope; opngw adds `detail` (ADR-0117 §3). */
+export interface CloudflareError {
+  code: number
+  message: string
+  detail?: string
+}
+
+/** Cloudflare's answer envelope of the sending API (ADR-0117 §1, §6). */
+export interface CloudflareEnvelope<T> {
+  success: boolean
+  errors: CloudflareError[]
+  messages: unknown[]
+  result: T
+  result_info?: { count: number; per_page: number; next_cursor: string | null }
+}
+
+/** One item of a bulk suppression import. */
+export interface SuppressionImportItem {
+  email: string
+  expires_at?: string | null
+  note?: string
+  scope?: SuppressionScope
+}
+
+/** The answer to a bulk suppression import (at most 1,000 items per call). */
+export interface SuppressionBulkResult {
+  total: number
+  processed: number
+  deduplicated: number
+  invalid: number
+  skipped: number
+  errors: number
+  items: {
+    index: number
+    status: "processed" | "invalid" | "skipped" | "error"
+    id?: string
+    email?: string
+    scope?: SuppressionScope
+    error?: string
+  }[]
+}
+
+/** The answer to `POST …/email/sending/send` (ADR-0117 §1). */
+export interface EmailSendResult {
+  message_id: string
+  delivered: string[]
+  queued: string[]
+  permanent_bounces: string[]
+  suppressed_recipients: string[]
 }
 
 /** Event counts of one day (or the whole span, `day` empty) and sending domain. */
@@ -2042,4 +2110,28 @@ export interface RoutingMetrics {
   days: number
   totals: RoutingTotals
   series: (RoutingTotals & { day: string })[]
+}
+
+/** What the bulk suppression import shows: an error, the added-up result, or both. */
+export interface SuppressionImportState {
+  error?: string
+  result?: {
+    total: number
+    processed: number
+    deduplicated: number
+    invalid: number
+    skipped: number
+    errors: number
+    /** Items not sent because a call failed (e.g. the rate limit). */
+    unsent: number
+    /** Items not processed, by their line (or position in a JSON array). */
+    failures: {
+      line: number
+      email: string
+      status: "invalid" | "skipped" | "error"
+      error: string | null
+    }[]
+    /** Failures beyond those listed. */
+    more: number
+  }
 }

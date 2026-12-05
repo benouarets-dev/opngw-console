@@ -18,6 +18,7 @@ import type { DnsProvider, EmailDomain, RoutingDomain } from "@/lib/types"
 import {
   deleteDomain,
   saveRouting,
+  saveSendingSettings,
   takeOverDomain,
   verifyDomain,
   verifyRouting,
@@ -143,6 +144,53 @@ export default async function EmailDomainPage({
           },
         ]}
       />
+      <SectionCard
+        title={t("email.settings.title")}
+        description={t("email.settings.hint")}
+        action={
+          <StatusBadge tone={sending.enabled ? "success" : "neutral"}>
+            {sending.enabled ? t("email.settings.on") : t("email.settings.off")}
+          </StatusBadge>
+        }
+      >
+        {writable ? (
+          <ActionForm
+            action={saveSendingSettings.bind(null, tenant, domain)}
+            submit={t("common.save")}
+          >
+            <CheckboxField
+              name="enabled"
+              id="sending-enabled"
+              label={t("email.settings.enabled")}
+              description={t("email.settings.enabledHint")}
+              defaultChecked={sending.enabled}
+            />
+            <CheckboxField
+              name="drop_suppressed_recipients"
+              label={t("email.settings.dropSuppressed")}
+              description={t("email.settings.dropSuppressedHint")}
+              defaultChecked={sending.drop_suppressed_recipients}
+            />
+          </ActionForm>
+        ) : (
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            {(
+              [
+                ["email.settings.enabled", sending.enabled],
+                [
+                  "email.settings.dropSuppressed",
+                  sending.drop_suppressed_recipients,
+                ],
+              ] as const
+            ).map(([label, on]) => (
+              <div key={label} className="grid gap-1">
+                <dt className="text-muted-foreground">{t(label)}</dt>
+                <dd>{on ? t("common.yes") : t("common.no")}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </SectionCard>
       <SectionCard
         title={t("email.sendingRecords")}
         description={t("email.sendingRecordsHint")}
