@@ -18,8 +18,13 @@ import {
 export function ZoneFields({
   zones,
   labels,
+  defaultZone,
+  defaultSubdomain,
 }: {
   zones: string[]
+  /** Values to start with, e.g. when the wizard returns to its first step. */
+  defaultZone?: string
+  defaultSubdomain?: string
   labels: {
     zone: string
     zoneHint: string
@@ -27,7 +32,9 @@ export function ZoneFields({
     subdomainHint: string
   }
 }) {
-  const [zone, setZone] = React.useState(zones.length === 1 ? zones[0] : "")
+  const [zone, setZone] = React.useState(
+    defaultZone ?? (zones.length === 1 ? zones[0] : "")
+  )
   const suffix = zone.trim().replace(/\.$/, "").toLowerCase() || "zone"
   return (
     <>
@@ -61,6 +68,7 @@ export function ZoneFields({
             maxLength={63}
             placeholder="mail"
             autoComplete="off"
+            defaultValue={defaultSubdomain}
           />
           <InputGroupAddon align="inline-end">
             <InputGroupText className="font-mono">.{suffix}</InputGroupText>

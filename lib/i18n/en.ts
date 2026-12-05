@@ -2745,27 +2745,15 @@ export const en = {
   "nav.emailActivity": "Activity",
   "email.mxHint":
     "Receives at {address} · {rules} rules · MX checked: {checked}",
-  "email.selectDomain": "Select domain",
-  "email.selectDomainHint":
-    "Send as the zone itself, next to its current mail provider, or as a subdomain of it.",
-  "email.verifyActivate": "Verify and activate",
-  "email.verifyActivateHint":
-    "Add opngw's records at your DNS provider, then verify. Existing records stay as they are.",
-  "email.verifyNext":
-    "Next, opngw generates the domain's DKIM key, looks at the zone's existing mail records and shows the records to add. It only ever adds its own names: your mail provider's MX, SPF, DKIM and DMARC records stay untouched.",
   "email.zone": "Zone",
   "email.zoneHint": "The DNS zone you manage, e.g. example.com.",
   "email.subdomain": "Subdomain",
   "email.subdomainHint": "Leave blank to use the top level.",
   "email.topLevel": "Top level",
-  "email.opngwRecords": "Records to add",
-  "email.opngwRecordsHint":
-    "Names that belong to opngw only: its own DKIM selector and return path.",
   "email.existingRecords": "Existing records, kept",
   "email.existingRecordsHint":
     "What the zone already has for mail. opngw keeps these as they are and never changes, replaces or deletes them.",
   "email.noExistingRecords": "No mail records of another provider found",
-  "email.notFoundYet": "Not found yet: {records}",
   "email.kept": "Kept, not touched",
   "email.role": "Role",
   "email.role.inbound_mx": "Incoming mail (MX)",
@@ -3235,6 +3223,87 @@ export const en = {
   "email.dns.conflictsHint":
     "Another record of the same type is at a required name. opngw never replaces it; change it at your provider, then preview again.",
   "email.dns.tracked": "Managed records",
+  "email.onboarding.hint":
+    "Add a domain for sending, receiving or both. opngw creates its records through your DNS provider or shows them to copy, then verifies once for both.",
+  "email.onboarding.steps": "Steps",
+  "email.onboarding.step.domain": "Name and purpose",
+  "email.onboarding.step.domainHint":
+    "The domain and what it is for. Send as the zone itself, next to its current mail provider, or as a subdomain of it.",
+  "email.onboarding.step.dns": "DNS",
+  "email.onboarding.step.dnsHint":
+    "Let opngw create the records through a DNS provider, or add them yourself.",
+  "email.onboarding.step.records": "Records and plan",
+  "email.onboarding.step.recordsHint":
+    "The records the domain needs and what automatic DNS did with them. opngw only adds its own names: existing MX, SPF, DKIM and DMARC records stay untouched.",
+  "email.onboarding.step.verify": "Verify",
+  "email.onboarding.step.verifyHint":
+    "One verification covers sending and receiving. Running it again is safe: verify until the domain is active.",
+  "email.onboarding.purpose": "Purpose",
+  "email.onboarding.purpose.sending": "Sending",
+  "email.onboarding.purpose.sendingHint": "Send email from the domain.",
+  "email.onboarding.purpose.routing": "Receiving",
+  "email.onboarding.purpose.routingHint":
+    "Route incoming email with rules; sending from the domain stays off.",
+  "email.onboarding.purpose.both": "Sending and receiving",
+  "email.onboarding.purpose.bothHint":
+    "One DKIM key, one return path and one verification for both.",
+  "email.onboarding.routingSubdomainHint":
+    "Only for receiving. E.g. in to receive at in.<domain> next to Microsoft 365 or another provider at the domain itself; leave blank to receive at the domain.",
+  "email.onboarding.takeover":
+    "Receive where another provider's MX records are",
+  "email.onboarding.takeoverHint":
+    "Only for receiving at the domain itself. opngw never changes those records; you replace them by hand.",
+  "email.onboarding.dns.autoHint":
+    "opngw creates only new names through this {kind} provider and never changes a record it did not create.",
+  "email.onboarding.dns.manualHint":
+    "opngw shows the records; you add them at your DNS provider.",
+  "email.onboarding.changeDns": "Change DNS",
+  "email.onboarding.applyAgain": "Apply again",
+  "email.onboarding.records": "Records",
+  "email.onboarding.recordsManualHint":
+    "Add these records at your DNS provider, then verify. Each value has a copy button; copy all gives them as zone file lines.",
+  "email.onboarding.recordsAutoHint":
+    "opngw creates these records through {provider}. The status is from the last check.",
+  "email.onboarding.copyAll": "Copy all records",
+  "email.onboarding.changes": "What automatic DNS did",
+  "email.onboarding.errors": "Records the DNS provider did not take",
+  "email.onboarding.status.active": "Active",
+  "email.onboarding.status.pending": "Pending",
+  "email.onboarding.status.action_required": "Action required",
+  "email.onboarding.stepStatus.done": "Done",
+  "email.onboarding.stepStatus.pending": "Pending",
+  "email.onboarding.stepStatus.action_required": "Action required",
+  "email.onboarding.stepStatus.failed": "Failed",
+  "email.onboarding.stepStatus.skipped": "Skipped",
+  "email.onboarding.stepId.domain": "Domain",
+  "email.onboarding.stepId.dns": "DNS records",
+  "email.onboarding.stepId.verification": "Verification",
+  "email.onboarding.stepId.sending": "Sending",
+  "email.onboarding.stepId.routing": "Receiving",
+  "email.onboarding.next": "Next step",
+  "email.onboarding.activeTitle": "The domain is active",
+  "email.onboarding.activeHint": "Every step of its purpose is done.",
+  "email.onboarding.openDomain": "Open domain",
+  "email.onboarding.resume": "Onboarding",
+  "email.onboarding.readOnly":
+    "Changing the DNS choice needs the admin or editor role.",
+  "email.onboarding.code.dns_records_missing": "Records missing in DNS",
+  "email.onboarding.code.dns_conflict": "Other records are in the way",
+  "email.onboarding.code.dns_provider_error":
+    "The DNS provider did not take every record",
+  "email.onboarding.code.dns_not_applied":
+    "Not created through the DNS provider yet",
+  "email.onboarding.code.not_checked": "Not checked yet",
+  "email.onboarding.code.records_not_found": "Records not found yet",
+  "email.onboarding.code.sending_disabled": "Sending is turned off",
+  "email.onboarding.code.waits_for_verification": "Waits for the verification",
+  "email.onboarding.code.foreign_mx":
+    "Another provider's MX records are at the address",
+  "email.onboarding.code.domain_routed_elsewhere":
+    "The address is routed elsewhere",
+  "email.onboarding.code.mx_not_found": "MX records not found yet",
+  "email.onboarding.code.routing_unavailable":
+    "Email routing is not configured",
   "email.dns.trackedHint": "Created by opngw and tracked by their provider id.",
   "email.dns.noneTracked": "No records are tracked any more.",
   "email.dns.managedRecord": "Managed by opngw",

@@ -2792,28 +2792,16 @@ export const de: Messages = {
   "nav.emailActivity": "Aktivität",
   "email.mxHint":
     "Empfang an {address} · {rules} Regeln · MX geprüft: {checked}",
-  "email.selectDomain": "Domain wählen",
-  "email.selectDomainHint":
-    "Als die Zone selbst senden, neben dem bisherigen Mail-Anbieter, oder als Subdomain davon.",
-  "email.verifyActivate": "Prüfen und aktivieren",
-  "email.verifyActivateHint":
-    "Die Einträge von opngw beim DNS-Anbieter anlegen, dann prüfen. Bestehende Einträge bleiben, wie sie sind.",
-  "email.verifyNext":
-    "Als Nächstes erzeugt opngw den DKIM-Schlüssel der Domain, sieht sich die bestehenden Mail-Einträge der Zone an und zeigt die anzulegenden Einträge. opngw legt nur eigene Namen an: MX-, SPF-, DKIM- und DMARC-Einträge Ihres Mail-Anbieters bleiben unberührt.",
   "email.zone": "Zone",
   "email.zoneHint": "Die DNS-Zone, die Sie verwalten, z. B. example.com.",
   "email.subdomain": "Subdomain",
   "email.subdomainHint": "Leer lassen, um die oberste Ebene zu verwenden.",
   "email.topLevel": "Oberste Ebene",
-  "email.opngwRecords": "Anzulegende Einträge",
-  "email.opngwRecordsHint":
-    "Namen, die nur opngw gehören: der eigene DKIM-Selektor und der Return-Path.",
   "email.existingRecords": "Bestehende Einträge, beibehalten",
   "email.existingRecordsHint":
     "Was die Zone schon für Mail hat. opngw lässt diese Einträge, wie sie sind, und ändert, ersetzt oder löscht sie nie.",
   "email.noExistingRecords":
     "Keine Mail-Einträge eines anderen Anbieters gefunden",
-  "email.notFoundYet": "Noch nicht gefunden: {records}",
   "email.kept": "Beibehalten, unberührt",
   "email.role": "Rolle",
   "email.role.inbound_mx": "Eingehende Mail (MX)",
@@ -3299,6 +3287,88 @@ export const de: Messages = {
   "email.dns.conflictsHint":
     "Unter einem erforderlichen Namen liegt ein anderer Eintrag desselben Typs. opngw ersetzt ihn nie; ändern Sie ihn bei Ihrem Anbieter und öffnen Sie die Vorschau erneut.",
   "email.dns.tracked": "Verwaltete Einträge",
+  "email.onboarding.hint":
+    "Eine Domain zum Senden, Empfangen oder beidem hinzufügen. opngw legt ihre Einträge über Ihren DNS-Anbieter an oder zeigt sie zum Kopieren und prüft dann einmal für beides.",
+  "email.onboarding.steps": "Schritte",
+  "email.onboarding.step.domain": "Name und Zweck",
+  "email.onboarding.step.domainHint":
+    "Die Domain und wofür sie dient. Senden Sie als die Zone selbst, neben ihrem bisherigen Mail-Anbieter, oder als Subdomain davon.",
+  "email.onboarding.step.dns": "DNS",
+  "email.onboarding.step.dnsHint":
+    "opngw legt die Einträge über einen DNS-Anbieter an, oder Sie tragen sie selbst ein.",
+  "email.onboarding.step.records": "Einträge und Plan",
+  "email.onboarding.step.recordsHint":
+    "Die Einträge, die die Domain braucht, und was automatisches DNS damit getan hat. opngw fügt nur eigene Namen hinzu: bestehende MX-, SPF-, DKIM- und DMARC-Einträge bleiben unberührt.",
+  "email.onboarding.step.verify": "Prüfen",
+  "email.onboarding.step.verifyHint":
+    "Eine Prüfung deckt Senden und Empfangen ab. Sie lässt sich gefahrlos wiederholen: prüfen Sie, bis die Domain aktiv ist.",
+  "email.onboarding.purpose": "Zweck",
+  "email.onboarding.purpose.sending": "Senden",
+  "email.onboarding.purpose.sendingHint": "E-Mails von der Domain senden.",
+  "email.onboarding.purpose.routing": "Empfangen",
+  "email.onboarding.purpose.routingHint":
+    "Eingehende E-Mails mit Regeln weiterleiten; Senden von der Domain bleibt aus.",
+  "email.onboarding.purpose.both": "Senden und Empfangen",
+  "email.onboarding.purpose.bothHint":
+    "Ein DKIM-Schlüssel, ein Return-Path und eine Prüfung für beides.",
+  "email.onboarding.routingSubdomainHint":
+    "Nur zum Empfangen. Z. B. in, um unter in.<domain> zu empfangen, neben Microsoft 365 oder einem anderen Anbieter auf der Domain selbst; leer lassen, um auf der Domain zu empfangen.",
+  "email.onboarding.takeover":
+    "Auch dort empfangen, wo MX-Einträge eines anderen Anbieters stehen",
+  "email.onboarding.takeoverHint":
+    "Nur zum Empfangen auf der Domain selbst. opngw ändert diese Einträge nie; Sie ersetzen sie von Hand.",
+  "email.onboarding.dns.autoHint":
+    "opngw legt über diesen {kind}-Anbieter nur neue Namen an und ändert nie einen Eintrag, den es nicht selbst angelegt hat.",
+  "email.onboarding.dns.manualHint":
+    "opngw zeigt die Einträge; Sie tragen sie bei Ihrem DNS-Anbieter ein.",
+  "email.onboarding.changeDns": "DNS ändern",
+  "email.onboarding.applyAgain": "Erneut anwenden",
+  "email.onboarding.records": "Einträge",
+  "email.onboarding.recordsManualHint":
+    "Tragen Sie diese Einträge bei Ihrem DNS-Anbieter ein und prüfen Sie dann. Jeder Wert hat eine Kopierschaltfläche; „Alle kopieren“ liefert sie als Zonendatei-Zeilen.",
+  "email.onboarding.recordsAutoHint":
+    "opngw legt diese Einträge über {provider} an. Der Status stammt aus der letzten Prüfung.",
+  "email.onboarding.copyAll": "Alle Einträge kopieren",
+  "email.onboarding.changes": "Was automatisches DNS getan hat",
+  "email.onboarding.errors":
+    "Einträge, die der DNS-Anbieter nicht übernommen hat",
+  "email.onboarding.status.active": "Aktiv",
+  "email.onboarding.status.pending": "Ausstehend",
+  "email.onboarding.status.action_required": "Handlung nötig",
+  "email.onboarding.stepStatus.done": "Erledigt",
+  "email.onboarding.stepStatus.pending": "Ausstehend",
+  "email.onboarding.stepStatus.action_required": "Handlung nötig",
+  "email.onboarding.stepStatus.failed": "Fehlgeschlagen",
+  "email.onboarding.stepStatus.skipped": "Übersprungen",
+  "email.onboarding.stepId.domain": "Domain",
+  "email.onboarding.stepId.dns": "DNS-Einträge",
+  "email.onboarding.stepId.verification": "Prüfung",
+  "email.onboarding.stepId.sending": "Senden",
+  "email.onboarding.stepId.routing": "Empfangen",
+  "email.onboarding.next": "Nächster Schritt",
+  "email.onboarding.activeTitle": "Die Domain ist aktiv",
+  "email.onboarding.activeHint": "Alle Schritte ihres Zwecks sind erledigt.",
+  "email.onboarding.openDomain": "Domain öffnen",
+  "email.onboarding.resume": "Einrichtung",
+  "email.onboarding.readOnly":
+    "Die DNS-Wahl zu ändern erfordert die Rolle Admin oder Editor.",
+  "email.onboarding.code.dns_records_missing": "Einträge fehlen im DNS",
+  "email.onboarding.code.dns_conflict": "Andere Einträge stehen im Weg",
+  "email.onboarding.code.dns_provider_error":
+    "Der DNS-Anbieter hat nicht alle Einträge übernommen",
+  "email.onboarding.code.dns_not_applied":
+    "Noch nicht über den DNS-Anbieter angelegt",
+  "email.onboarding.code.not_checked": "Noch nicht geprüft",
+  "email.onboarding.code.records_not_found": "Einträge noch nicht gefunden",
+  "email.onboarding.code.sending_disabled": "Senden ist ausgeschaltet",
+  "email.onboarding.code.waits_for_verification": "Wartet auf die Prüfung",
+  "email.onboarding.code.foreign_mx":
+    "An der Adresse stehen MX-Einträge eines anderen Anbieters",
+  "email.onboarding.code.domain_routed_elsewhere":
+    "Die Adresse wird anderswo weitergeleitet",
+  "email.onboarding.code.mx_not_found": "MX-Einträge noch nicht gefunden",
+  "email.onboarding.code.routing_unavailable":
+    "E-Mail-Routing ist nicht eingerichtet",
   "email.dns.trackedHint":
     "Von opngw angelegt und über ihre Anbieter-ID verfolgt.",
   "email.dns.noneTracked": "Es werden keine Einträge mehr verfolgt.",

@@ -8,7 +8,6 @@ import { getT } from "@/lib/i18n/server"
 import type {
   CloudflareEnvelope,
   EmailDnsResult,
-  EmailDomain,
   EmailKeyCreated,
   EmailSendResult,
   EmailWebhook,
@@ -50,61 +49,6 @@ const domainPath = (tenant: string, domain: string) =>
 
 const routingPath = (tenant: string, domain: string) =>
   `/tenants/${tenant}/email/routing/domains/${encodeURIComponent(domain)}`
-
-/**
- * Adds a sending domain from a zone and an optional subdomain (empty: the zone itself), then
- * opens the second step of the create flow with its DNS plan.
- */
-export async function addDomain(
-  tenant: string,
-  _state: FormState,
-  formData: FormData
-): Promise<FormState> {
-  let domain: string
-  try {
-    const added = await control<{ domain: string }>(
-      `/tenants/${tenant}/email/domains`,
-      {
-        method: "POST",
-        body: {
-          zone: text(formData, "zone"),
-          subdomain: text(formData, "subdomain"),
-        },
-      }
-    )
-    domain = added.domain
-  } catch (error) {
-    return { error: await emailErrorMessage(error) }
-  }
-  revalidatePath(`/t/${tenant}/email`, "layout")
-  redirect(`/t/${tenant}/email/new?domain=${encodeURIComponent(domain)}`)
-}
-
-/** Verifies a new domain's records; an error names the records that are not there yet. */
-export async function activateDomain(
-  tenant: string,
-  domain: string,
-  _state: FormState
-): Promise<FormState> {
-  let checked: EmailDomain
-  try {
-    checked = await control<EmailDomain>(
-      `${domainPath(tenant, domain)}/verify`,
-      { method: "POST" }
-    )
-  } catch (error) {
-    return { error: await emailErrorMessage(error) }
-  }
-  revalidatePath(`/t/${tenant}/email`, "layout")
-  if (checked.status !== "verified") {
-    const open = checked.records
-      .filter((r) => r.required && r.status !== "ok")
-      .map((r) => r.name)
-    const t = await getT()
-    return { error: t("email.notFoundYet", { records: open.join(", ") }) }
-  }
-  return { ok: true }
-}
 
 export async function verifyDomain(
   tenant: string,

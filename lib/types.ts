@@ -2076,6 +2076,50 @@ export interface EmailDnsResult {
   errors: { name: string; error: string }[]
 }
 
+/** What a domain is onboarded for (opngw ADR-0133). */
+export type EmailOnboardingPurpose = "sending" | "routing" | "both"
+
+export type EmailOnboardingStepStatus =
+  "done" | "pending" | "action_required" | "failed" | "skipped"
+
+/** One step of a domain's onboarding, with a machine-readable reason when it is not done. */
+export interface EmailOnboardingStep {
+  id: "domain" | "dns" | "verification" | "sending" | "routing"
+  status: EmailOnboardingStepStatus
+  code?: string
+  detail?: string
+}
+
+/** A DNS provider that can manage records (Cloudflare or Technitium). */
+export interface EmailOnboardingProvider {
+  id: string
+  name: string
+  kind: string
+}
+
+/** A domain's onboarding as one flow (opngw ADR-0133): steps, DNS plan, sending and routing. */
+export interface EmailOnboarding {
+  domain: string
+  zone: string
+  purpose: EmailOnboardingPurpose
+  status: "active" | "pending" | "action_required"
+  steps: EmailOnboardingStep[]
+  next: string | null
+  records: EmailRecord[]
+  dns: {
+    mode: "manual" | "automatic"
+    provider_id: string | null
+    providers: EmailOnboardingProvider[]
+    /** What automatic DNS did in this call; empty on GET. */
+    changes: EmailDnsChange[]
+    errors: { name: string; error: string }[]
+  }
+  routing_subdomain: string
+  takeover_apex: boolean
+  sending: EmailDomain
+  routing: RoutingDomain | null
+}
+
 export interface RoutingDomain {
   domain: string
   zone: string

@@ -1,5 +1,11 @@
-import { MailWarningIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
+import {
+  ListChecksIcon,
+  MailWarningIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { ActionForm } from "@/components/app/action-form"
@@ -10,6 +16,7 @@ import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge } from "@/components/opngw/status-badge"
 import { CheckboxField, TextField } from "@/components/page/fields"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
@@ -108,6 +115,16 @@ export default async function EmailDomainPage({
           </StatusBadge>
         }
       >
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={
+            <Link href={`/t/${tenant}/email/new?domain=${path}&step=verify`} />
+          }
+        >
+          <ListChecksIcon data-icon="inline-start" />
+          {t("email.onboarding.resume")}
+        </Button>
         {writable && (
           <ActionForm
             action={verifyDomain.bind(null, tenant, domain)}
