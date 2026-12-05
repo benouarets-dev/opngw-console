@@ -3,6 +3,12 @@ import type { NextConfig } from "next"
 // The console is a server-first backend-for-frontend (ADR-0009): Server Components and Server Actions
 // call opngw-control from the console server; the browser never talks to the management API.
 const nextConfig: NextConfig = {
+  // Hosts that may load dev resources (hot reload, chunks) when the dev server runs behind a
+  // proxy or on another host, e.g. DEV_ORIGINS=app.dev.opngw.lab,*.dev.opngw.lab
+  allowedDevOrigins: (process.env.DEV_ORIGINS ?? "")
+    .split(",")
+    .map((host) => host.trim())
+    .filter(Boolean),
   poweredByHeader: false,
   // Container images (deploy/docker/console.Dockerfile) run the traced standalone server.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
