@@ -53,6 +53,7 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
           { href: `${base}/databases`, label: "nav.databases" },
           { href: `${base}/storage`, label: "nav.buckets" },
           { href: `${base}/storage/keys`, label: "nav.storageKeys" },
+          { href: `${base}/storage/images`, label: "nav.images" },
         ],
       },
       { href: `${base}/registry`, label: "nav.registry", icon: BoxIcon },
