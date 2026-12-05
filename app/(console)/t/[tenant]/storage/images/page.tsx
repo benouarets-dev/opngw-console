@@ -2,14 +2,26 @@ import { PageHeader } from "@/components/opngw/page-header"
 import { SectionCard } from "@/components/opngw/section-card"
 import { Code } from "@/components/opngw/code"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { getT } from "@/lib/i18n/server"
 import { oneOf } from "@/lib/list"
 import { getTenant } from "@/lib/session"
 
-const FITS = ["scale-down", "contain", "cover", "crop", "pad", "squeeze"] as const
+const FITS = [
+  "scale-down",
+  "contain",
+  "cover",
+  "crop",
+  "pad",
+  "squeeze",
+] as const
 const FORMATS = ["auto", "avif", "webp", "jpeg", "png", "json"] as const
 
 /** A whole number in a range, or nothing. */
@@ -66,12 +78,20 @@ export default async function ImagesPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("images.title")} description={t("images.hint")} />
-      <SectionCard title={t("images.builder")} description={t("images.builderHint")}>
+      <SectionCard
+        title={t("images.builder")}
+        description={t("images.builderHint")}
+      >
         <form method="get" className="flex flex-col gap-4">
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="host">{t("images.host")}</FieldLabel>
-              <Input id="host" name="host" defaultValue={host} placeholder="app.example.com" />
+              <Input
+                id="host"
+                name="host"
+                defaultValue={host}
+                placeholder="app.example.com"
+              />
             </Field>
             <Field>
               <FieldLabel htmlFor="source">{t("images.source")}</FieldLabel>
@@ -86,11 +106,25 @@ export default async function ImagesPage({
             </Field>
             <Field>
               <FieldLabel htmlFor="width">{t("images.width")}</FieldLabel>
-              <Input id="width" name="width" type="number" min={1} max={12000} defaultValue={width} />
+              <Input
+                id="width"
+                name="width"
+                type="number"
+                min={1}
+                max={12000}
+                defaultValue={width}
+              />
             </Field>
             <Field>
               <FieldLabel htmlFor="height">{t("images.height")}</FieldLabel>
-              <Input id="height" name="height" type="number" min={1} max={12000} defaultValue={height} />
+              <Input
+                id="height"
+                name="height"
+                type="number"
+                min={1}
+                max={12000}
+                defaultValue={height}
+              />
             </Field>
             <Field>
               <FieldLabel htmlFor="fit">{t("images.fit")}</FieldLabel>
@@ -115,7 +149,15 @@ export default async function ImagesPage({
             </Field>
             <Field>
               <FieldLabel htmlFor="quality">{t("images.quality")}</FieldLabel>
-              <Input id="quality" name="quality" type="number" min={1} max={100} defaultValue={quality} placeholder="85" />
+              <Input
+                id="quality"
+                name="quality"
+                type="number"
+                min={1}
+                max={100}
+                defaultValue={quality}
+                placeholder="85"
+              />
             </Field>
           </FieldGroup>
           <div>
@@ -130,7 +172,11 @@ export default async function ImagesPage({
             {validHost && format !== "json" ? (
               // A plain <img>: the gateway transforms it; Next's image optimizer must not.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={url} alt={t("images.preview")} className="max-h-96 w-fit rounded-md border" />
+              <img
+                src={url}
+                alt={t("images.preview")}
+                className="max-h-96 w-fit rounded-md border"
+              />
             ) : null}
           </div>
         </SectionCard>
