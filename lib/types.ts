@@ -444,6 +444,14 @@ export interface LogExport {
   last_error: string | null
 }
 
+/** Limits of a tenant's browser sessions (ADR-0130 §4). */
+export interface BrowserLimits {
+  max_concurrent_sessions: number
+  new_sessions_per_minute: number
+  max_keep_alive_ms: number
+  quick_actions_per_minute: number
+}
+
 /** Retention periods of a tenant in days (ADR-0038). */
 export interface Retention {
   traffic_days: number

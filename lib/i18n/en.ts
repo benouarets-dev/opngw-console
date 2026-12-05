@@ -531,6 +531,23 @@ export const en = {
   "retention.kind.security_events": "Security events",
   "retention.kind.version_usage": "Usage per API version",
   "nav.retention": "Data retention",
+  "nav.browser": "Browser Run",
+  "browser.title": "Browser Run",
+  "browser.hint":
+    "Headless Chromium for your applications: Puppeteer, Playwright and quick actions (content, screenshots, PDFs, Markdown) through a browser binding. A session runs in a container of its own and nothing runs while no session is open.",
+  "browser.limits": "Limits",
+  "browser.limitsHint":
+    "Apply to all browser bindings of this tenant. The operators of this installation set them.",
+  "browser.limit": "Limit",
+  "browser.value": "Value",
+  "browser.max_concurrent_sessions": "Concurrent sessions",
+  "browser.new_sessions_per_minute": "New sessions per minute",
+  "browser.max_keep_alive_ms": "Longest keep-alive",
+  "browser.quick_actions_per_minute": "Quick actions per minute",
+  "browser.seconds": "{seconds} s",
+  "browser.usage": "Usage",
+  "browser.usageHint":
+    'Declare a browser in opngw.yaml (or browser = { binding = "BROWSER" } in wrangler.toml) and call launch(env.BROWSER) from @cloudflare/puppeteer or @cloudflare/playwright.',
   "exports.title": "Log export",
   "exports.hint":
     "Send this tenant's traffic log, security events and audit records to your own systems. New records go out every few seconds; a destination that fails is retried with growing pauses.",

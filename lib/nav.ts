@@ -133,6 +133,8 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
               ]
             : []),
           { href: `${base}/retention`, label: "nav.retention" },
+          // Limits of the tenant's browser sessions (ADR-0130).
+          { href: `${base}/browser`, label: "nav.browser" },
           // Usage of the period; with billing on also plan, invoices and payment (ADR-0110).
           { href: `${base}/billing`, label: "nav.billing" },
         ],
