@@ -1737,6 +1737,14 @@ export const en = {
   "wrangler.level.warning": "Warning",
   "wrangler.level.info": "Info",
   "wrangler.docs": "Docs",
+  "wrangler.host": "Host",
+  "wrangler.hostHint":
+    "The Wrangler configuration has no routes: the worker answers under this host (the stand-in for workers.dev). Leave it empty to add a route later.",
+  "wrangler.hostImportHint":
+    "Optional, for Workers projects only: the host of a worker whose Wrangler configuration has no routes.",
+  "wrangler.hostCheck": "Check host",
+  "wrangler.hostInvalid":
+    "Enter a host name such as web.example.com (no scheme, no path).",
   "wrangler.section": "Wrangler configuration",
   "wrangler.sectionHint":
     "The repository has no opngw.yaml, so every deployment translates {source}. Read-only: change the file in the repository.",

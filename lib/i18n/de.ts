@@ -1763,6 +1763,14 @@ export const de: Messages = {
   "wrangler.level.warning": "Warnung",
   "wrangler.level.info": "Info",
   "wrangler.docs": "Doku",
+  "wrangler.host": "Host",
+  "wrangler.hostHint":
+    "Die Wrangler-Konfiguration hat keine Routen: Der Worker antwortet unter diesem Host (der Ersatz für workers.dev). Leer lassen, um später eine Route hinzuzufügen.",
+  "wrangler.hostImportHint":
+    "Optional, nur für Workers-Projekte: der Host eines Workers, dessen Wrangler-Konfiguration keine Routen hat.",
+  "wrangler.hostCheck": "Host prüfen",
+  "wrangler.hostInvalid":
+    "Gib einen Hostnamen wie web.example.com ein (ohne Schema, ohne Pfad).",
   "wrangler.section": "Wrangler-Konfiguration",
   "wrangler.sectionHint":
     "Das Repository hat keine opngw.yaml, daher übersetzt jedes Deployment {source}. Nur lesend: Ändere die Datei im Repository.",

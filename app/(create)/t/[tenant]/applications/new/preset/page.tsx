@@ -1,13 +1,24 @@
 import { CreateFlow } from "@/components/app/create-flow"
 import { WranglerPanel } from "@/components/apps/wrangler-panel"
 import { TextField } from "@/components/page/fields"
+import { Button } from "@/components/ui/button"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
 import type { RepositoryDetection } from "@/lib/types"
-import { translateRepository, workersProject } from "@/lib/wrangler"
+import {
+  HOST_PATTERN,
+  hasNoRoute,
+  isHost,
+  normalizeHost,
+  suggestedHost,
+  translateChecked,
+  translateRepository,
+  workersProject,
+} from "@/lib/wrangler"
 
 import {
+  checkWranglerHost,
   createWithPreset,
   importRepository,
 } from "@/app/(console)/t/[tenant]/applications/actions"
@@ -17,6 +28,8 @@ import {
  * offered as a preset to create the application with, or how to make the repository deployable.
  * A Workers project (a Wrangler file, opngw ADR-0122) shows the translation instead: framework,
  * generated `opngw.yaml` and diagnostics; its errors block creating (the form only retries).
+ * Without `routes` in the Wrangler file it asks for the worker's host (`?host=`, suggested as
+ * `<application>.<tenant's domain>`) and translates with it; "Check" translates again.
  */
 export default async function FromPresetPage({
   params,
@@ -29,6 +42,7 @@ export default async function FromPresetPage({
     path?: string
     installation?: string
     auto_deploy?: string
+    host?: string
   }>
 }) {
   const [{ tenant }, query] = await Promise.all([params, searchParams])
@@ -65,7 +79,27 @@ export default async function FromPresetPage({
   }
   if (translation.status === "rejected") throw translation.reason
   // opngw.yaml wins over a Wrangler file (ADR-0122 §1).
-  const workers = detected?.manifest ? null : workersProject(translation.value)
+  let workers = detected?.manifest ? null : workersProject(translation.value)
+  // A Worker without `routes` gets the host typed here (an empty one is kept), else a suggestion.
+  const noRoute = workers !== null && hasNoRoute(workers)
+  let hostValue = ""
+  let hostError: string | null = null
+  if (workers && noRoute) {
+    hostValue =
+      query.host ?? (await suggestedHost(organization.id, tenant, workers))
+    const host = normalizeHost(hostValue)
+    if (host && !isHost(host)) {
+      hostError = t("wrangler.hostInvalid")
+    } else if (host) {
+      const checked = await translateChecked(tenant, {
+        ...repository,
+        installation,
+        host,
+      })
+      hostError = checked.error
+      workers = workersProject(checked.translation) ?? workers
+    }
+  }
   const found = workers
     ? workers.ok
     : Boolean(detected?.preset && detected.starter)
@@ -164,6 +198,30 @@ export default async function FromPresetPage({
                   translation={workers}
                   blocked={t("wrangler.blockedCreate")}
                 />
+              )}
+              {noRoute && (
+                <div className="flex flex-col gap-2">
+                  <TextField
+                    name="host"
+                    label={t("wrangler.host")}
+                    description={hostError ?? t("wrangler.hostHint")}
+                    aria-invalid={hostError ? true : undefined}
+                    defaultValue={hostValue}
+                    placeholder="web.example.com"
+                    pattern={HOST_PATTERN}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="font-mono"
+                  />
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    className="self-start"
+                    formAction={checkWranglerHost.bind(null, tenant)}
+                  >
+                    {t("wrangler.hostCheck")}
+                  </Button>
+                </div>
               )}
               {token}
             </>

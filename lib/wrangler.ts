@@ -1,8 +1,9 @@
 import "server-only"
 
-import { ApiError, control } from "@/lib/control"
+import { ApiError, control, errorMessage, load } from "@/lib/control"
 import type {
   ApplicationSource,
+  OrgDomain,
   RepositoryDetection,
   WranglerTranslation,
 } from "@/lib/types"
@@ -31,6 +32,58 @@ function ownerName(repository: string): string {
     .replace(/\/+$/, "")
 }
 
+/** The `pattern` of a host input: DNS labels joined by dots, at least two of them. */
+export const HOST_PATTERN =
+  "[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?)+"
+
+const HOST = new RegExp(`^(?:${HOST_PATTERN})$`)
+
+/** A host as typed, lower case, without a scheme, path or trailing dot (`https://Web.Example.com/` → `web.example.com`). */
+export function normalizeHost(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/\.$/, "")
+}
+
+/** Whether a normalized host is a valid host name (the control plane checks it again). */
+export function isHost(host: string): boolean {
+  return host.length <= 253 && HOST.test(host)
+}
+
+/** Whether the translation warns that the worker has no route (no `routes` and no host given). */
+export function hasNoRoute(translation: WranglerTranslation): boolean {
+  return translation.diagnostics.some((d) => d.code === "no_route")
+}
+
+/**
+ * The host suggested for a worker without routes: `<application>.<domain>` with the first verified
+ * domain of the organization that belongs to the tenant, or empty when the console knows none.
+ */
+export async function suggestedHost(
+  organization: string,
+  tenant: string,
+  translation: WranglerTranslation
+): Promise<string> {
+  const name = /^name:\s*["']?([a-z0-9][a-z0-9-]*)/m.exec(
+    translation.manifest ?? ""
+  )?.[1]
+  if (!name) return ""
+  const domains = await load<OrgDomain[]>(
+    `/organizations/${organization}/domains`
+  ).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 401) throw error
+    return [] as OrgDomain[]
+  })
+  const domain = domains
+    .filter((d) => d.tenant_id === tenant && d.verified_at)
+    .map((d) => d.domain)
+    .sort()[0]
+  return domain ? `${name}.${domain}` : ""
+}
+
 /**
  * The dry run of the repository's Wrangler configuration, or null when it is not available: a
  * control plane without the endpoint (404, 501), a repository it cannot read (502) or a request it
@@ -40,8 +93,19 @@ export async function translateRepository(
   tenant: string,
   repo: WranglerRepository
 ): Promise<WranglerTranslation | null> {
+  return (await translateChecked(tenant, repo)).translation
+}
+
+/**
+ * The dry run like `translateRepository`, with the reason when a given host is refused: a
+ * malformed host (400) or a reserved domain (403 `reserved_domain`, opngw ADR-0113).
+ */
+export async function translateChecked(
+  tenant: string,
+  repo: WranglerRepository
+): Promise<{ translation: WranglerTranslation | null; error: string | null }> {
   try {
-    return await control<WranglerTranslation>(
+    const translation = await control<WranglerTranslation>(
       `/tenants/${tenant}/applications/translate`,
       {
         method: "POST",
@@ -57,9 +121,14 @@ export async function translateRepository(
         },
       }
     )
+    return { translation, error: null }
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) throw error
-    return null
+    const refused =
+      repo.host &&
+      error instanceof ApiError &&
+      (error.status === 400 || error.status === 403)
+    return { translation: null, error: refused ? errorMessage(error) : null }
   }
 }
 

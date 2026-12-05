@@ -2,6 +2,7 @@ import { CreateFlow } from "@/components/app/create-flow"
 import { TextField } from "@/components/page/fields"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
+import { HOST_PATTERN } from "@/lib/wrangler"
 
 import { importRepository } from "@/app/(console)/t/[tenant]/applications/actions"
 
@@ -49,6 +50,16 @@ export default async function FromGitHubPage({
                 label={t("apps.path")}
                 description={t("apps.pathHint")}
                 placeholder="."
+              />
+              <TextField
+                name="host"
+                label={t("wrangler.host")}
+                description={t("wrangler.hostImportHint")}
+                placeholder="web.example.com"
+                pattern={HOST_PATTERN}
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono"
               />
             </>
           ),

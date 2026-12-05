@@ -6,7 +6,12 @@ import { redirect } from "next/navigation"
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type { Application, FormState, RepositoryDetection } from "@/lib/types"
-import { translateRepository, workersProject } from "@/lib/wrangler"
+import {
+  isHost,
+  normalizeHost,
+  translateChecked,
+  workersProject,
+} from "@/lib/wrangler"
 
 // Server Actions for hosted applications. The control plane validates the manifest and authorizes
 // every change.
@@ -233,6 +238,11 @@ export async function importRepository(
     formData.set("installation", pickedInstallation)
     if (!text(formData, "branch")) formData.set("branch", pickedBranch)
   }
+  // The route of a Workers project whose Wrangler file has no `routes` (opngw ADR-0122).
+  const host = normalizeHost(text(formData, "host"))
+  if (host && !isHost(host)) {
+    return { error: (await getT())("wrangler.hostInvalid") }
+  }
   let created: { id: string }
   try {
     created = await control<{ id: string }>(
@@ -244,6 +254,7 @@ export async function importRepository(
           branch: text(formData, "branch") || "main",
           path: text(formData, "path").replace(/^\.$/, ""),
           token: String(formData.get("token") ?? ""),
+          ...(host ? { host } : {}),
           ...(text(formData, "installation")
             ? {
                 installation_id: Number(text(formData, "installation")),
@@ -270,6 +281,14 @@ export async function importRepository(
   redirect(`/t/${tenant}/applications/${created.id}`)
 }
 
+/**
+ * Translates a Workers project again with the host typed on the preset page (the page reads it from
+ * the URL); an empty host is kept so the page does not suggest one again.
+ */
+export async function checkWranglerHost(tenant: string, formData: FormData) {
+  redirect(`/t/${tenant}/applications/new/preset?${repositoryQuery(formData)}`)
+}
+
 /** The repository fields of an import as URL parameters (never the token). */
 function repositoryQuery(formData: FormData): URLSearchParams {
   const query = new URLSearchParams({
@@ -281,6 +300,7 @@ function repositoryQuery(formData: FormData): URLSearchParams {
     query.set("installation", text(formData, "installation"))
     query.set("auto_deploy", formData.get("auto_deploy") === "on" ? "1" : "0")
   }
+  if (formData.has("host")) query.set("host", text(formData, "host"))
   return query
 }
 
@@ -322,12 +342,18 @@ export async function createWithPreset(
     ? Number(text(formData, "installation"))
     : null
   const token = String(formData.get("token") ?? "")
+  const host = normalizeHost(text(formData, "host"))
+  if (host && !isHost(host)) {
+    return { error: (await getT())("wrangler.hostInvalid") }
+  }
   let created: Application
   try {
-    const [detected, translation] = await Promise.all([
+    const [detected, checked] = await Promise.all([
       detectRepository(tenant, repository, installation),
-      translateRepository(tenant, { ...repository, installation, token }),
+      translateChecked(tenant, { ...repository, installation, token, host }),
     ])
+    if (checked.error) return { error: checked.error }
+    const translation = checked.translation
     // opngw.yaml wins over a Wrangler file (ADR-0122 §1).
     const workers = detected.manifest ? null : workersProject(translation)
     if (workers && !workers.ok) {
