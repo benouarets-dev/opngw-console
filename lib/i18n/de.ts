@@ -777,9 +777,11 @@ export const de: Messages = {
   "dns.kind": "Anbieter",
   "dns.cloudflare": "Cloudflare (API-Token, Zone → DNS → Bearbeiten)",
   "dns.webhook": "Webhook (vom Betreiber freigegebene URL)",
-  "dns.url": "Webhook-URL",
+  "dns.technitium":
+    "Technitium DNS Server (API-Token, vom Betreiber freigegebene URL)",
+  "dns.url": "URL",
   "dns.urlHint":
-    "Nur für Webhooks: POST {url}/present und {url}/cleanup mit fqdn und value.",
+    "Webhook: POST {url}/present und {url}/cleanup mit fqdn und value. Technitium: Basis-URL des Webdienstes, z. B. http://10.0.0.10:5380. Beide muss der Betreiber freigeben.",
   "dns.secret": "API-Token / Bearer-Token",
   "dns.propagation": "Wartezeit für die Verteilung (Sekunden)",
   "dns.propagationHint":
@@ -3089,7 +3091,7 @@ export const de: Messages = {
   "email.dns.automaticVia": "Automatisch über {provider}",
   "email.dns.unknownProvider": "einen entfernten Anbieter",
   "email.dns.provider": "DNS-Anbieter",
-  "email.dns.noProvider": "Noch kein Cloudflare-DNS-Anbieter.",
+  "email.dns.noProvider": "Noch kein Cloudflare- oder Technitium-DNS-Anbieter.",
   "email.dns.manageProviders": "Unter Zertifikate hinzufügen",
   "email.dns.preview": "Vorschau",
   "email.dns.previewFailed":

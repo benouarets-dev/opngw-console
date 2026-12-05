@@ -99,8 +99,8 @@ export async function AutomaticDns({
   chosen?: string
 }) {
   const t = await getT()
-  // Records go through Cloudflare only; webhook providers answer ACME challenges alone.
-  const usable = providers.filter((p) => p.kind === "cloudflare")
+  // Records go through Cloudflare or Technitium; webhook providers answer ACME challenges alone.
+  const usable = providers.filter((p) => p.kind !== "webhook")
   const tracked = domain.records.filter((r) => r.managed_id)
   const current = providers.find((p) => p.id === domain.dns_provider_id)
   const selected = usable.find((p) => p.id === chosen)

@@ -50,6 +50,7 @@ export default async function NewDnsProviderPage({
                 defaultValue="cloudflare"
                 options={[
                   { value: "cloudflare", label: t("dns.cloudflare") },
+                  { value: "technitium", label: t("dns.technitium") },
                   { value: "webhook", label: t("dns.webhook") },
                 ]}
               />
@@ -66,7 +67,7 @@ export default async function NewDnsProviderPage({
                 type="url"
                 label={t("dns.url")}
                 description={t("dns.urlHint")}
-                placeholder="https://dns-hook.example.com/acme"
+                placeholder="http://10.0.0.10:5380"
               />
               <TextField
                 name="secret"

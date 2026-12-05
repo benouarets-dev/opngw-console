@@ -51,6 +51,13 @@ const CHALLENGE = {
   "dns-01": "DNS-01",
 } as const
 
+/** Product names of the DNS provider kinds (not translated). */
+const DNS_KINDS: Record<DnsProvider["kind"], string> = {
+  cloudflare: "Cloudflare",
+  technitium: "Technitium",
+  webhook: "Webhook",
+}
+
 /**
  * Certificates: the tenant's internal CA (issue, revoke, root), public certificates from ACME
  * with DNS providers, and the tenant's own ACME server (`?tab=acme-server`, once the CA is set up).
@@ -489,7 +496,7 @@ export default async function CertificatesPage({
                 sortValues: { name: p.name },
                 cells: {
                   name: <NameCell icon={ServerCogIcon}>{p.name}</NameCell>,
-                  kind: p.kind === "cloudflare" ? "Cloudflare" : "Webhook",
+                  kind: DNS_KINDS[p.kind],
                   url: p.url ? (
                     <code className="font-mono text-xs text-muted-foreground">
                       {p.url}

@@ -319,7 +319,7 @@ export interface PublicCertificate {
 export interface DnsProvider {
   id: string
   name: string
-  kind: "cloudflare" | "webhook"
+  kind: "cloudflare" | "technitium" | "webhook"
   url: string | null
   propagation_seconds: number
   created_at: string
