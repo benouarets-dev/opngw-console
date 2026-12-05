@@ -10,6 +10,10 @@ export function proxy(request: NextRequest) {
   const https =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https"
+  // Stream pages (opngw ADR-0131) embed the player page, show thumbnails and post uploads to
+  // the tenant's playback and upload hosts, which the console does not know in advance. The
+  // policy of the first document stays through client-side navigations, so every page allows them.
+  const remote = https ? "https:" : "https: http:"
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -20,9 +24,11 @@ export function proxy(request: NextRequest) {
       : `style-src 'self' 'nonce-${nonce}'`,
     // UI primitives position popovers with inline style attributes; inline <style>/<script> stay blocked.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data: ${remote}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self' ${remote}`,
+    `frame-src ${remote}`,
+    `media-src 'self' blob: ${remote}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -2229,3 +2229,103 @@ export interface SuppressionImportState {
     more: number
   }
 }
+
+/** State of a Stream video (opngw ADR-0131, Cloudflare Stream's states). */
+export type StreamState =
+  "pendingupload" | "downloading" | "queued" | "inprogress" | "ready" | "error"
+
+/** A Stream video in Cloudflare's shape (ADR-0131). */
+export interface StreamVideo {
+  uid: string
+  creator: string | null
+  /** Set once the video is ready. */
+  thumbnail: string | null
+  thumbnailTimestampPct: number
+  readyToStream: boolean
+  readyToStreamAt: string | null
+  status: {
+    state: StreamState
+    /** Percent as a string ("42"). */
+    pctComplete: string
+    errorReasonCode: string
+    errorReasonText: string
+  }
+  meta: Record<string, unknown>
+  created: string
+  modified: string
+  scheduledDeletion: string | null
+  size: number
+  /** The player page (`…/<uid>/watch`), once the video is ready. */
+  preview: string | null
+  allowedOrigins: string[]
+  requireSignedURLs: boolean
+  uploaded: string | null
+  uploadExpiry: string | null
+  maxSizeBytes: number | null
+  maxDurationSeconds: number
+  /** Seconds; -1 while unknown. */
+  duration: number
+  input: { width: number | null; height: number | null }
+  playback: { hls: string; dash: string }
+  watermark: StreamWatermark | null
+  clippedFrom: string | null
+}
+
+/** A Stream list answer: the envelope with the total and how many follow this page. */
+export interface StreamVideoList extends CloudflareEnvelope<StreamVideo[]> {
+  total: number
+  range: number
+}
+
+/** A signing key of the tenant's Stream videos. */
+export interface StreamKey {
+  id: string
+  created: string
+}
+
+/** A new signing key; `pem` and `jwk` (base64) are only in this answer. */
+export interface StreamKeyCreated extends StreamKey {
+  pem: string
+  jwk: string
+}
+
+/** The tenant's Stream webhook. */
+export interface StreamWebhook {
+  notificationUrl: string
+  modified: string
+  secret: string
+  lastStatus?: number | null
+  lastError?: string | null
+}
+
+/** A watermark profile. */
+export interface StreamWatermark {
+  uid: string
+  name: string
+  size: number
+  width: number
+  height: number
+  opacity: number
+  padding: number
+  scale: number
+  position: "upperRight" | "upperLeft" | "lowerLeft" | "lowerRight" | "center"
+  downloadedFrom: string | null
+  created: string
+}
+
+/** A video's MP4 download, if one was created. */
+export interface StreamDownloads {
+  default?: {
+    status: "inprogress" | "ready" | "error"
+    url: string
+    percentComplete: number
+  }
+}
+
+/** A caption track of a video. */
+export interface StreamCaption {
+  language: string
+  label: string
+  generated: boolean
+  status: string
+}

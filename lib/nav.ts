@@ -54,6 +54,8 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
           { href: `${base}/storage`, label: "nav.buckets" },
           { href: `${base}/storage/keys`, label: "nav.storageKeys" },
           { href: `${base}/storage/images`, label: "nav.images" },
+          // Videos, uploads and playback (ADR-0131).
+          { href: `${base}/stream`, label: "nav.stream" },
         ],
       },
       { href: `${base}/registry`, label: "nav.registry", icon: BoxIcon },
