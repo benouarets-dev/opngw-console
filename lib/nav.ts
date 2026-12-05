@@ -63,6 +63,14 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
         children: [
           { href: `${base}/email`, label: "nav.emailDomains" },
           { href: `${base}/email/keys`, label: "nav.emailKeys" },
+          { href: `${base}/email/messages`, label: "nav.emailMessages" },
+          { href: `${base}/email/events`, label: "nav.emailEvents" },
+          { href: `${base}/email/metrics`, label: "nav.emailMetrics" },
+          {
+            href: `${base}/email/suppressions`,
+            label: "nav.emailSuppressions",
+          },
+          { href: `${base}/email/webhooks`, label: "nav.emailWebhooks" },
           { href: `${base}/email/routing`, label: "nav.emailRouting" },
           {
             href: `${base}/email/routing/destinations`,

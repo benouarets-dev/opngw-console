@@ -2,15 +2,22 @@ import { MailWarningIcon } from "lucide-react"
 
 import { CopyButton } from "@/components/app/copy-button"
 import { DataTable } from "@/components/app/data-table"
+import { ScrollLink } from "@/components/app/link"
+import { FilterMenu } from "@/components/opngw/filter-menu"
+import { SearchField } from "@/components/opngw/search-field"
 import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ApiError, load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
+import { type ListState, listUrl } from "@/lib/list"
 import type {
   EmailDmarc,
+  EmailEventType,
   EmailExistingRecord,
+  EmailMessageStatus,
   EmailRecord,
   EmailRecordStatus,
+  SuppressionReason,
 } from "@/lib/types"
 
 // Pieces shared by the pages of the Email area (opngw ADR-0108 sending, ADR-0111 routing).
@@ -204,4 +211,126 @@ export async function DmarcNote({ dmarc }: { dmarc: EmailDmarc | null }) {
       </span>
     </div>
   )
+}
+
+export const MESSAGE_STATUSES = [
+  "queued",
+  "deferred",
+  "sent",
+  "failed",
+] as const
+
+export const MESSAGE_TONE: Record<EmailMessageStatus, Tone> = {
+  queued: "neutral",
+  deferred: "warning",
+  sent: "success",
+  failed: "danger",
+}
+
+export const EVENT_TYPES = [
+  "queued",
+  "sent",
+  "deferred",
+  "failed",
+  "delivered",
+  "bounced",
+  "complained",
+  "suppressed",
+  "unsubscribed",
+] as const
+
+export const EVENT_TONE: Record<EmailEventType, Tone> = {
+  queued: "neutral",
+  sent: "info",
+  deferred: "warning",
+  failed: "danger",
+  delivered: "success",
+  bounced: "danger",
+  complained: "danger",
+  suppressed: "neutral",
+  unsubscribed: "neutral",
+}
+
+export const SUPPRESSION_REASONS = [
+  "hard_bounce",
+  "complaint",
+  "unsubscribe",
+  "manual",
+] as const satisfies readonly SuppressionReason[]
+
+/** A delivery event's type. */
+export async function EventBadge({ type }: { type: EmailEventType }) {
+  const t = await getT()
+  return (
+    <StatusBadge tone={EVENT_TONE[type]}>
+      {t(`email.event.${type}`)}
+    </StatusBadge>
+  )
+}
+
+/**
+ * The toolbar of the delivery lists: a search for one parameter (`recipient`, `q`) and a filter
+ * menu without sorting (the API lists newest first). The state lives in the URL.
+ */
+export async function FilterToolbar({
+  state,
+  search,
+  placeholder,
+  filters,
+}: {
+  state: ListState
+  /** The URL parameter the search field sets. */
+  search: string
+  placeholder: string
+  filters: {
+    param: string
+    label: string
+    options: { value: string; label: string }[]
+  }[]
+}) {
+  const t = await getT()
+  const url = listUrl(state)
+  const keep = Object.fromEntries(
+    Object.entries(state).filter(([k]) => k !== search)
+  )
+  return (
+    <>
+      <SearchField
+        name={search}
+        value={state[search]}
+        keep={keep}
+        placeholder={placeholder}
+      />
+      <FilterMenu
+        label={t("filter.title")}
+        linkAs={ScrollLink}
+        active={filters.some((f) => !!state[f.param])}
+        groups={filters.map((f) => ({
+          label: f.label,
+          items: [
+            {
+              label: t("filter.all"),
+              href: url({ [f.param]: undefined }),
+              checked: !state[f.param],
+            },
+            ...f.options.map((o) => ({
+              label: o.label,
+              href: url({ [f.param]: o.value }),
+              checked: state[f.param] === o.value,
+            })),
+          ],
+        }))}
+      />
+    </>
+  )
+}
+
+/** `offset`/`limit` of a page plus the set filters, as the API's query string. */
+export function pageQuery(page: number, size: number, filters: ListState) {
+  const search = new URLSearchParams({
+    offset: String((page - 1) * size),
+    limit: String(size),
+  })
+  for (const [k, v] of Object.entries(filters)) if (v) search.set(k, v)
+  return search.toString()
 }

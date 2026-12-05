@@ -2934,6 +2934,209 @@ export const de: Messages = {
   "email.auth": "Prüfungen",
   "email.size": "Größe",
   "email.emptyActivity": "Noch keine Mails geroutet",
+  "nav.emailMessages": "Nachrichten",
+  "nav.emailEvents": "Zustellereignisse",
+  "nav.emailMetrics": "Metriken",
+  "nav.emailSuppressions": "Sperrliste",
+  "nav.emailWebhooks": "Webhooks",
+  "email.messagesTitle": "Nachrichten",
+  "email.messagesHint":
+    "Über die API, Sendeschlüssel, Bindings und SMTP gesendete Nachrichten, 30 Tage aufbewahrt. Gespeichert werden nur Umschlag und Zustellstatus, nie der Inhalt.",
+  "email.messageTitle": "Nachricht",
+  "email.messageEventsHint":
+    "Was mit der Nachricht geschah, neueste zuerst. Zugestellt, Bounce und Beschwerde setzen einen Bericht des empfangenden Servers voraus.",
+  "email.emptyMessages": "Noch keine Nachrichten",
+  "email.emptyMessagesHint":
+    "Senden Sie eine Testnachricht von einer verifizierten Domain, um sie hier zu sehen.",
+  "email.searchRecipient": "Empfängeradresse…",
+  "email.searchAddress": "Adressen durchsuchen…",
+  "email.source": "Quelle",
+  "email.source.api": "Konsole oder API",
+  "email.source.key": "Sendeschlüssel",
+  "email.source.binding": "Binding",
+  "email.source.smtp": "SMTP",
+  "email.message.queued": "In Warteschlange",
+  "email.message.deferred": "Zurückgestellt",
+  "email.message.sent": "Gesendet",
+  "email.message.failed": "Fehlgeschlagen",
+  "email.attempts": "Versuche",
+  "email.nextAttempt": "Nächster Versuch",
+  "email.idempotencyKey": "Idempotenzschlüssel",
+  "email.lastError": "Letzter Fehler",
+  "email.recipient": "Empfänger",
+  "email.eventsTitle": "Zustellereignisse",
+  "email.eventsHint":
+    "Jeder Schritt jeder Nachricht, neueste zuerst und 30 Tage aufbewahrt: Statuscode und Diagnose, nie Inhalt.",
+  "email.eventType": "Ereignis",
+  "email.emptyEvents": "Keine Zustellereignisse",
+  "email.event.queued": "In Warteschlange",
+  "email.event.sent": "Gesendet",
+  "email.event.deferred": "Zurückgestellt",
+  "email.event.failed": "Fehlgeschlagen",
+  "email.event.delivered": "Zugestellt",
+  "email.event.bounced": "Bounce",
+  "email.event.complained": "Beschwerde",
+  "email.event.suppressed": "Gesperrt",
+  "email.event.unsubscribed": "Abgemeldet",
+  "email.eventHint.queued": "Angenommen, wartet auf den Versand.",
+  "email.eventHint.sent": "Das Relay hat die Nachricht übernommen.",
+  "email.eventHint.deferred":
+    "Ein vorübergehender Fehler; später erneut versucht.",
+  "email.eventHint.failed":
+    "Vom Relay abgelehnt oder keine Versuche mehr übrig.",
+  "email.eventHint.delivered": "Ein Zustellbericht hat sie bestätigt.",
+  "email.eventHint.bounced": "Der empfangende Server hat sie abgewiesen.",
+  "email.eventHint.complained": "Der Empfänger hat sie als Spam markiert.",
+  "email.eventHint.suppressed":
+    "Ein Empfänger auf der Sperrliste wurde ausgelassen.",
+  "email.eventHint.unsubscribed":
+    "Der Empfänger hat den Ein-Klick-Abmeldelink verwendet.",
+  "email.metricsTitle": "Metriken",
+  "email.metricsHint":
+    "Zustellung pro Absenderdomain. Bounce- und Beschwerderate sind abgewiesene bzw. beanstandete Nachrichten pro gesendeter; halten Sie sie unter 2 % bzw. 0,1 %.",
+  "email.bounceRate": "Bounce-Rate",
+  "email.complaintRate": "Beschwerderate",
+  "email.perDomain": "Pro Domain",
+  "email.perDomainHint":
+    "Summen des Zeitraums je Absenderdomain; eine Domain öffnet ihre Zustellereignisse.",
+  "email.suppressionsTitle": "Sperrliste",
+  "email.suppressionsHint":
+    "Adressen, an die keine Mails mehr gesendet werden. Harte Bounces, Beschwerden und Ein-Klick-Abmeldungen tragen sie selbst ein; ein Versand an eine davon schlägt sofort fehl.",
+  "email.addSuppression": "Adresse hinzufügen",
+  "email.addSuppressionHint":
+    "Stoppt alle Mails an diese Adresse (Grund: von Hand hinzugefügt).",
+  "email.suppressionDetail": "Notiz",
+  "email.suppressionDetailPlaceholder": "Warum, für Ihr Team (optional)",
+  "email.suppressionAdded": "Adresse gesperrt",
+  "email.suppressionRemoved": "Adresse von der Liste entfernt",
+  "email.removeSuppression": "Von der Liste entfernen",
+  "email.removeSuppressionConfirm":
+    "An {address} dürfen wieder Mails gesendet werden. Entfernen Sie sie nur, wenn die Adresse funktioniert und Ihre Mails erhalten möchte.",
+  "email.emptySuppressions": "Keine gesperrten Adressen",
+  "email.emptySuppressionsHint":
+    "Bounces, Beschwerden und Abmeldungen erscheinen hier.",
+  "email.reason": "Grund",
+  "email.reason.hard_bounce": "Harter Bounce",
+  "email.reason.complaint": "Beschwerde",
+  "email.reason.unsubscribe": "Abgemeldet",
+  "email.reason.manual": "Von Hand hinzugefügt",
+  "email.webhooksTitle": "Webhooks",
+  "email.webhooksHint":
+    "Zustellereignisse, sobald sie eintreten, an Ihren Endpunkt gesendet: ein signierter POST pro Ereignis, etwa einen Tag lang wiederholt. Höchstens 10 pro Tenant.",
+  "email.webhooks.new": "Neuer Webhook",
+  "email.webhooks.url": "URL",
+  "email.webhooks.description": "Beschreibung",
+  "email.webhooks.endpoint": "Endpunkt",
+  "email.webhooks.endpointHint":
+    "Eine https-URL, die mit 2xx antwortet; http nur an localhost.",
+  "email.webhooks.applicationHint":
+    "Nur Ereignisse der Nachrichten dieser Anwendung.",
+  "email.webhooks.allApplications": "Alle Nachrichten",
+  "email.webhooks.events": "Ereignisse",
+  "email.webhooks.eventsHint": "Die Ereignistypen, die dieser Webhook erhält.",
+  "email.webhooks.allEvents": "Alle Ereignisse",
+  "email.webhooks.noEvents": "Wählen Sie mindestens ein Ereignis.",
+  "email.webhooks.verify": "Signatur prüfen",
+  "email.webhooks.verifyHint":
+    'Jede Anfrage trägt x-opngw-signature und x-opngw-event-id. Berechnen Sie den HMAC-SHA-256 von "<t>.<body>" mit dem Signaturgeheimnis, vergleichen Sie ihn in konstanter Zeit mit v1 und weisen Sie alte Zeitstempel ab.',
+  "email.webhooks.secret": "Signaturgeheimnis",
+  "email.webhooks.secretHint":
+    "Kopieren Sie es jetzt – es wird nur einmal angezeigt. Prüfen Sie damit x-opngw-signature.",
+  "email.webhooks.lastSuccess": "Letzter Erfolg",
+  "email.webhooks.lastError": "Letzter Fehler",
+  "email.webhooks.test": "Testereignis senden",
+  "email.webhooks.testDelivered": "Testereignis zugestellt",
+  "email.webhooks.testFailed":
+    "Das Testereignis wurde nicht angenommen: {error}",
+  "email.webhooks.delete": "Webhook löschen",
+  "email.webhooks.deleteConfirm":
+    "{url} erhält keine Ereignisse mehr; ausstehende Zustellungen werden verworfen.",
+  "email.webhooks.empty": "Keine Webhooks",
+  "email.webhooks.emptyHint":
+    "Erhalten Sie Zustellungen, Bounces und Beschwerden an Ihrem Endpunkt.",
+  "email.keySecretHint":
+    "Kopieren Sie ihn jetzt – er wird nur einmal angezeigt. Bei einem SMTP-Zugang ist das die ganze Anmeldung: Host, Ports, Benutzername und Passwort (der Schlüssel).",
+  "email.smtp.title": "SMTP-Einlieferung",
+  "email.smtp.hint":
+    "Für Anwendungen, die Mails per SMTP statt über die API senden. Das sind Verbindungsdaten innerhalb von opngw, keine DNS-Einträge Ihrer Domain: Die Domain-Einträge (DKIM, Return-Path, DMARC) stehen auf der Seite jeder Domain.",
+  "email.smtp.host": "Host",
+  "email.smtp.ports": "Ports",
+  "email.smtp.portsValue": "{starttls} (STARTTLS) oder {tls} (TLS)",
+  "email.smtp.starttls": "Port (STARTTLS)",
+  "email.smtp.tls": "Port (implizites TLS)",
+  "email.smtp.auth": "Authentifizierung",
+  "email.smtp.authValue": "AUTH PLAIN oder LOGIN, erst nach TLS",
+  "email.smtp.username": "SMTP-Benutzername",
+  "email.smtp.usernameValue":
+    "Der SMTP-Benutzername des Schlüssels (Liste oben)",
+  "email.smtp.password": "Passwort",
+  "email.smtp.passwordValue":
+    "Der Sendeschlüssel, einmal beim Erstellen angezeigt",
+  "email.smtp.privateName": "Ein privater Name",
+  "email.smtp.privateNameHint":
+    "{hostname} wird nur im internen DNS von opngw aufgelöst, für Anwendungen auf opngw; es ist nie ein öffentlicher MX-Eintrag und braucht keinen Eintrag bei Ihrem DNS-Anbieter.",
+  "email.smtp.create": "Auch für SMTP-Einlieferung",
+  "email.smtp.createHint":
+    "Die Anwendung meldet sich bei {hostname} mit einem SMTP-Benutzernamen und diesem Schlüssel als Passwort an. Erfordert eine Anwendung.",
+  "email.smtp.needsApplication":
+    "Wählen Sie die Anwendung, zu der der SMTP-Zugang gehört.",
+  "email.dns.title": "Automatisches DNS",
+  "email.dns.hint":
+    "Lassen Sie opngw die Einträge oben bei Ihrem DNS-Anbieter anlegen. Zuerst die Vorschau: Nur fehlende Einträge werden angelegt, vorhandene und fremde Einträge nie angefasst, und ein Rollback löscht nur, was opngw angelegt hat.",
+  "email.dns.mode": "DNS",
+  "email.dns.manual": "Manuell",
+  "email.dns.automatic": "Automatisch",
+  "email.dns.automaticVia": "Automatisch über {provider}",
+  "email.dns.unknownProvider": "einen entfernten Anbieter",
+  "email.dns.provider": "DNS-Anbieter",
+  "email.dns.noProvider": "Noch kein Cloudflare-DNS-Anbieter.",
+  "email.dns.manageProviders": "Unter Zertifikate hinzufügen",
+  "email.dns.preview": "Vorschau",
+  "email.dns.previewFailed":
+    "Die Einträge des Anbieters konnten nicht gelesen werden",
+  "email.dns.action": "Automatisches DNS",
+  "email.dns.action.create": "Anlegen",
+  "email.dns.action.exists": "Vorhanden",
+  "email.dns.action.managed": "Verwaltet",
+  "email.dns.action.update": "Aktualisieren",
+  "email.dns.action.conflict": "Konflikt",
+  "email.dns.applyHint":
+    "{count} Einträge werden beim Anbieter angelegt oder aktualisiert; danach wird die Domain verifiziert.",
+  "email.dns.nothingToDo": "Alle Einträge sind vorhanden; nichts anzulegen.",
+  "email.dns.apply": "Anwenden",
+  "email.dns.applyConfirm":
+    "{count} Einträge für {domain} bei {provider} anlegen oder aktualisieren? opngw verfolgt sie und kann sie zurückrollen.",
+  "email.dns.applied": "Einträge angelegt",
+  "email.dns.failed": "Einige Einträge sind fehlgeschlagen: {records}",
+  "email.dns.conflicts": "Konflikte bei erforderlichen Einträgen",
+  "email.dns.conflictsHint":
+    "Unter einem erforderlichen Namen liegt ein anderer Eintrag desselben Typs. opngw ersetzt ihn nie; ändern Sie ihn bei Ihrem Anbieter und öffnen Sie die Vorschau erneut.",
+  "email.dns.tracked": "Verwaltete Einträge",
+  "email.dns.trackedHint":
+    "Von opngw angelegt und über ihre Anbieter-ID verfolgt.",
+  "email.dns.noneTracked": "Es werden keine Einträge mehr verfolgt.",
+  "email.dns.managedRecord": "Von opngw verwaltet",
+  "email.dns.rollback": "Zurückrollen",
+  "email.dns.rollbackConfirm":
+    "Die {count} von opngw für {domain} angelegten Einträge löschen? Der Versand funktioniert erst wieder, wenn die Einträge zurück sind. Außerhalb von opngw geänderte Einträge bleiben und werden gemeldet.",
+  "email.dns.rolledBack": "Einträge gelöscht",
+  "email.dns.deleteTracked":
+    "Automatisches DNS hat Einträge für diese Domain angelegt. Rollen Sie sie zuerst unter Automatisches DNS zurück und löschen Sie dann die Domain.",
+  "email.test.title": "Testnachricht senden",
+  "email.test.hint":
+    "Sendet eine Textnachricht von einer verifizierten Domain über die Send-API und öffnet ihre Zustellereignisse.",
+  "email.test.message": "Nachricht",
+  "email.test.fromLocal": "Absender",
+  "email.test.toHint": "Eine oder mehrere Adressen, durch Kommas getrennt.",
+  "email.test.subject": "Betreff",
+  "email.test.subjectDefault": "Testnachricht von opngw",
+  "email.test.text": "Text",
+  "email.test.textDefault":
+    "Dies ist eine Testnachricht aus der opngw-Konsole.",
+  "email.test.send": "Senden",
+  "email.test.noDomain": "Keine verifizierte Domain",
+  "email.test.noDomainHint":
+    "Fügen Sie zuerst eine Absenderdomain hinzu und verifizieren Sie sie.",
   "emailConfirm.title": "Weiterleitung bestätigen",
   "emailConfirm.hint":
     "Mails werden an {address} weitergeleitet, sobald Sie bestätigen.",

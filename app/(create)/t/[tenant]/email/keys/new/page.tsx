@@ -1,13 +1,22 @@
 import { CreateFlow, type CreateStep } from "@/components/app/create-flow"
-import { SelectField, TextAreaField, TextField } from "@/components/page/fields"
+import {
+  CheckboxField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@/components/page/fields"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
 import type { EmailDomain } from "@/lib/types"
 
 import { createKey } from "@/app/(console)/t/[tenant]/email/actions"
+import { SUBMISSION } from "@/app/(console)/t/[tenant]/email/submission"
 
-/** A new sending key; the secret is shown once on this page. */
+/**
+ * A new sending key, optionally also an SMTP submission credential of an application; the secret
+ * (with the SMTP username and endpoint) is shown once on this page.
+ */
 export default async function NewEmailKeyPage({
   params,
 }: {
@@ -52,18 +61,27 @@ export default async function NewEmailKeyPage({
               .join("\n")}
           />
           {applications.applications.length > 0 && (
-            <SelectField
-              name="application_id"
-              label={t("email.application")}
-              description={t("email.applicationHint")}
-              options={[
-                { value: "", label: t("common.none") },
-                ...applications.applications.map((a) => ({
-                  value: a.id,
-                  label: a.name,
-                })),
-              ]}
-            />
+            <>
+              <SelectField
+                name="application_id"
+                label={t("email.application")}
+                description={t("email.applicationHint")}
+                options={[
+                  { value: "", label: t("common.none") },
+                  ...applications.applications.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  })),
+                ]}
+              />
+              <CheckboxField
+                name="smtp"
+                label={t("email.smtp.create")}
+                description={t("email.smtp.createHint", {
+                  hostname: SUBMISSION.hostname,
+                })}
+              />
+            </>
           )}
         </>
       ),
@@ -78,6 +96,7 @@ export default async function NewEmailKeyPage({
       submit={t("common.create")}
       cancelHref={`/t/${tenant}/email/keys`}
       steps={steps}
+      labels={{ secretDescription: t("email.keySecretHint") }}
     />
   )
 }

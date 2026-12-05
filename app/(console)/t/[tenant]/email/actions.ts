@@ -3,18 +3,24 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { control, errorMessage } from "@/lib/control"
+import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
+  EmailDnsResult,
   EmailDomain,
   EmailKeyCreated,
+  EmailMessage,
+  EmailWebhook,
   FormState,
   RoutingRule,
 } from "@/lib/types"
 
+import { SUBMISSION } from "./submission"
+
 // Server Actions of the Email area: sending domains with their DNS plan and sending keys
-// (opngw ADR-0108), routing domains, rules and destination addresses (ADR-0111). A sending key's
-// secret is only in the response to its creation and is shown once.
+// (opngw ADR-0108), routing domains, rules and destination addresses (ADR-0111), automatic DNS,
+// suppressions, webhooks and test messages (ADR-0108 addendum §10–§13). A sending key's and a
+// webhook's secret are only in the response to their creation and are shown once.
 
 async function run(
   tenant: string,
@@ -108,11 +114,68 @@ export async function deleteDomain(
   domain: string,
   _state: FormState
 ): Promise<FormState> {
-  const result = await run(tenant, () =>
-    control(domainPath(tenant, domain), { method: "DELETE" })
-  )
-  if (result.error) return result
+  try {
+    await control(domainPath(tenant, domain), { method: "DELETE" })
+  } catch (error) {
+    // Records automatic DNS created must be rolled back first (ADR-0108 §13).
+    if (error instanceof ApiError && error.code === "dns_records_tracked") {
+      const t = await getT()
+      return { error: t("email.dns.deleteTracked") }
+    }
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/email`, "layout")
   redirect(`/t/${tenant}/email`)
+}
+
+/** The records automatic DNS could not create, update or delete, as one error. */
+async function dnsErrors(result: EmailDnsResult): Promise<FormState> {
+  if (result.errors.length === 0) return { ok: true }
+  const t = await getT()
+  return {
+    error: t("email.dns.failed", {
+      records: result.errors.map((e) => `${e.name}: ${e.error}`).join("; "),
+    }),
+  }
+}
+
+/** Creates the preview's `create` records through the provider and tracks them. */
+export async function applyDns(
+  tenant: string,
+  domain: string,
+  providerId: string,
+  _state: FormState
+): Promise<FormState> {
+  let result: EmailDnsResult
+  try {
+    result = await control<EmailDnsResult>(
+      `${domainPath(tenant, domain)}/dns/apply`,
+      { method: "POST", body: { provider_id: providerId } }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/email`, "layout")
+  return dnsErrors(result)
+}
+
+/** Deletes the records automatic DNS created (only tracked ids, each re-checked). */
+export async function rollbackDns(
+  tenant: string,
+  domain: string,
+  _state: FormState
+): Promise<FormState> {
+  let result: EmailDnsResult
+  try {
+    result = await control<EmailDnsResult>(
+      `${domainPath(tenant, domain)}/dns/rollback`,
+      { method: "POST" }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/email`, "layout")
+  return dnsErrors(result)
 }
 
 /** Receiving on or off, and subaddressing (`user+tag@`). */
@@ -161,11 +224,19 @@ export async function verifyRouting(
   )
 }
 
+/**
+ * A new sending key; with `smtp` also an SMTP submission credential of its application, whose
+ * username and password (the key) are shown once together with the submission endpoint.
+ */
 export async function createKey(
   tenant: string,
   _state: FormState,
   formData: FormData
 ): Promise<FormState> {
+  const smtp = formData.get("smtp") === "on"
+  const application = text(formData, "application_id")
+  const t = await getT()
+  if (smtp && !application) return { error: t("email.smtp.needsApplication") }
   let created: EmailKeyCreated
   try {
     created = await control<EmailKeyCreated>(`/tenants/${tenant}/email/keys`, {
@@ -175,14 +246,34 @@ export async function createKey(
         allowed_from: text(formData, "allowed_from")
           .split(/[\s,]+/)
           .filter(Boolean),
-        application_id: text(formData, "application_id") || undefined,
+        application_id: application || undefined,
+        smtp: smtp || undefined,
       },
     })
   } catch (error) {
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/email`, "layout")
-  return { ok: true, secret: created.secret }
+  if (!created.smtp_username) return { ok: true, secret: created.secret }
+  const lines: [string, string][] = [
+    [t("email.smtp.host"), SUBMISSION.hostname],
+    [
+      t("email.smtp.ports"),
+      t("email.smtp.portsValue", {
+        starttls: SUBMISSION.starttlsPort,
+        tls: SUBMISSION.tlsPort,
+      }),
+    ],
+    [t("email.smtp.username"), created.smtp_username],
+    [t("email.smtp.password"), created.secret],
+  ]
+  const width = Math.max(...lines.map(([label]) => label.length)) + 2
+  return {
+    ok: true,
+    secret: lines
+      .map(([label, value]) => `${`${label}:`.padEnd(width)}${value}`)
+      .join("\n"),
+  }
 }
 
 export async function deleteKey(
@@ -304,4 +395,127 @@ export async function deleteDestination(
       method: "DELETE",
     })
   )
+}
+
+const suppressionPath = (tenant: string, address?: string) =>
+  `/tenants/${tenant}/email/suppressions${address ? `/${encodeURIComponent(address)}` : ""}`
+
+/** Adds an address to the suppression list by hand (reason `manual`). */
+export async function addSuppression(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(suppressionPath(tenant), {
+      method: "POST",
+      body: {
+        address: text(formData, "address"),
+        detail: text(formData, "detail") || undefined,
+      },
+    })
+  )
+}
+
+/** Mail may go to the address again. */
+export async function removeSuppression(
+  tenant: string,
+  address: string,
+  _state: FormState
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(suppressionPath(tenant, address), { method: "DELETE" })
+  )
+}
+
+/** A webhook for delivery events; its signing secret is shown once. */
+export async function createWebhook(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const events = formData.getAll("events").map(String)
+  if (events.length === 0) {
+    const t = await getT()
+    return { error: t("email.webhooks.noEvents") }
+  }
+  let created: EmailWebhook & { secret: string }
+  try {
+    created = await control<EmailWebhook & { secret: string }>(
+      `/tenants/${tenant}/email/webhooks`,
+      {
+        method: "POST",
+        body: {
+          url: text(formData, "url"),
+          events,
+          application_id: text(formData, "application_id") || undefined,
+          description: text(formData, "description") || undefined,
+        },
+      }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/email`, "layout")
+  return { ok: true, secret: created.secret }
+}
+
+/** Sends a signed test event to the webhook at once and reports what its endpoint answered. */
+export async function testWebhook(
+  tenant: string,
+  id: string,
+  _state: FormState
+): Promise<FormState> {
+  let result: { ok: boolean; error: string | null }
+  try {
+    result = await control<{ ok: boolean; error: string | null }>(
+      `/tenants/${tenant}/email/webhooks/${encodeURIComponent(id)}/test`,
+      { method: "POST" }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  if (result.ok) return { ok: true }
+  const t = await getT()
+  return {
+    error: t("email.webhooks.testFailed", { error: result.error ?? "" }),
+  }
+}
+
+export async function deleteWebhook(
+  tenant: string,
+  id: string,
+  _state: FormState
+): Promise<FormState> {
+  return run(tenant, () =>
+    control(`/tenants/${tenant}/email/webhooks/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    })
+  )
+}
+
+/** Sends a test message as the signed-in member and opens its message page. */
+export async function sendTestMessage(
+  tenant: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  let sent: EmailMessage
+  try {
+    sent = await control<EmailMessage>(`/tenants/${tenant}/email/messages`, {
+      method: "POST",
+      body: {
+        from: `${text(formData, "local")}@${text(formData, "domain")}`,
+        to: text(formData, "to")
+          .split(/[\s,]+/)
+          .filter(Boolean),
+        subject: text(formData, "subject"),
+        text: String(formData.get("text") ?? ""),
+      },
+    })
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/email`, "layout")
+  redirect(`/t/${tenant}/email/messages/${sent.id}`)
 }

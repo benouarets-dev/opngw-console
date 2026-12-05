@@ -10,10 +10,10 @@ import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge } from "@/components/opngw/status-badge"
 import { CheckboxField, TextField } from "@/components/page/fields"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { ApiError } from "@/lib/control"
+import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { canWrite, getTenant } from "@/lib/session"
-import type { EmailDomain, RoutingDomain } from "@/lib/types"
+import type { DnsProvider, EmailDomain, RoutingDomain } from "@/lib/types"
 
 import {
   deleteDomain,
@@ -29,6 +29,7 @@ import {
   NotConfigured,
   RecordsTable,
 } from "../shared"
+import { AutomaticDns } from "./automatic-dns"
 
 export async function generateMetadata({
   params,
@@ -53,25 +54,35 @@ async function orNotFound<T>(load: Promise<T>): Promise<T> {
  */
 export default async function EmailDomainPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string; domain: string }>
+  searchParams: Promise<{ provider?: string }>
 }) {
-  const { tenant, domain: raw } = await params
+  const [{ tenant, domain: raw }, query] = await Promise.all([
+    params,
+    searchParams,
+  ])
   const domain = decodeURIComponent(raw)
   const path = encodeURIComponent(domain)
-  const [{ entry }, t, locale, sending, routing] = await Promise.all([
-    getTenant(tenant),
-    getT(),
-    getLocale(),
-    orNotFound(
-      loadEmail<EmailDomain>(`/tenants/${tenant}/email/domains/${path}`)
-    ),
-    orNotFound(
-      loadEmail<RoutingDomain>(
-        `/tenants/${tenant}/email/routing/domains/${path}`
-      )
-    ),
-  ])
+  const [{ entry }, t, locale, sending, routing, providers] = await Promise.all(
+    [
+      getTenant(tenant),
+      getT(),
+      getLocale(),
+      orNotFound(
+        loadEmail<EmailDomain>(`/tenants/${tenant}/email/domains/${path}`)
+      ),
+      orNotFound(
+        loadEmail<RoutingDomain>(
+          `/tenants/${tenant}/email/routing/domains/${path}`
+        )
+      ),
+      load<DnsProvider[]>(`/tenants/${tenant}/dns-providers`).catch(
+        () => [] as DnsProvider[]
+      ),
+    ]
+  )
   if (!sending) return <NotConfigured />
   const writable = canWrite(entry)
   const date = new Intl.DateTimeFormat(locale, {
@@ -123,6 +134,13 @@ export default async function EmailDomainPage({
             ),
           },
           { label: t("email.checkedAt"), value: when(sending.checked_at) },
+          {
+            label: t("email.dns.mode"),
+            value:
+              sending.dns_mode === "automatic"
+                ? t("email.dns.automatic")
+                : t("email.dns.manual"),
+          },
         ]}
       />
       <SectionCard
@@ -132,6 +150,14 @@ export default async function EmailDomainPage({
       >
         <RecordsTable id="email-sending-records" records={sendingRecords} />
       </SectionCard>
+      {writable && (
+        <AutomaticDns
+          tenant={tenant}
+          domain={sending}
+          providers={providers}
+          chosen={query.provider}
+        />
+      )}
       <SectionCard
         title={t("email.existingRecords")}
         description={t("email.existingRecordsHint")}
@@ -279,7 +305,9 @@ export default async function EmailDomainPage({
           rows={[
             {
               title: t("email.deleteDomain"),
-              description: t("email.deleteDomainHint"),
+              description: sending.records.some((r) => r.managed_id)
+                ? t("email.dns.deleteTracked")
+                : t("email.deleteDomainHint"),
               action: (
                 <ActionForm
                   action={deleteDomain.bind(null, tenant, domain)}

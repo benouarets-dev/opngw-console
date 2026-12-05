@@ -1757,6 +1757,8 @@ export interface EmailRecord {
   required: boolean
   status: EmailRecordStatus
   detail?: string
+  /** The provider's record id when automatic DNS created and tracks it (ADR-0108 §13). */
+  managed_id?: string
 }
 
 /** A mail provider opngw recognises in a zone. */
@@ -1811,7 +1813,9 @@ export interface EmailDomain {
   status: "pending" | "verified"
   selector: string
   return_path: string
-  dns_mode: "manual"
+  /** `automatic`: opngw created the records through `dns_provider_id` (ADR-0108 §13). */
+  dns_mode: "manual" | "automatic"
+  dns_provider_id: string | null
   records: EmailRecord[]
   checked_at: string | null
   verified_at: string | null
@@ -1823,12 +1827,135 @@ export interface EmailKey {
   name: string
   allowed_from: string[]
   application_id: string | null
+  /** The SMTP submission username of a key created with `smtp` (the key is the password). */
+  smtp_username: string | null
   created_at: string
   last_used_at: string | null
 }
 
 export interface EmailKeyCreated extends EmailKey {
   secret: string
+}
+
+export type EmailMessageStatus = "queued" | "deferred" | "sent" | "failed"
+
+/** A sent message's log entry (never its content). */
+export interface EmailMessage {
+  id: string
+  status: EmailMessageStatus
+  from: string
+  recipients: string[]
+  size: number
+  attempts: number
+  last_error: string | null
+  idempotency_key: string | null
+  key_id: string | null
+  source: "api" | "key" | "binding" | "smtp"
+  application_id: string | null
+  environment: string | null
+  binding: string | null
+  created_at: string
+  updated_at: string
+  next_attempt_at: string | null
+  sent_at: string | null
+}
+
+export type EmailEventType =
+  | "queued"
+  | "sent"
+  | "deferred"
+  | "failed"
+  | "delivered"
+  | "bounced"
+  | "complained"
+  | "suppressed"
+  | "unsubscribed"
+
+/** A delivery event of a message (ADR-0108 §12). */
+export interface EmailEvent {
+  id: string
+  message_id: string
+  type: EmailEventType
+  recipient: string | null
+  detail: string | null
+  domain: string
+  application_id: string | null
+  created_at: string
+}
+
+export type SuppressionReason =
+  "hard_bounce" | "complaint" | "unsubscribe" | "manual"
+
+/** An address mail is no longer sent to (ADR-0108 §11). */
+export interface EmailSuppression {
+  address: string
+  reason: SuppressionReason
+  detail: string | null
+  message_id: string | null
+  created_at: string
+}
+
+/** Event counts of one day (or the whole span, `day` empty) and sending domain. */
+export interface EmailMetricsDay {
+  day: string
+  domain: string
+  queued: number
+  sent: number
+  deferred: number
+  failed: number
+  delivered: number
+  bounced: number
+  complained: number
+  suppressed: number
+  unsubscribed: number
+  bounce_rate: number
+  complaint_rate: number
+}
+
+export interface EmailMetrics {
+  days: EmailMetricsDay[]
+  totals: EmailMetricsDay[]
+}
+
+/** A webhook that receives delivery events, signed with its secret. */
+export interface EmailWebhook {
+  id: string
+  url: string
+  events: EmailEventType[]
+  application_id: string | null
+  description: string | null
+  created_at: string
+  last_success_at: string | null
+  last_error: string | null
+  last_error_at: string | null
+}
+
+export type EmailDnsAction =
+  "create" | "exists" | "managed" | "update" | "conflict"
+
+/** What automatic DNS does with one planned record. */
+export interface EmailDnsChange {
+  purpose: EmailRecord["purpose"]
+  type: string
+  name: string
+  value: string
+  priority?: number
+  required: boolean
+  action: EmailDnsAction
+  detail?: string
+}
+
+export interface EmailDnsPreview {
+  provider_id: string
+  changes: EmailDnsChange[]
+  /** No conflict on a required record. */
+  applicable: boolean
+}
+
+export interface EmailDnsResult {
+  domain: EmailDomain
+  changes: EmailDnsChange[]
+  errors: { name: string; error: string }[]
 }
 
 export interface RoutingDomain {
