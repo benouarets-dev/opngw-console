@@ -558,6 +558,49 @@ export const de: Messages = {
   "browser.usage": "Verwendung",
   "browser.usageHint":
     'Einen Browser in opngw.yaml deklarieren (oder browser = { binding = "BROWSER" } in wrangler.toml) und launch(env.BROWSER) aus @cloudflare/puppeteer oder @cloudflare/playwright aufrufen.',
+  "appBrowser.title": "Browser-Sitzungen",
+  "appBrowser.hint":
+    "Headless-Chromium-Sitzungen der Browser-Bindings dieser Umgebung (Browser Run): offene Sitzungen mit ihren Seiten, der Verlauf und die Limits. Eine Sitzung live ansehen oder die Steuerung übernehmen, um darin zu klicken und zu tippen.",
+  "appBrowser.show": "Anzeigen",
+  "appBrowser.noEnvironment": "Noch keine Umgebung",
+  "appBrowser.noEnvironmentHint":
+    "Die Anwendung bereitstellen, um ihre Browser-Sitzungen zu sehen.",
+  "appBrowser.sessions": "Offene Sitzungen",
+  "appBrowser.sessionsHint": "Von den Runnern alle paar Sekunden gemeldet.",
+  "appBrowser.session": "Sitzung",
+  "appBrowser.started": "Gestartet",
+  "appBrowser.connection": "Client",
+  "appBrowser.connected": "Verbunden",
+  "appBrowser.idle": "Kein Client",
+  "appBrowser.viewers": "Zuschauer",
+  "appBrowser.page": "Seite",
+  "appBrowser.noPage": "Keine Seite",
+  "appBrowser.empty": "Keine offenen Sitzungen",
+  "appBrowser.emptyHint":
+    "Sitzungen erscheinen hier, solange eine Anwendung einen Browser hält.",
+  "appBrowser.watch": "Ansehen",
+  "appBrowser.control": "Steuern",
+  "appBrowser.close": "Schließen",
+  "appBrowser.closeConfirm":
+    "Sitzung {session} schließen? Die Anwendung verliert ihren Browser.",
+  "appBrowser.closed": "Die Sitzung wird geschlossen.",
+  "appBrowser.history": "Verlauf",
+  "appBrowser.historyHint": "Die letzten auf den Runnern beendeten Sitzungen.",
+  "appBrowser.ended": "Beendet",
+  "appBrowser.duration": "Dauer",
+  "appBrowser.reason": "Grund",
+  "appBrowser.historyEmpty": "Noch keine beendeten Sitzungen",
+  "appBrowser.limits": "Limits",
+  "appBrowser.limitsSummary":
+    "{concurrent} Sitzungen gleichzeitig, {perMinute} neue pro Minute, Keep-alive bis {keepAlive} s, {quick} Quick Actions pro Minute.",
+  "appBrowser.live": "Live View",
+  "appBrowser.liveHint":
+    "Die Seite der Sitzung, wie sie gerade ist. Im Ansichtsmodus erreicht nichts die Seite; das Übernehmen der Steuerung wird protokolliert.",
+  "appBrowser.liveGone": "Die Sitzung ist nicht mehr offen.",
+  "appBrowser.stopWatching": "Nicht mehr ansehen",
+  "appBrowser.unavailable": "Browser-Sitzungen sind nicht verfügbar: {error}",
+  "appBrowser.signedTitle": "Live View",
+  "appBrowser.signedInvalid": "Dieser Live-View-Link ist nicht gültig.",
   "exports.title": "Log-Export",
   "exports.hint":
     "Traffic-Log, Security-Events und Audit-Einträge dieses Tenants an deine eigenen Systeme senden. Neue Einträge gehen alle paar Sekunden raus; ein fehlschlagendes Ziel wird mit wachsenden Pausen erneut versucht.",
@@ -1889,12 +1932,15 @@ export const de: Messages = {
   "nav.storageKeys": "Zugangsschlüssel",
   "nav.images": "Bilder",
   "images.title": "Bilder",
-  "images.hint": "Anwendungen mit einer images-Ressource skalieren und konvertieren Bilder per URL: /cdn-cgi/image/<Optionen>/<Quelle> auf ihren Hosts, von den Gateways zwischengespeichert.",
+  "images.hint":
+    "Anwendungen mit einer images-Ressource skalieren und konvertieren Bilder per URL: /cdn-cgi/image/<Optionen>/<Quelle> auf ihren Hosts, von den Gateways zwischengespeichert.",
   "images.builder": "URL-Generator",
-  "images.builderHint": "Optionen mit den Namen von Cloudflare Images; die vollständige Liste steht in der Dokumentation.",
+  "images.builderHint":
+    "Optionen mit den Namen von Cloudflare Images; die vollständige Liste steht in der Dokumentation.",
   "images.host": "Host",
   "images.source": "Quelle",
-  "images.sourceHint": "Ein Pfad desselben Hosts oder eine https-URL eines Ursprungs, den die Ressource erlaubt.",
+  "images.sourceHint":
+    "Ein Pfad desselben Hosts oder eine https-URL eines Ursprungs, den die Ressource erlaubt.",
   "images.width": "Breite",
   "images.height": "Höhe",
   "images.fit": "Einpassung",

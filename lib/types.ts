@@ -452,6 +452,48 @@ export interface BrowserLimits {
   quick_actions_per_minute: number
 }
 
+/** A page target of a browser session (ADR-0130 L2). */
+export interface BrowserTargetView {
+  targetId: string
+  type: string
+  url: string
+  title: string
+}
+
+/** An open browser session of an environment. */
+export interface BrowserSessionView {
+  sessionId: string
+  startTime: number
+  connectionId?: string
+  connectionStartTime?: number
+  viewers: number
+  targets: BrowserTargetView[]
+}
+
+/** A browser session that ended (Cloudflare's close reasons). */
+export interface BrowserHistoryView {
+  sessionId: string
+  startTime: number
+  endTime: number
+  closeReason: number
+  closeReasonText: string
+}
+
+/** `GET …/environments/{e}/browser/sessions`. */
+export interface BrowserSessionsView {
+  sessions: BrowserSessionView[]
+  history: BrowserHistoryView[]
+  limits: BrowserLimits
+}
+
+/** `POST …/browser/sessions/{id}/live_url`. */
+export interface BrowserLiveUrl {
+  liveViewUrl: string
+  devtoolsFrontendUrl: string
+  webSocketPath: string
+  expiresAt: number
+}
+
 /** Retention periods of a tenant in days (ADR-0038). */
 export interface Retention {
   traffic_days: number

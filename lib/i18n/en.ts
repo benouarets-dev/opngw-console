@@ -548,6 +548,49 @@ export const en = {
   "browser.usage": "Usage",
   "browser.usageHint":
     'Declare a browser in opngw.yaml (or browser = { binding = "BROWSER" } in wrangler.toml) and call launch(env.BROWSER) from @cloudflare/puppeteer or @cloudflare/playwright.',
+  "appBrowser.title": "Browser sessions",
+  "appBrowser.hint":
+    "Headless Chromium sessions of this environment's browser bindings (Browser Run): open sessions with their pages, recent history and the limits. Watch a session live, or take control to click and type in it.",
+  "appBrowser.show": "Show",
+  "appBrowser.noEnvironment": "No environment yet",
+  "appBrowser.noEnvironmentHint":
+    "Deploy the application to see its browser sessions.",
+  "appBrowser.sessions": "Open sessions",
+  "appBrowser.sessionsHint": "Reported by the runners every few seconds.",
+  "appBrowser.session": "Session",
+  "appBrowser.started": "Started",
+  "appBrowser.connection": "Client",
+  "appBrowser.connected": "Connected",
+  "appBrowser.idle": "No client",
+  "appBrowser.viewers": "Viewers",
+  "appBrowser.page": "Page",
+  "appBrowser.noPage": "No page",
+  "appBrowser.empty": "No open sessions",
+  "appBrowser.emptyHint":
+    "Sessions appear here while an application holds a browser.",
+  "appBrowser.watch": "Watch",
+  "appBrowser.control": "Take control",
+  "appBrowser.close": "Close",
+  "appBrowser.closeConfirm":
+    "Close session {session}? The application loses its browser.",
+  "appBrowser.closed": "The session is closing.",
+  "appBrowser.history": "History",
+  "appBrowser.historyHint": "The last sessions that ended on the runners.",
+  "appBrowser.ended": "Ended",
+  "appBrowser.duration": "Duration",
+  "appBrowser.reason": "Reason",
+  "appBrowser.historyEmpty": "No ended sessions yet",
+  "appBrowser.limits": "Limits",
+  "appBrowser.limitsSummary":
+    "{concurrent} sessions at once, {perMinute} new per minute, keep-alive up to {keepAlive} s, {quick} quick actions per minute.",
+  "appBrowser.live": "Live View",
+  "appBrowser.liveHint":
+    "The session's page as it is now. In view mode nothing reaches the page; taking control is audited.",
+  "appBrowser.liveGone": "The session is no longer open.",
+  "appBrowser.stopWatching": "Stop watching",
+  "appBrowser.unavailable": "Browser sessions are unavailable: {error}",
+  "appBrowser.signedTitle": "Live View",
+  "appBrowser.signedInvalid": "This Live View link is not valid.",
   "exports.title": "Log export",
   "exports.hint":
     "Send this tenant's traffic log, security events and audit records to your own systems. New records go out every few seconds; a destination that fails is retried with growing pauses.",
@@ -1862,12 +1905,15 @@ export const en = {
   "nav.storageKeys": "Access keys",
   "nav.images": "Images",
   "images.title": "Images",
-  "images.hint": "Applications with an images resource resize and convert images by URL: /cdn-cgi/image/<options>/<source> on their hosts, cached by the gateways.",
+  "images.hint":
+    "Applications with an images resource resize and convert images by URL: /cdn-cgi/image/<options>/<source> on their hosts, cached by the gateways.",
   "images.builder": "URL builder",
-  "images.builderHint": "Options as Cloudflare Images names them; the full list is in the documentation.",
+  "images.builderHint":
+    "Options as Cloudflare Images names them; the full list is in the documentation.",
   "images.host": "Host",
   "images.source": "Source",
-  "images.sourceHint": "A path of the same host, or an https URL of an origin the resource allows.",
+  "images.sourceHint":
+    "A path of the same host, or an https URL of an origin the resource allows.",
   "images.width": "Width",
   "images.height": "Height",
   "images.fit": "Fit",

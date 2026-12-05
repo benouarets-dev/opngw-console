@@ -3,6 +3,7 @@ import {
   BoxesIcon,
   FileJsonIcon,
   GlobeIcon,
+  MonitorPlayIcon,
   GitBranchIcon,
   GitPullRequestIcon,
   KeyRoundIcon,
@@ -936,6 +937,16 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                   icon: ListOrderedIcon,
                   label: t("appQueues.title"),
                   href: `/t/${tenant}/applications/${app.id}/queues?${new URLSearchParams({ env: environment })}`,
+                },
+              ]
+            : []),
+          ...(kinds.has("browser")
+            ? [
+                {
+                  key: "browser",
+                  icon: MonitorPlayIcon,
+                  label: t("appBrowser.title"),
+                  href: `/t/${tenant}/applications/${app.id}/browser?${new URLSearchParams({ env: environment })}`,
                 },
               ]
             : []),
