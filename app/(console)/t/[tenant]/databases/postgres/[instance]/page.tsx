@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   AlertCircleIcon,
   DownloadIcon,
   HistoryIcon,
@@ -137,6 +138,22 @@ export default async function PostgresPage({
           >
             <TableIcon data-icon="inline-start" />
             {t("editor.open")}
+          </Button>
+        )}
+        {app && instance.deployed && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={
+              <Link
+                href={`/t/${tenant}/applications/${app.id}/changes?${new URLSearchParams(
+                  { env: environment, resource: instance.resource }
+                )}`}
+              />
+            }
+          >
+            <ActivityIcon data-icon="inline-start" />
+            {t("appChanges.title")}
           </Button>
         )}
         {deploy && instance.deployed && !busy && (

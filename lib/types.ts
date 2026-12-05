@@ -2329,3 +2329,73 @@ export interface StreamCaption {
   generated: boolean
   status: string
 }
+
+/** A database webhook of a change stream (opngw ADR-0128 §6) and where it stands. */
+export interface DatabaseWebhook {
+  name: string
+  /** The queue it writes to, or none. */
+  queue: string | null
+  /** The workflow it starts, or none. */
+  workflow: string | null
+  /** Tables; empty: every captured table. */
+  tables: string[]
+  /** `insert`, `update`, `delete`, `truncate`; empty: all. */
+  events: string[]
+  /** The last event it read (delivered or skipped by its filters). */
+  cursor: string | null
+  delivered: number
+  /** Events that left the source before it could deliver them. */
+  dropped: number
+  /** Failed attempts since the last success. */
+  attempts: number
+  next_attempt_at: string | null
+  last_error: string | null
+  last_delivery_at: string | null
+}
+
+/** A database resource's change stream (opngw ADR-0128) and what its last pass saw. */
+export interface ChangeStream {
+  resource: string
+  engine: "sqlite" | "postgres"
+  /** Captured tables; empty: every table. */
+  tables: string[]
+  retention_seconds: number
+  status: "starting" | "active" | "reset" | "error"
+  error: string | null
+  reset_at: string | null
+  /** The newest cursor in the source. */
+  head: string | null
+  /** Events in the source. */
+  pending: number
+  oldest_pending_at: string | null
+  updated_at: string | null
+  webhooks: DatabaseWebhook[]
+}
+
+/** One change of a stream, with the names of Supabase's Database Webhooks (ADR-0128 §2). */
+export interface ChangeEvent {
+  id: string
+  cursor: string
+  database: string
+  engine: string
+  type: "INSERT" | "UPDATE" | "DELETE" | "TRUNCATE"
+  schema: string | null
+  table: string
+  commit_timestamp: string | null
+  primary_key?: unknown
+  record?: Record<string, unknown> | null
+  old_record?: Record<string, unknown> | null
+  /** Set when the event was cut at 64 KiB. */
+  too_large?: boolean
+}
+
+/** One batch of a database webhook. */
+export interface DatabaseWebhookDelivery {
+  started_at: string
+  duration_ms: number
+  events: number
+  status: "delivered" | "failed" | "dropped"
+  first_cursor: string | null
+  last_cursor: string | null
+  error: string | null
+}

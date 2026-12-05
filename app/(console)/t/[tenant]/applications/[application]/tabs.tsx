@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   ArrowUpRightIcon,
   BoxesIcon,
   FileJsonIcon,
@@ -947,6 +948,16 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
                   icon: MonitorPlayIcon,
                   label: t("appBrowser.title"),
                   href: `/t/${tenant}/applications/${app.id}/browser?${new URLSearchParams({ env: environment })}`,
+                },
+              ]
+            : []),
+          ...(kinds.has("sqlite") || kinds.has("postgres")
+            ? [
+                {
+                  key: "changes",
+                  icon: ActivityIcon,
+                  label: t("appChanges.title"),
+                  href: `/t/${tenant}/applications/${app.id}/changes?${new URLSearchParams({ env: environment })}`,
                 },
               ]
             : []),

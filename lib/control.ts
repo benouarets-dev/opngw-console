@@ -118,6 +118,21 @@ export async function control<T>(
 }
 
 /**
+ * A caller of the management API bound to the signed-in user's session as it is now, for work
+ * that outlives the request scope, such as a stream that polls (cookies() is gone by then).
+ */
+export async function controlAs(): Promise<<T>(path: string) => Promise<T>> {
+  const session = (await cookies()).get(BROWSER_COOKIE)?.value
+  const headers: Record<string, string> = {
+    origin: PUBLIC_ORIGIN,
+    accept: "application/json",
+  }
+  if (session) headers.cookie = `${SESSION_COOKIE}=${session}`
+  return async <T>(path: string) =>
+    parse<T>(await fetch(apiUrl(path), { headers, cache: "no-store" }))
+}
+
+/**
  * Opens a WebSocket to the management API as the signed-in user (Node's WebSocket accepts headers:
  * the session cookie and the console origin, which the API requires for upgrades).
  */
