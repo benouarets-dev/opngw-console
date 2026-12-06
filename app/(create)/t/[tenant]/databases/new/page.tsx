@@ -1,4 +1,4 @@
-import { TextField } from "@/components/page/fields"
+import { SelectField, TextField } from "@/components/page/fields"
 import { CreateFlow } from "@/components/app/create-flow"
 import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
@@ -46,6 +46,39 @@ export default async function NewDatabasePage({
                 max={10240}
                 label={t("databases.maxSize")}
                 description={t("databases.maxSizeHint")}
+              />
+            </>
+          ),
+        },
+        {
+          value: "replication",
+          label: t("databases.readReplication"),
+          description: t("databases.readReplicationHint"),
+          content: (
+            <>
+              <SelectField
+                name="mode"
+                label={t("databases.replicationMode")}
+                defaultValue="disabled"
+                options={[
+                  {
+                    value: "disabled",
+                    label: t("databases.replicationDisabled"),
+                  },
+                  { value: "auto", label: t("databases.replicationAuto") },
+                ]}
+              />
+              <TextField
+                name="primary_region"
+                label={t("databases.primaryRegion")}
+                description={t("databases.primaryRegionHint")}
+                placeholder="eu-central"
+              />
+              <TextField
+                name="regions"
+                label={t("databases.replicaRegions")}
+                description={t("databases.replicaRegionsHint")}
+                placeholder="eu-central, us-east"
               />
             </>
           ),

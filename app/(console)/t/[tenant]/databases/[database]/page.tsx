@@ -21,6 +21,7 @@ import { canWrite, getTenant } from "@/lib/session"
 import type { DatabaseToken, HostedDatabase } from "@/lib/types"
 
 import { deleteToken, restoreDatabase } from "../actions"
+import { DatabaseTabs } from "./tabs"
 
 /** One SQLite database: its query address, the tokens that may use it and point-in-time restore. */
 export default async function DatabasePage({
@@ -68,6 +69,9 @@ export default async function DatabasePage({
         </Button>
         {newToken}
       </PageHeader>
+      {(database.kind ?? "sqlite") === "sqlite" && (
+        <DatabaseTabs tenant={tenant} database={id} value="overview" />
+      )}
       <DetailLayout
         rail={
           <>

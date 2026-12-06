@@ -1412,6 +1412,87 @@ export interface HostedDatabase {
    * on control planes before ADR-0090.
    */
   kind?: "sqlite" | "kv" | "queues"
+  /** Read replicas on other database nodes (ADR-0125 and its addendum). */
+  read_replication?: ReadReplication
+}
+
+/** Cloudflare D1's `read_replication`, with regions (ADR-0125 addendum). */
+export interface ReadReplication {
+  mode: "disabled" | "auto"
+  /** Region of the primary, fixed at creation; absent: the oldest database node of all. */
+  primary_region?: string
+  /** Regions whose database nodes run replicas with `auto`; empty: every region. */
+  regions: string[]
+}
+
+/** A database node holding a copy of a database (ADR-0125 addendum). */
+export interface DatabaseReplica {
+  node_id: string
+  node: string
+  region: string | null
+  role: "primary" | "replica"
+  /** What the node reports; `null` when it did not answer. */
+  status: {
+    lag_commits?: number
+    lag_ms?: number
+    last_pull_at?: string
+    error?: string
+  } | null
+}
+
+/** A finding of the security and performance advisors (ADR-0126 addendum). */
+export interface AdvisorFinding {
+  name: string
+  category: "security" | "performance"
+  level: "error" | "warn" | "info"
+  title: string
+  detail: string
+  remediation: string
+  schema: string
+  table: string
+  object?: string
+}
+
+/** One statement of `pg_stat_statements` (ADR-0126 addendum). */
+export interface PgStatement {
+  query_id: string
+  query: string
+  calls: number
+  total_ms: number
+  mean_ms: number
+  max_ms: number
+  rows: number
+}
+
+/** A five-minute window in which a statement was slow (ADR-0126 addendum). */
+export interface QuerySample extends PgStatement {
+  window_start: string
+  window_end: string
+}
+
+/** A bucket's access policy (ADR-0127 addendum). */
+export interface BucketPolicy {
+  public_prefixes: string[]
+  signed_urls: {
+    enabled: boolean
+    methods: string[]
+    prefixes: string[]
+    max_expires_seconds: number
+  }
+  cors?: {
+    allowed_origins: string[]
+    allowed_methods: string[]
+    allowed_headers: string[]
+    expose_headers: string[]
+    max_age_seconds: number
+  }
+}
+
+export interface BucketPolicyView {
+  bucket: string
+  policy: BucketPolicy
+  signing_generation: number
+  updated_at: string | null
 }
 
 /** An export or import of a PostgreSQL instance, run by its runner (ADR-0080). */

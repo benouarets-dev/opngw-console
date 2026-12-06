@@ -14,6 +14,8 @@ import type {
   PostgresInstance,
 } from "@/lib/types"
 
+import { readReplication } from "./replication"
+
 // Server Actions for SQLite databases and their tokens (ADR-0065). A token is only in the response
 // to its creation and is shown once.
 
@@ -42,6 +44,7 @@ export async function createDatabase(
       body: {
         name: String(formData.get("name") ?? "").trim(),
         max_bytes: megabytes > 0 ? megabytes * 1024 * 1024 : null,
+        read_replication: readReplication(formData),
       },
     })
   )

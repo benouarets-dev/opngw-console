@@ -5,6 +5,7 @@ import {
   HistoryIcon,
   InfoIcon,
   LayersIcon,
+  ShieldCheckIcon,
   TableIcon,
   Trash2Icon,
   UploadIcon,
@@ -138,6 +139,16 @@ export default async function PostgresPage({
           >
             <TableIcon data-icon="inline-start" />
             {t("editor.open")}
+          </Button>
+        )}
+        {instance.deployed && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={`${base}/advisors`} />}
+          >
+            <ShieldCheckIcon data-icon="inline-start" />
+            {t("advisors.insights")}
           </Button>
         )}
         {app && instance.deployed && (
