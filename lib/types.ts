@@ -1217,6 +1217,88 @@ export interface ApplicationMetrics {
     last_cold_start_ms: number | null
     last_activity_at: string | null
   } | null
+  /** Requests the gateways counted (opngw ADR-0158); missing from older control planes. */
+  requests?: RequestMetrics
+}
+
+/** Requests, status classes and latency of a range or one step (opngw ADR-0158). */
+export interface RequestStats {
+  requests: number
+  status_2xx: number
+  status_3xx: number
+  status_4xx: number
+  status_5xx: number
+  mean_ms: number | null
+  p50_ms: number | null
+  p95_ms: number | null
+  p99_ms: number | null
+}
+
+/** `requests` of `GET …/applications/{id}/metrics?environment=&from=&to=&step=`. */
+export interface RequestMetrics {
+  from: string
+  to: string
+  /** Seconds per point. */
+  step: number
+  /** Seconds per stored bucket: 60 or 3600. */
+  resolution: number
+  total: RequestStats
+  components: (RequestStats & { component: string })[]
+  /** Every step, oldest first. */
+  points: (RequestStats & { at: string })[]
+}
+
+/** One environment of an `api` component in the portal listing (opngw ADR-0082 addendum). */
+export interface ApiEnvironment {
+  environment: string
+  version: string | null
+  deployment: string | null
+  deployed_at: string | null
+  urls: string[]
+  operations: number
+  openapi_path: string | null
+}
+
+/** One version of an API across environments. */
+export interface ApiVersionSummary {
+  version: string
+  live_in: string[]
+  environments: string[]
+  last_deployed_at: string
+  revisions: number
+}
+
+/** `GET …/applications/{id}/apis`: the developer-portal listing of an application. */
+export interface ApplicationApis {
+  application: string
+  name: string
+  apis: {
+    component: string
+    title: string
+    description: string | null
+    path: string
+    validation: string
+    environments: ApiEnvironment[]
+    versions: ApiVersionSummary[]
+  }[]
+}
+
+/** `GET …/applications/{id}/apis/versions`: a page of versions. */
+export interface ApiVersionPage {
+  versions: {
+    environment: string
+    component: string
+    version: string
+    title: string
+    digest: string
+    deployment_id: string
+    revisions: number
+    first_deployed_at: string
+    last_deployed_at: string
+    live: boolean
+    openapi_path: string
+  }[]
+  total: number
 }
 
 /** What a repository holds: an `opngw.yaml`, or a recognized framework with a starter manifest. */
