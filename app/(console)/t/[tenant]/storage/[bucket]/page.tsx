@@ -1,19 +1,10 @@
-import {
-  AlertCircleIcon,
-  DownloadIcon,
-  FileIcon,
-  FolderIcon,
-  Trash2Icon,
-} from "lucide-react"
-import Link from "next/link"
+import { AlertCircleIcon } from "lucide-react"
 
-import { ActionForm } from "@/components/app/action-form"
-import { DataTable } from "@/components/app/data-table"
-import { NameCell } from "@/components/app/name-cell"
-import { FolderBreadcrumb } from "@/components/opngw/file-browser"
+import { ScrollLink } from "@/components/app/link"
+import { RowActions } from "@/components/app/row-actions"
+import { type BrowserFile, FileBrowser } from "@/components/opngw/file-browser"
 import { PageHeader } from "@/components/opngw/page-header"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import { formatBytes } from "@/lib/bytes"
 import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -26,6 +17,16 @@ import { UploadButton } from "./upload-button"
 
 /** Objects of one page of the browser. */
 const PAGE = 100
+
+/** The file browser's icon kind from the key's extension. */
+function fileType(key: string): BrowserFile["type"] {
+  const ext = key.slice(key.lastIndexOf(".") + 1).toLowerCase()
+  if (/^(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/.test(ext)) return "image"
+  if (ext === "pdf") return "pdf"
+  if (/^(txt|md|csv|json|xml|ya?ml|html?|css|m?js|ts|log|toml)$/.test(ext))
+    return "text"
+  return "other"
+}
 
 /**
  * The objects of a bucket (ADR-0105), folder by folder (`?prefix=`), a page at a time (`?token=`
@@ -89,71 +90,6 @@ export default async function BucketPage({
       href: at(`${parts.slice(0, i + 1).join("/")}/`),
     })),
   ]
-  const rows = [
-    ...listing.folders.map((folder) => ({
-      id: `folder:${folder}`,
-      cells: {
-        name: (
-          <NameCell icon={FolderIcon} href={at(folder)}>
-            {folder.slice(prefix.length)}
-          </NameCell>
-        ),
-        size: "",
-        modified: "",
-        actions: null,
-      },
-    })),
-    ...listing.objects.map((object) => {
-      const keyQuery = new URLSearchParams({ key: object.key })
-      return {
-        id: `object:${object.key}`,
-        cells: {
-          name: (
-            <NameCell icon={FileIcon} href={`${base}/object?${keyQuery}`}>
-              {object.key.slice(prefix.length)}
-            </NameCell>
-          ),
-          size: formatBytes(locale, object.size),
-          modified: object.last_modified
-            ? date.format(new Date(object.last_modified))
-            : "",
-          actions: (
-            <div className="flex justify-end gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("storage.download")}
-                nativeButton={false}
-                render={<a href={`${base}/download?${keyQuery}`} download />}
-              >
-                <DownloadIcon />
-              </Button>
-              {writable && (
-                <ActionForm
-                  action={deleteObject.bind(
-                    null,
-                    tenant,
-                    bucket,
-                    object.key,
-                    undefined
-                  )}
-                  submit={t("storage.deleteObject")}
-                  confirm={t("storage.deleteObjectConfirm", {
-                    key: object.key,
-                  })}
-                  icon={<Trash2Icon />}
-                  variant="destructive"
-                />
-              )}
-            </div>
-          ),
-        },
-      }
-    }),
-  ]
-  const next = listing.next_token
-    ? `${base}?${new URLSearchParams({ prefix, token: listing.next_token })}`
-    : null
   return (
     <>
       <PageHeader
@@ -179,48 +115,88 @@ export default async function BucketPage({
           <AlertDescription>{t("storage.downloadFailed")}</AlertDescription>
         </Alert>
       )}
-      <FolderBreadcrumb
-        label={t("storage.folders")}
-        linkAs={Link}
+      <FileBrowser
+        className="w-full"
+        view="table"
+        linkAs={ScrollLink}
         path={crumbs.map((crumb) => ({ name: crumb.label, href: crumb.href }))}
-      />
-      <DataTable
-        id="bucket-objects"
-        columns={[
-          { id: "name", header: t("common.name") },
-          { id: "size", header: t("storage.size"), align: "right" },
-          { id: "modified", header: t("storage.modified") },
-          { id: "actions", header: "", align: "right", className: "w-0" },
-        ]}
-        rows={rows}
-        empty={t(prefix ? "storage.emptyFolder" : "storage.emptyBucket")}
-        emptyIcon={FolderIcon}
-        footer={
-          (query.token || next) && (
-            <div className="flex justify-end gap-2">
-              {query.token && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  nativeButton={false}
-                  render={<Link href={at(prefix)} />}
-                >
-                  {t("storage.firstPage")}
-                </Button>
-              )}
-              {next && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  nativeButton={false}
-                  render={<Link href={next} />}
-                >
-                  {t("storage.nextPage")}
-                </Button>
-              )}
-            </div>
+        folders={listing.folders.map((folder) => ({
+          id: `folder:${folder}`,
+          name: folder.slice(prefix.length),
+          href: at(folder),
+        }))}
+        files={listing.objects.map((object) => ({
+          id: `object:${object.key}`,
+          name: object.key.slice(prefix.length),
+          href: `${base}/object?${new URLSearchParams({ key: object.key })}`,
+          type: fileType(object.key),
+          size: formatBytes(locale, object.size),
+          updated: object.last_modified
+            ? date.format(new Date(object.last_modified))
+            : "",
+        }))}
+        rowActions={(item) => {
+          if (item.kind === "folder") return null
+          const key = prefix + item.file.name
+          const keyQuery = new URLSearchParams({ key })
+          return (
+            <RowActions
+              label={t("storage.actionsFor", { name: item.file.name })}
+              actions={[
+                {
+                  kind: "link",
+                  label: t("storage.download"),
+                  href: `${base}/download?${keyQuery}`,
+                  download: item.file.name,
+                },
+                {
+                  kind: "copy",
+                  label: t("storage.copyKey"),
+                  value: key,
+                  success: t("common.copied"),
+                },
+                ...(writable
+                  ? [
+                      {
+                        label: t("storage.deleteObject"),
+                        action: deleteObject.bind(
+                          null,
+                          tenant,
+                          bucket,
+                          key,
+                          undefined
+                        ),
+                        destructive: true,
+                        confirm: t("storage.deleteObjectConfirm", { key }),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           )
-        }
+        }}
+        cursor={query.token}
+        nextCursor={listing.next_token}
+        prevCursor={null}
+        pageHref={(cursor) => {
+          const search = new URLSearchParams({ prefix })
+          if (cursor) search.set("token", String(cursor))
+          return `${base}?${search}`
+        }}
+        labels={{
+          breadcrumb: t("storage.folders"),
+          name: t("common.name"),
+          size: t("storage.size"),
+          updated: t("storage.modified"),
+          emptyTitle: t(prefix ? "storage.emptyFolder" : "storage.emptyBucket"),
+          emptyDescription: writable ? t("storage.emptyHint") : "",
+          actionsColumn: t("common.actions"),
+        }}
+        pagerLabels={{
+          pages: t("pager.label"),
+          previous: t("pager.previous"),
+          next: t("pager.next"),
+        }}
       />
     </>
   )

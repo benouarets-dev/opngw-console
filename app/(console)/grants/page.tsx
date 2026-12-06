@@ -6,16 +6,14 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 
-import { ActionForm } from "@/components/app/action-form"
+import { DeviceApproval } from "@/components/app/device-approval"
 import { DataTable } from "@/components/opngw/data-table"
-import { DetailList } from "@/components/opngw/detail-list"
 import { EmptyState } from "@/components/opngw/empty-state"
 import { PageHeader } from "@/components/opngw/page-header"
 import { Pager } from "@/components/opngw/pager"
 import { SectionCard } from "@/components/opngw/section-card"
 import { TextField } from "@/components/page/fields"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { ApiError, load } from "@/lib/control"
@@ -217,10 +215,6 @@ export default async function GrantsPage({
     <>
       {header}
       <div className="flex max-w-lg flex-col gap-4">
-        <p className="rounded-xl border bg-card py-6 text-center font-mono text-3xl font-semibold tracking-widest">
-          <span className="sr-only">{t("grants.code")}: </span>
-          {request.code}
-        </p>
         <p className="text-sm">
           {t("grants.request", {
             application,
@@ -229,86 +223,59 @@ export default async function GrantsPage({
             realm,
           })}
         </p>
-        <DetailList
-          title={t("grants.code")}
-          rows
-          items={[
-            { label: t("grants.application"), value: application },
-            { label: t("grants.environment"), value: grant.environment },
-            {
-              label: t("grants.resource"),
-              value: (
-                <code className="font-mono text-xs">{grant.resource}</code>
-              ),
-            },
-            {
-              label: t("grants.scopes"),
-              value: (
-                <ul className="flex flex-col gap-1">
-                  {request.scopes.map((s) => (
-                    <li key={s}>
-                      <Badge variant="secondary" className="font-mono">
-                        {s}
-                      </Badge>{" "}
-                      {scopeLabel(t, s)}
-                    </li>
-                  ))}
-                </ul>
-              ),
-            },
-            { label: t("grants.directory"), value: realm },
-            ...(grant.scopes.length > 0
-              ? [{ label: t("grants.current"), value: grant.scopes.join(", ") }]
-              : []),
-            {
-              label: t("grants.requestedBy"),
-              value: !request.requested_by ? (
-                t("grants.requestedBySystem")
-              ) : request.requested_by === me.user.id ? (
-                t("grants.requestedByYou")
-              ) : (
-                <code className="font-mono text-xs">
-                  {request.requested_by}
-                </code>
-              ),
-            },
-            {
-              label: t("grants.requested"),
-              value: date.format(new Date(request.requested_at)),
-            },
-            {
-              label: t("grants.waiting"),
-              value: request.waiting_deployment
+        {(grant.scopes.length > 0 || request.waiting_deployment) && (
+          <p className="text-sm text-muted-foreground">
+            {grant.scopes.length > 0 &&
+              `${t("grants.current")}: ${grant.scopes.join(", ")}. `}
+            {`${t("grants.waiting")}: ${
+              request.waiting_deployment
                 ? t("grants.waitingYes")
-                : t("grants.waitingNo"),
-            },
-          ]}
+                : t("grants.waitingNo")
+            }`}
+          </p>
+        )}
+        <DeviceApproval
+          className="w-full"
+          code={request.code}
+          client={
+            !request.requested_by ? (
+              t("grants.requestedBySystem")
+            ) : request.requested_by === me.user.id ? (
+              t("grants.requestedByYou")
+            ) : (
+              <code className="font-mono text-xs">{request.requested_by}</code>
+            )
+          }
+          application={application}
+          environment={grant.environment}
+          resources={[grant.resource]}
+          scopes={request.scopes.map((s) => ({
+            name: s,
+            description: scopeLabel(t, s),
+          }))}
+          access={realm}
+          requested={date.format(new Date(request.requested_at))}
+          approve={decide.bind(
+            null,
+            grant.tenant_id,
+            grant.id,
+            scopes,
+            "approve"
+          )}
+          deny={decide.bind(null, grant.tenant_id, grant.id, scopes, "deny")}
+          labels={{
+            code: t("grants.code"),
+            client: t("grants.requestedBy"),
+            application: t("grants.application"),
+            environment: t("grants.environment"),
+            resources: t("grants.resource"),
+            scopes: t("grants.scopes"),
+            access: t("grants.directory"),
+            requested: t("grants.requested"),
+            approve: t("grants.allow"),
+            deny: t("grants.deny"),
+          }}
         />
-        <div className="flex gap-2">
-          <ActionForm
-            action={decide.bind(
-              null,
-              grant.tenant_id,
-              grant.id,
-              scopes,
-              "approve"
-            )}
-            submit={t("grants.allow")}
-            success={false}
-          />
-          <ActionForm
-            action={decide.bind(
-              null,
-              grant.tenant_id,
-              grant.id,
-              scopes,
-              "deny"
-            )}
-            submit={t("grants.deny")}
-            success={false}
-            variant="outline"
-          />
-        </div>
       </div>
     </>
   )
