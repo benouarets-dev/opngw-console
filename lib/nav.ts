@@ -93,6 +93,9 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
         icon: RadioTowerIcon,
         children: [
           { href: `${base}/realtime`, label: "nav.turnKeys" },
+          { href: `${base}/realtime/apps`, label: "nav.realtimeApps" },
+          { href: `${base}/realtime/sessions`, label: "nav.realtimeSessions" },
+          { href: `${base}/realtime/meetings`, label: "nav.realtimeMeetings" },
           { href: `${base}/realtime/usage`, label: "nav.realtimeUsage" },
         ],
       },

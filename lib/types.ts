@@ -2527,3 +2527,34 @@ export type RealtimeUsageDay = {
   bytes_out: number
   seconds: number
 }
+
+/** A realtime app of the SFU (opngw ADR-0155), in Cloudflare's shape. */
+export type RealtimeApp = {
+  uid: string
+  name: string
+  created: string
+  modified: string
+}
+
+/** A new realtime app: `secret` is the SFU API's bearer token, shown once. */
+export type RealtimeAppCreated = RealtimeApp & { secret: string }
+
+/** An open SFU session as the media nodes report it. */
+export type RealtimeSession = {
+  id: string
+  app: string
+  node: string
+  created: string
+  tracks: { location: string; mid: string; trackName: string }[]
+}
+
+/** A meeting (opngw ADR-0156, RealtimeKit's shape). */
+export type RealtimeMeeting = {
+  id: string
+  app_id: string
+  title: string
+  status: "ACTIVE" | "INACTIVE"
+  record_on_start: boolean
+  created_at: string
+  updated_at: string
+}
