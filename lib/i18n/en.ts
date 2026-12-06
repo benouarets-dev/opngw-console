@@ -2278,10 +2278,10 @@ export const en = {
   "databases.replicationAuto": "Auto",
   "databases.replicaRegions": "Replica regions",
   "databases.replicaRegionsHint":
-    "Separated by commas; empty: every region with a database node.",
+    "Where replicas run with auto; none selected: every region with a database node.",
   "databases.primaryRegion": "Primary region",
   "databases.primaryRegionHint":
-    "Where the primary lives; fixed once the database exists. Empty: the oldest database node.",
+    "Where the primary lives; fixed once the database exists. Any region: the oldest database node.",
   "databases.primaryRegionFixed": "Chosen when the database was created.",
   "databases.anyRegion": "Any region",
   "databases.replicaNode": "Node",
@@ -2294,6 +2294,163 @@ export const en = {
   "databases.replicaCommits": "{count} commits",
   "databases.replicaNoAnswer": "Node did not answer",
   "databases.noReplicas": "No database node holds this database yet.",
+  "databases.regionNodes": "{region} ({count} nodes)",
+  "databases.defaultRegion": "default",
+  "databases.noRegions":
+    "No database node names a region yet; replicas go to every database node.",
+  "databases.nodesWithoutRegion":
+    "{count} database nodes have no region. They hold a primary only without a primary region and replicas only when no replica region is selected.",
+  "schema.title": "Schema",
+  "schema.hint":
+    "Tables with their columns, indexes and relations, and on PostgreSQL row level security and policies. Every change shows its SQL before it runs.",
+  "schema.forbidden":
+    "Applying a schema change needs deploy rights (operator or admin). You can still preview its SQL.",
+  "schema.applied": "Applied",
+  "schema.appliedIn": "Committed in one transaction in {ms} ms.",
+  "schema.appliedHint": "Committed in one transaction.",
+  "schema.appliedSql": "Applied SQL",
+  "schema.previewHint":
+    "A dry run generated these statements. Nothing has changed yet; Apply runs them in one transaction.",
+  "schema.generatedSql": "Generated SQL",
+  "schema.previewOnly":
+    "Only operators and admins can apply schema changes; you can preview the SQL.",
+  "schema.apply": "Apply",
+  "schema.preview": "Preview SQL",
+  "schema.tableFilter": "Table",
+  "schema.tableFilterHint": "All tables",
+  "schema.show": "Show",
+  "schema.createIndex": "Create index",
+  "schema.createIndexHint":
+    "An index on one or more columns, optionally unique or partial.",
+  "schema.addForeignKey": "Add foreign key",
+  "schema.foreignKeyHint":
+    "A relation from columns of one table to the key of another.",
+  "schema.createPolicy": "Create policy",
+  "schema.createPolicyOn": "Create policy on {table}",
+  "schema.policyHint":
+    "A row level security policy: which rows a role sees (USING) and may write (WITH CHECK). It applies once row level security is enabled.",
+  "schema.truncated":
+    "This schema has more than 500 tables; only the first 500 are shown. Filter by table to see the others.",
+  "schema.sqliteLimits":
+    "SQLite cannot change foreign keys of an existing table and has no row level security; indexes can be created and dropped here.",
+  "schema.relations": "Relations",
+  "schema.relationsHint": "The foreign keys between the tables of this schema.",
+  "schema.from": "From",
+  "schema.to": "To",
+  "schema.onDelete": "On delete",
+  "schema.onUpdate": "On update",
+  "schema.noRelations": "No foreign keys in this schema.",
+  "schema.editForeignKey": "Edit foreign key",
+  "schema.editForeignKeyTitle": "Edit foreign key {name}",
+  "schema.editForeignKeyHint":
+    "The key is dropped and added again with the new definition, in one transaction.",
+  "schema.dropForeignKey": "Drop foreign key",
+  "schema.dropForeignKeyHint":
+    "Drop the foreign key {name} of {table}? The data stays.",
+  "schema.rlsForced": "RLS forced",
+  "schema.rlsEnabled": "RLS enabled",
+  "schema.rlsDisabled": "RLS off",
+  "schema.tableSummary":
+    "{columns} columns · {indexes} indexes · {keys} foreign keys",
+  "schema.rowSecurity": "Row level security",
+  "schema.rowSecurityTitle": "Row level security of {table}",
+  "schema.rowSecurityHint":
+    "With row level security enabled, the application's role sees only the rows its policies allow; without a policy it sees none.",
+  "schema.rlsEnable": "Enable row level security",
+  "schema.rlsEnableHint": "ENABLE ROW LEVEL SECURITY",
+  "schema.rlsForce": "Force it for the table owner too",
+  "schema.rlsForceHint":
+    "FORCE ROW LEVEL SECURITY: the owner role (migrations) is bound by the policies as well.",
+  "schema.indexes": "Indexes",
+  "schema.columns": "Columns",
+  "schema.indexKind": "Kind",
+  "schema.where": "Where (partial index)",
+  "schema.noIndexes": "No indexes.",
+  "schema.expression": "expression",
+  "schema.unique": "Unique",
+  "schema.renameIndex": "Rename index",
+  "schema.newName": "New name",
+  "schema.dropIndex": "Drop index",
+  "schema.dropIndexHint":
+    "Drop the index {name}? Queries that use it get slower; the data stays.",
+  "schema.policies": "Policies",
+  "schema.command": "Command",
+  "schema.roles": "Roles",
+  "schema.noPoliciesEnabled":
+    "No policies: with row level security enabled, the application's role sees no rows.",
+  "schema.noPolicies": "No policies.",
+  "schema.restrictive": "Restrictive",
+  "schema.permissive": "Permissive",
+  "schema.policyMode": "Mode",
+  "schema.editPolicy": "Edit policy",
+  "schema.editPolicyTitle": "Edit policy {name}",
+  "schema.editPolicyHint":
+    "Command and mode stay; empty expressions stay as they are.",
+  "schema.dropPolicy": "Drop policy",
+  "schema.dropPolicyHint":
+    "Drop the policy {name} of {table}? Rows it allowed are no longer visible to its roles unless another policy allows them.",
+  "schema.table": "Table",
+  "schema.columnsHint": "Separated by commas, in order.",
+  "schema.indexName": "Name",
+  "schema.indexNameHint": "Empty: generated from the table and columns.",
+  "schema.method": "Method",
+  "schema.whereHint": "Only rows matching this condition are indexed.",
+  "schema.referencesTable": "Referenced table",
+  "schema.referencesSchema": "Referenced schema",
+  "schema.referencesColumns": "Referenced columns",
+  "schema.referencesColumnsHint": "Empty: the referenced table's primary key.",
+  "schema.constraintName": "Constraint name",
+  "schema.constraintNameHint": "Empty: generated from the table and columns.",
+  "schema.rolesHint":
+    "Separated by commas. {app} is the application's role, {owner} runs migrations, public means every role.",
+  "schema.rolesHintPlain": "Separated by commas; public means every role.",
+  "schema.usingHint": "Rows the role sees, updates and deletes.",
+  "schema.withCheckHint":
+    "Rows the role may insert or update to; empty: the USING expression.",
+  "dbBranches.title": "Branches",
+  "dbBranches.hint":
+    "Manual branches of this application database: a database of its own to try a migration or change against, without a preview deployment.",
+  "dbBranches.quota":
+    "This application already has 10 database branches (previews and manual branches together). Delete one first.",
+  "dbBranches.notSupported":
+    "Only an application's database can be branched, not a standalone database or a branch.",
+  "dbBranches.inUse":
+    "An environment still binds this branch's database. Remove the binding first.",
+  "dbBranches.taken":
+    "A branch or database of this name exists already. Choose another name.",
+  "dbBranches.forbidden":
+    "Only editors and admins can create or delete branches.",
+  "dbBranches.limitSqlite":
+    "Branches exist for an application's database only and share the application's 10 database branches with its previews. A branch is ready within seconds.",
+  "dbBranches.limitPostgres":
+    "Branches share the application's 10 database branches with its previews. Each becomes a standalone database with the base's roles; a full copy holds at most 5 GiB.",
+  "dbBranches.create": "Create branch",
+  "dbBranches.createHint":
+    "A new database in the environment branch-<name>, made from this one.",
+  "dbBranches.nameHint":
+    "1–30 lowercase letters, digits and hyphens, starting with a letter.",
+  "dbBranches.mode": "Content",
+  "dbBranches.modeHint": "What the branch starts with.",
+  "dbBranches.modeSchema": "Schema and migration history (default)",
+  "dbBranches.modeCopy": "Full copy with data",
+  "dbBranches.modeEmpty": "Empty",
+  "dbBranches.mode.schema": "Schema",
+  "dbBranches.mode.copy": "Copy",
+  "dbBranches.mode.empty": "Empty",
+  "dbBranches.status.pending": "Pending",
+  "dbBranches.status.copying": "Copying",
+  "dbBranches.status.ready": "Ready",
+  "dbBranches.status.failed": "Failed",
+  "dbBranches.environment": "Environment",
+  "dbBranches.branchedAt": "Branched",
+  "dbBranches.empty": "No branches yet.",
+  "dbBranches.emptyHint":
+    "Create a branch to try a migration on a copy of this database.",
+  "dbBranches.open": "Open database",
+  "dbBranches.delete": "Delete branch",
+  "dbBranches.deleteConfirm":
+    "Delete the branch {name} with its database and data? This cannot be undone.",
+  "dbBranches.deleted": "Branch deleted",
   "advisors.title": "Advisors",
   "advisors.insights": "Advisors & queries",
   "advisors.hint":
@@ -3816,7 +3973,8 @@ export const en = {
   "nav.turnKeys": "TURN keys",
   "nav.realtimeUsage": "Usage",
   "realtime.keysTitle": "TURN keys",
-  "realtime.keysHint": "Your backend asks the credentials API for short-lived ICE servers with a key's token and passes them to its clients; the edges relay WebRTC media for them.",
+  "realtime.keysHint":
+    "Your backend asks the credentials API for short-lived ICE servers with a key's token and passes them to its clients; the edges relay WebRTC media for them.",
   "realtime.newKey": "Create TURN key",
   "realtime.keyId": "Key ID",
   "realtime.scope": "Scope",
@@ -3825,14 +3983,18 @@ export const en = {
   "realtime.scopeBinding": "realtime binding ({environment})",
   "realtime.emptyKeys": "No TURN keys yet.",
   "realtime.deleteKey": "Delete key",
-  "realtime.deleteKeyConfirm": "Delete this key? Every credential issued under it stops working within seconds.",
+  "realtime.deleteKeyConfirm":
+    "Delete this key? Every credential issued under it stops working within seconds.",
   "realtime.credentials": "Credentials API",
-  "realtime.credentialsHint": "Compatible with Cloudflare's TURN service: replace https://rtc.live.cloudflare.com/v1 by this installation's /realtime/v1.",
+  "realtime.credentialsHint":
+    "Compatible with Cloudflare's TURN service: replace https://rtc.live.cloudflare.com/v1 by this installation's /realtime/v1.",
   "realtime.application": "Application",
   "realtime.applicationHint": "Optional: the key belongs to one application.",
-  "realtime.keySecretHint": "The key ID (first line) and its token (second line). The token is not shown again; store it as a secret of your backend.",
+  "realtime.keySecretHint":
+    "The key ID (first line) and its token (second line). The token is not shown again; store it as a secret of your backend.",
   "realtime.usageTitle": "Realtime usage",
-  "realtime.usageHint": "TURN allocations and relayed bytes per key and day, as the edges report them.",
+  "realtime.usageHint":
+    "TURN allocations and relayed bytes per key and day, as the edges report them.",
   "realtime.lastDays": "Last {days} days",
   "realtime.relayed": "Relayed traffic",
   "realtime.relayedTotal": "{total} from peers to clients in this range.",
@@ -3846,25 +4008,31 @@ export const en = {
   "nav.realtimeSessions": "Sessions",
   "nav.realtimeMeetings": "Meetings",
   "realtime.appsTitle": "Realtime apps",
-  "realtime.appsHint": "Apps of opngw's SFU, like Cloudflare Realtime: your backend creates sessions and tracks with the app's secret; meetings belong to an app.",
+  "realtime.appsHint":
+    "Apps of opngw's SFU, like Cloudflare Realtime: your backend creates sessions and tracks with the app's secret; meetings belong to an app.",
   "realtime.newApp": "Create app",
   "realtime.appId": "App ID",
   "realtime.meetingsLink": "Meetings",
   "realtime.emptyApps": "No realtime apps yet.",
   "realtime.deleteApp": "Delete app",
-  "realtime.deleteAppConfirm": "Delete this app? Its meetings go with it and its secret stops working.",
+  "realtime.deleteAppConfirm":
+    "Delete this app? Its meetings go with it and its secret stops working.",
   "realtime.sfuApi": "SFU API",
-  "realtime.sfuApiHint": "Compatible with Cloudflare Realtime SFU: replace https://rtc.live.cloudflare.com/v1 by this installation's /realtime/v1.",
-  "realtime.appSecretHint": "The app ID (first line) and its secret (second line). The secret is not shown again; store it as a secret of your backend.",
+  "realtime.sfuApiHint":
+    "Compatible with Cloudflare Realtime SFU: replace https://rtc.live.cloudflare.com/v1 by this installation's /realtime/v1.",
+  "realtime.appSecretHint":
+    "The app ID (first line) and its secret (second line). The secret is not shown again; store it as a secret of your backend.",
   "realtime.sessionsTitle": "Realtime sessions",
-  "realtime.sessionsHint": "Open SFU sessions of your apps with their tracks, as the media nodes report them.",
+  "realtime.sessionsHint":
+    "Open SFU sessions of your apps with their tracks, as the media nodes report them.",
   "realtime.session": "Session",
   "realtime.app": "App",
   "realtime.tracks": "Tracks",
   "realtime.node": "Media node",
   "realtime.emptySessions": "No open sessions.",
   "realtime.meetingsTitle": "Meetings",
-  "realtime.meetingsHint": "Meetings of an app, like RealtimeKit: your backend adds participants through the realtime binding or the API and hands each its token.",
+  "realtime.meetingsHint":
+    "Meetings of an app, like RealtimeKit: your backend adds participants through the realtime binding or the API and hands each its token.",
   "realtime.meeting": "Meeting",
   "realtime.status": "Status",
   "realtime.active": "Active",

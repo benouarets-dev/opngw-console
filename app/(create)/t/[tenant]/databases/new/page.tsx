@@ -4,6 +4,7 @@ import { getT } from "@/lib/i18n/server"
 import { getTenant } from "@/lib/session"
 
 import { createDatabase } from "@/app/(console)/t/[tenant]/databases/actions"
+import { RegionFields } from "@/app/(console)/t/[tenant]/databases/region-fields"
 
 /** A new SQLite database of the tenant. */
 export default async function NewDatabasePage({
@@ -68,18 +69,7 @@ export default async function NewDatabasePage({
                   { value: "auto", label: t("databases.replicationAuto") },
                 ]}
               />
-              <TextField
-                name="primary_region"
-                label={t("databases.primaryRegion")}
-                description={t("databases.primaryRegionHint")}
-                placeholder="eu-central"
-              />
-              <TextField
-                name="regions"
-                label={t("databases.replicaRegions")}
-                description={t("databases.replicaRegionsHint")}
-                placeholder="eu-central, us-east"
-              />
+              <RegionFields tenant={tenant} primary="choose" />
             </>
           ),
         },

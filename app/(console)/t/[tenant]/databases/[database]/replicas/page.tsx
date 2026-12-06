@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/app/action-form"
 import { DataTable } from "@/components/app/data-table"
 import { NameCell } from "@/components/app/name-cell"
 import { Pager } from "@/components/app/pager"
-import { SelectField, TextField } from "@/components/page/fields"
+import { SelectField } from "@/components/page/fields"
 import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge } from "@/components/opngw/status-badge"
 import { ApiError, control, load } from "@/lib/control"
@@ -14,6 +14,7 @@ import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import { canWrite, getTenant } from "@/lib/session"
 import type { DatabaseReplica, HostedDatabase } from "@/lib/types"
 
+import { RegionFields } from "../../region-fields"
 import { DatabaseTabs } from "../tabs"
 import { setReadReplication } from "./actions"
 
@@ -99,30 +100,14 @@ export default async function DatabaseReplicasPage({
               { value: "auto", label: t("databases.replicationAuto") },
             ]}
           />
-          <TextField
-            name="regions"
-            label={t("databases.replicaRegions")}
-            description={t("databases.replicaRegionsHint")}
-            disabled={!writable}
-            defaultValue={replication.regions.join(", ")}
-            placeholder="eu-central, us-east"
-          />
-          <TextField
-            name="primary_region_view"
-            label={t("databases.primaryRegion")}
-            description={t("databases.primaryRegionFixed")}
-            disabled
-            defaultValue={
-              replication.primary_region ?? t("databases.anyRegion")
-            }
-          />
-          {replication.primary_region && (
-            <input
-              type="hidden"
-              name="primary_region"
-              value={replication.primary_region}
+          <div className="flex flex-col gap-4 md:col-span-2">
+            <RegionFields
+              tenant={tenant}
+              primary={{ fixed: replication.primary_region }}
+              selected={replication.regions}
+              disabled={!writable}
             />
-          )}
+          </div>
         </div>
       </ActionForm>
       <DataTable

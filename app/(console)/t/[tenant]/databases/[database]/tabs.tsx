@@ -1,7 +1,7 @@
 import { LinkTabs } from "@/components/app/link-tabs"
 import { getT } from "@/lib/i18n/server"
 
-/** Overview, replicas and advisors of a SQLite database. */
+/** Overview, schema, branches, replicas and advisors of a SQLite database. */
 export async function DatabaseTabs({
   tenant,
   database,
@@ -9,7 +9,7 @@ export async function DatabaseTabs({
 }: {
   tenant: string
   database: string
-  value: "overview" | "replicas" | "advisors"
+  value: "overview" | "schema" | "branches" | "replicas" | "advisors"
 }) {
   const t = await getT()
   const base = `/t/${tenant}/databases/${database}`
@@ -19,6 +19,12 @@ export async function DatabaseTabs({
       label={t("databases.sections")}
       tabs={[
         { value: "overview", label: t("databases.overview"), href: base },
+        { value: "schema", label: t("schema.title"), href: `${base}/schema` },
+        {
+          value: "branches",
+          label: t("dbBranches.title"),
+          href: `${base}/branches`,
+        },
         {
           value: "replicas",
           label: t("databases.replicas"),

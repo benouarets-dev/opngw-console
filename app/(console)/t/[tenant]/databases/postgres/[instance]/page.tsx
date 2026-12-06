@@ -2,9 +2,11 @@ import {
   ActivityIcon,
   AlertCircleIcon,
   DownloadIcon,
+  GitBranchIcon,
   HistoryIcon,
   InfoIcon,
   LayersIcon,
+  ListTreeIcon,
   ShieldCheckIcon,
   TableIcon,
   Trash2Icon,
@@ -139,6 +141,26 @@ export default async function PostgresPage({
           >
             <TableIcon data-icon="inline-start" />
             {t("editor.open")}
+          </Button>
+        )}
+        {instance.deployed && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={`${base}/schema`} />}
+          >
+            <ListTreeIcon data-icon="inline-start" />
+            {t("schema.title")}
+          </Button>
+        )}
+        {app && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={`${base}/branches`} />}
+          >
+            <GitBranchIcon data-icon="inline-start" />
+            {t("dbBranches.title")}
           </Button>
         )}
         {instance.deployed && (

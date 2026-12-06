@@ -2309,10 +2309,10 @@ export const de: Messages = {
   "databases.replicationAuto": "Auto",
   "databases.replicaRegions": "Replikat-Regionen",
   "databases.replicaRegionsHint":
-    "Durch Kommas getrennt; leer: jede Region mit einem Datenbank-Node.",
+    "Wo Replicas mit Auto laufen; keine gewählt: jede Region mit einem Datenbank-Node.",
   "databases.primaryRegion": "Primary-Region",
   "databases.primaryRegionHint":
-    "Wo der Primary liegt; nach dem Anlegen fest. Leer: der älteste Datenbank-Node.",
+    "Wo der Primary liegt; nach dem Anlegen fest. Beliebige Region: der älteste Datenbank-Node.",
   "databases.primaryRegionFixed": "Beim Anlegen der Datenbank gewählt.",
   "databases.anyRegion": "Beliebige Region",
   "databases.replicaNode": "Node",
@@ -2325,6 +2325,167 @@ export const de: Messages = {
   "databases.replicaCommits": "{count} Commits",
   "databases.replicaNoAnswer": "Node hat nicht geantwortet",
   "databases.noReplicas": "Noch hält kein Datenbank-Node diese Datenbank.",
+  "databases.regionNodes": "{region} ({count} Nodes)",
+  "databases.defaultRegion": "Standard",
+  "databases.noRegions":
+    "Noch nennt kein Datenbank-Node eine Region; Replicas liegen auf jedem Datenbank-Node.",
+  "databases.nodesWithoutRegion":
+    "{count} Datenbank-Nodes haben keine Region. Sie halten einen Primary nur ohne Primary-Region und Replicas nur, wenn keine Replica-Region gewählt ist.",
+  "schema.title": "Schema",
+  "schema.hint":
+    "Tabellen mit Spalten, Indizes und Relationen, auf PostgreSQL auch Row Level Security und Policies. Jede Änderung zeigt ihr SQL, bevor sie läuft.",
+  "schema.forbidden":
+    "Eine Schemaänderung anzuwenden braucht Deploy-Rechte (Operator oder Admin). Das SQL lässt sich trotzdem ansehen.",
+  "schema.applied": "Angewendet",
+  "schema.appliedIn": "In einer Transaktion in {ms} ms festgeschrieben.",
+  "schema.appliedHint": "In einer Transaktion festgeschrieben.",
+  "schema.appliedSql": "Angewendetes SQL",
+  "schema.previewHint":
+    "Ein Probelauf hat diese Anweisungen erzeugt. Noch ist nichts geändert; Anwenden führt sie in einer Transaktion aus.",
+  "schema.generatedSql": "Erzeugtes SQL",
+  "schema.previewOnly":
+    "Nur Operatoren und Admins können Schemaänderungen anwenden; das SQL lässt sich ansehen.",
+  "schema.apply": "Anwenden",
+  "schema.preview": "SQL ansehen",
+  "schema.tableFilter": "Tabelle",
+  "schema.tableFilterHint": "Alle Tabellen",
+  "schema.show": "Anzeigen",
+  "schema.createIndex": "Index anlegen",
+  "schema.createIndexHint":
+    "Ein Index auf einer oder mehreren Spalten, optional eindeutig oder partiell.",
+  "schema.addForeignKey": "Fremdschlüssel hinzufügen",
+  "schema.foreignKeyHint":
+    "Eine Relation von Spalten einer Tabelle zum Schlüssel einer anderen.",
+  "schema.createPolicy": "Policy anlegen",
+  "schema.createPolicyOn": "Policy auf {table} anlegen",
+  "schema.policyHint":
+    "Eine Row-Level-Security-Policy: welche Zeilen eine Rolle sieht (USING) und schreiben darf (WITH CHECK). Sie greift, sobald Row Level Security aktiviert ist.",
+  "schema.truncated":
+    "Dieses Schema hat mehr als 500 Tabellen; nur die ersten 500 werden gezeigt. Nach Tabelle filtern, um die übrigen zu sehen.",
+  "schema.sqliteLimits":
+    "SQLite kann Fremdschlüssel bestehender Tabellen nicht ändern und hat keine Row Level Security; Indizes lassen sich hier anlegen und entfernen.",
+  "schema.relations": "Relationen",
+  "schema.relationsHint":
+    "Die Fremdschlüssel zwischen den Tabellen dieses Schemas.",
+  "schema.from": "Von",
+  "schema.to": "Nach",
+  "schema.onDelete": "Beim Löschen",
+  "schema.onUpdate": "Beim Ändern",
+  "schema.noRelations": "Keine Fremdschlüssel in diesem Schema.",
+  "schema.editForeignKey": "Fremdschlüssel bearbeiten",
+  "schema.editForeignKeyTitle": "Fremdschlüssel {name} bearbeiten",
+  "schema.editForeignKeyHint":
+    "Der Schlüssel wird entfernt und mit der neuen Definition wieder hinzugefügt, in einer Transaktion.",
+  "schema.dropForeignKey": "Fremdschlüssel entfernen",
+  "schema.dropForeignKeyHint":
+    "Den Fremdschlüssel {name} von {table} entfernen? Die Daten bleiben.",
+  "schema.rlsForced": "RLS erzwungen",
+  "schema.rlsEnabled": "RLS aktiv",
+  "schema.rlsDisabled": "RLS aus",
+  "schema.tableSummary":
+    "{columns} Spalten · {indexes} Indizes · {keys} Fremdschlüssel",
+  "schema.rowSecurity": "Row Level Security",
+  "schema.rowSecurityTitle": "Row Level Security von {table}",
+  "schema.rowSecurityHint":
+    "Mit aktiver Row Level Security sieht die Rolle der Anwendung nur die Zeilen, die ihre Policies erlauben; ohne Policy sieht sie keine.",
+  "schema.rlsEnable": "Row Level Security aktivieren",
+  "schema.rlsEnableHint": "ENABLE ROW LEVEL SECURITY",
+  "schema.rlsForce": "Auch für den Tabelleneigentümer erzwingen",
+  "schema.rlsForceHint":
+    "FORCE ROW LEVEL SECURITY: auch die Eigentümerrolle (Migrationen) ist an die Policies gebunden.",
+  "schema.indexes": "Indizes",
+  "schema.columns": "Spalten",
+  "schema.indexKind": "Art",
+  "schema.where": "Where (partieller Index)",
+  "schema.noIndexes": "Keine Indizes.",
+  "schema.expression": "Ausdruck",
+  "schema.unique": "Eindeutig",
+  "schema.renameIndex": "Index umbenennen",
+  "schema.newName": "Neuer Name",
+  "schema.dropIndex": "Index entfernen",
+  "schema.dropIndexHint":
+    "Den Index {name} entfernen? Abfragen, die ihn nutzen, werden langsamer; die Daten bleiben.",
+  "schema.policies": "Policies",
+  "schema.command": "Befehl",
+  "schema.roles": "Rollen",
+  "schema.noPoliciesEnabled":
+    "Keine Policies: mit aktiver Row Level Security sieht die Rolle der Anwendung keine Zeilen.",
+  "schema.noPolicies": "Keine Policies.",
+  "schema.restrictive": "Restriktiv",
+  "schema.permissive": "Permissiv",
+  "schema.policyMode": "Modus",
+  "schema.editPolicy": "Policy bearbeiten",
+  "schema.editPolicyTitle": "Policy {name} bearbeiten",
+  "schema.editPolicyHint":
+    "Befehl und Modus bleiben; leere Ausdrücke bleiben unverändert.",
+  "schema.dropPolicy": "Policy entfernen",
+  "schema.dropPolicyHint":
+    "Die Policy {name} von {table} entfernen? Zeilen, die sie erlaubt hat, sehen ihre Rollen nur noch, wenn eine andere Policy sie erlaubt.",
+  "schema.table": "Tabelle",
+  "schema.columnsHint": "Durch Kommas getrennt, in Reihenfolge.",
+  "schema.indexName": "Name",
+  "schema.indexNameHint": "Leer: aus Tabelle und Spalten erzeugt.",
+  "schema.method": "Methode",
+  "schema.whereHint":
+    "Nur Zeilen, die diese Bedingung erfüllen, werden indiziert.",
+  "schema.referencesTable": "Referenzierte Tabelle",
+  "schema.referencesSchema": "Referenziertes Schema",
+  "schema.referencesColumns": "Referenzierte Spalten",
+  "schema.referencesColumnsHint":
+    "Leer: der Primärschlüssel der referenzierten Tabelle.",
+  "schema.constraintName": "Constraint-Name",
+  "schema.constraintNameHint": "Leer: aus Tabelle und Spalten erzeugt.",
+  "schema.rolesHint":
+    "Durch Kommas getrennt. {app} ist die Rolle der Anwendung, {owner} führt Migrationen aus, public steht für jede Rolle.",
+  "schema.rolesHintPlain":
+    "Durch Kommas getrennt; public steht für jede Rolle.",
+  "schema.usingHint": "Zeilen, die die Rolle sieht, ändert und löscht.",
+  "schema.withCheckHint":
+    "Zeilen, die die Rolle einfügen oder durch Ändern erzeugen darf; leer: der USING-Ausdruck.",
+  "dbBranches.title": "Branches",
+  "dbBranches.hint":
+    "Manuelle Branches dieser Anwendungsdatenbank: eine eigene Datenbank, um eine Migration oder Änderung auszuprobieren, ohne Preview-Deployment.",
+  "dbBranches.quota":
+    "Diese Anwendung hat bereits 10 Datenbank-Branches (Previews und manuelle Branches zusammen). Zuerst einen löschen.",
+  "dbBranches.notSupported":
+    "Nur die Datenbank einer Anwendung lässt sich branchen, keine eigenständige Datenbank und kein Branch.",
+  "dbBranches.inUse":
+    "Eine Umgebung bindet die Datenbank dieses Branches noch. Zuerst die Bindung entfernen.",
+  "dbBranches.taken":
+    "Ein Branch oder eine Datenbank mit diesem Namen existiert bereits. Einen anderen Namen wählen.",
+  "dbBranches.forbidden":
+    "Nur Editoren und Admins können Branches anlegen oder löschen.",
+  "dbBranches.limitSqlite":
+    "Branches gibt es nur für die Datenbank einer Anwendung; sie teilen sich die 10 Datenbank-Branches der Anwendung mit ihren Previews. Ein Branch ist in Sekunden bereit.",
+  "dbBranches.limitPostgres":
+    "Branches teilen sich die 10 Datenbank-Branches der Anwendung mit ihren Previews. Jeder wird eine eigenständige Datenbank mit den Rollen der Basis; eine vollständige Kopie fasst höchstens 5 GiB.",
+  "dbBranches.create": "Branch anlegen",
+  "dbBranches.createHint":
+    "Eine neue Datenbank in der Umgebung branch-<name>, aus dieser erzeugt.",
+  "dbBranches.nameHint":
+    "1–30 Kleinbuchstaben, Ziffern und Bindestriche, beginnend mit einem Buchstaben.",
+  "dbBranches.mode": "Inhalt",
+  "dbBranches.modeHint": "Womit der Branch beginnt.",
+  "dbBranches.modeSchema": "Schema und Migrationsverlauf (Standard)",
+  "dbBranches.modeCopy": "Vollständige Kopie mit Daten",
+  "dbBranches.modeEmpty": "Leer",
+  "dbBranches.mode.schema": "Schema",
+  "dbBranches.mode.copy": "Kopie",
+  "dbBranches.mode.empty": "Leer",
+  "dbBranches.status.pending": "Wartet",
+  "dbBranches.status.copying": "Wird kopiert",
+  "dbBranches.status.ready": "Bereit",
+  "dbBranches.status.failed": "Fehlgeschlagen",
+  "dbBranches.environment": "Umgebung",
+  "dbBranches.branchedAt": "Abgezweigt",
+  "dbBranches.empty": "Noch keine Branches.",
+  "dbBranches.emptyHint":
+    "Einen Branch anlegen, um eine Migration an einer Kopie dieser Datenbank auszuprobieren.",
+  "dbBranches.open": "Datenbank öffnen",
+  "dbBranches.delete": "Branch löschen",
+  "dbBranches.deleteConfirm":
+    "Den Branch {name} mit seiner Datenbank und ihren Daten löschen? Das lässt sich nicht rückgängig machen.",
+  "dbBranches.deleted": "Branch gelöscht",
   "advisors.title": "Advisors",
   "advisors.insights": "Advisors & Abfragen",
   "advisors.hint":
@@ -3891,7 +4052,8 @@ export const de: Messages = {
   "nav.turnKeys": "TURN-Schlüssel",
   "nav.realtimeUsage": "Nutzung",
   "realtime.keysTitle": "TURN-Schlüssel",
-  "realtime.keysHint": "Dein Backend holt mit dem Token eines Schlüssels kurzlebige ICE-Server von der Credentials-API und gibt sie an seine Clients weiter; die Edges leiten deren WebRTC-Medien weiter.",
+  "realtime.keysHint":
+    "Dein Backend holt mit dem Token eines Schlüssels kurzlebige ICE-Server von der Credentials-API und gibt sie an seine Clients weiter; die Edges leiten deren WebRTC-Medien weiter.",
   "realtime.newKey": "TURN-Schlüssel erstellen",
   "realtime.keyId": "Schlüssel-ID",
   "realtime.scope": "Geltung",
@@ -3900,14 +4062,19 @@ export const de: Messages = {
   "realtime.scopeBinding": "realtime-Binding ({environment})",
   "realtime.emptyKeys": "Noch keine TURN-Schlüssel.",
   "realtime.deleteKey": "Schlüssel löschen",
-  "realtime.deleteKeyConfirm": "Diesen Schlüssel löschen? Alle damit ausgestellten Zugangsdaten hören innerhalb von Sekunden auf zu funktionieren.",
+  "realtime.deleteKeyConfirm":
+    "Diesen Schlüssel löschen? Alle damit ausgestellten Zugangsdaten hören innerhalb von Sekunden auf zu funktionieren.",
   "realtime.credentials": "Credentials-API",
-  "realtime.credentialsHint": "Kompatibel mit Cloudflares TURN-Dienst: ersetze https://rtc.live.cloudflare.com/v1 durch /realtime/v1 dieser Installation.",
+  "realtime.credentialsHint":
+    "Kompatibel mit Cloudflares TURN-Dienst: ersetze https://rtc.live.cloudflare.com/v1 durch /realtime/v1 dieser Installation.",
   "realtime.application": "Anwendung",
-  "realtime.applicationHint": "Optional: Der Schlüssel gehört zu einer Anwendung.",
-  "realtime.keySecretHint": "Die Schlüssel-ID (erste Zeile) und ihr Token (zweite Zeile). Das Token wird nicht noch einmal angezeigt; speichere es als Secret deines Backends.",
+  "realtime.applicationHint":
+    "Optional: Der Schlüssel gehört zu einer Anwendung.",
+  "realtime.keySecretHint":
+    "Die Schlüssel-ID (erste Zeile) und ihr Token (zweite Zeile). Das Token wird nicht noch einmal angezeigt; speichere es als Secret deines Backends.",
   "realtime.usageTitle": "Realtime-Nutzung",
-  "realtime.usageHint": "TURN-Allokationen und weitergeleitete Bytes pro Schlüssel und Tag, wie die Edges sie melden.",
+  "realtime.usageHint":
+    "TURN-Allokationen und weitergeleitete Bytes pro Schlüssel und Tag, wie die Edges sie melden.",
   "realtime.lastDays": "Letzte {days} Tage",
   "realtime.relayed": "Weitergeleiteter Verkehr",
   "realtime.relayedTotal": "{total} von Peers zu Clients in diesem Zeitraum.",
@@ -3921,25 +4088,31 @@ export const de: Messages = {
   "nav.realtimeSessions": "Sitzungen",
   "nav.realtimeMeetings": "Meetings",
   "realtime.appsTitle": "Realtime-Apps",
-  "realtime.appsHint": "Apps der SFU von opngw, wie bei Cloudflare Realtime: dein Backend erstellt mit dem Secret der App Sitzungen und Tracks; Meetings gehören zu einer App.",
+  "realtime.appsHint":
+    "Apps der SFU von opngw, wie bei Cloudflare Realtime: dein Backend erstellt mit dem Secret der App Sitzungen und Tracks; Meetings gehören zu einer App.",
   "realtime.newApp": "App erstellen",
   "realtime.appId": "App-ID",
   "realtime.meetingsLink": "Meetings",
   "realtime.emptyApps": "Noch keine Realtime-Apps.",
   "realtime.deleteApp": "App löschen",
-  "realtime.deleteAppConfirm": "Diese App löschen? Ihre Meetings werden mitgelöscht und ihr Secret funktioniert nicht mehr.",
+  "realtime.deleteAppConfirm":
+    "Diese App löschen? Ihre Meetings werden mitgelöscht und ihr Secret funktioniert nicht mehr.",
   "realtime.sfuApi": "SFU-API",
-  "realtime.sfuApiHint": "Kompatibel mit Cloudflare Realtime SFU: ersetze https://rtc.live.cloudflare.com/v1 durch /realtime/v1 dieser Installation.",
-  "realtime.appSecretHint": "Die App-ID (erste Zeile) und ihr Secret (zweite Zeile). Das Secret wird nicht noch einmal angezeigt; speichere es als Secret deines Backends.",
+  "realtime.sfuApiHint":
+    "Kompatibel mit Cloudflare Realtime SFU: ersetze https://rtc.live.cloudflare.com/v1 durch /realtime/v1 dieser Installation.",
+  "realtime.appSecretHint":
+    "Die App-ID (erste Zeile) und ihr Secret (zweite Zeile). Das Secret wird nicht noch einmal angezeigt; speichere es als Secret deines Backends.",
   "realtime.sessionsTitle": "Realtime-Sitzungen",
-  "realtime.sessionsHint": "Offene SFU-Sitzungen deiner Apps mit ihren Tracks, wie die Media-Nodes sie melden.",
+  "realtime.sessionsHint":
+    "Offene SFU-Sitzungen deiner Apps mit ihren Tracks, wie die Media-Nodes sie melden.",
   "realtime.session": "Sitzung",
   "realtime.app": "App",
   "realtime.tracks": "Tracks",
   "realtime.node": "Media-Node",
   "realtime.emptySessions": "Keine offenen Sitzungen.",
   "realtime.meetingsTitle": "Meetings",
-  "realtime.meetingsHint": "Meetings einer App, wie bei RealtimeKit: dein Backend fügt Teilnehmende über das realtime-Binding oder die API hinzu und gibt jedem sein Token.",
+  "realtime.meetingsHint":
+    "Meetings einer App, wie bei RealtimeKit: dein Backend fügt Teilnehmende über das realtime-Binding oder die API hinzu und gibt jedem sein Token.",
   "realtime.meeting": "Meeting",
   "realtime.status": "Status",
   "realtime.active": "Aktiv",

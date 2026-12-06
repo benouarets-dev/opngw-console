@@ -7,8 +7,9 @@ import { getT } from "@/lib/i18n/server"
 import type { PostgresInstance } from "@/lib/types"
 
 /**
- * Header of a PostgreSQL instance's advisors, statement statistics and slow query log (opngw
- * ADR-0126 addendum): its name, the section's hint and the tabs between them.
+ * Header of a PostgreSQL instance's schema, branches, advisors, statement statistics and slow
+ * query log (opngw ADR-0126 and ADR-0120 addenda): its name, the section's hint and the tabs
+ * between them.
  */
 export async function InsightsHeader({
   tenant,
@@ -17,7 +18,7 @@ export async function InsightsHeader({
 }: {
   tenant: string
   instance: string
-  value: "advisors" | "query-stats" | "query-logs"
+  value: "schema" | "branches" | "advisors" | "query-stats" | "query-logs"
 }) {
   let loaded: PostgresInstance
   try {
@@ -31,6 +32,8 @@ export async function InsightsHeader({
   const t = await getT()
   const base = `/t/${tenant}/databases/postgres/${encodeURIComponent(instance)}`
   const hint = {
+    schema: t("schema.hint"),
+    branches: t("dbBranches.hint"),
     advisors: t("advisors.hint"),
     "query-stats": t("queryStats.hint"),
     "query-logs": t("queryLogs.hint"),
@@ -40,9 +43,20 @@ export async function InsightsHeader({
       <PageHeader title={loaded.resource} description={hint} />
       <LinkTabs
         value={value}
-        label={t("advisors.insights")}
+        label={t("databases.sections")}
         tabs={[
           { value: "overview", label: t("databases.overview"), href: base },
+          { value: "schema", label: t("schema.title"), href: `${base}/schema` },
+          // Manual branches exist for an application's instance only (ADR-0120 addendum).
+          ...(loaded.kind === "application"
+            ? [
+                {
+                  value: "branches",
+                  label: t("dbBranches.title"),
+                  href: `${base}/branches`,
+                },
+              ]
+            : []),
           {
             value: "advisors",
             label: t("advisors.title"),

@@ -1440,6 +1440,120 @@ export interface DatabaseReplica {
   } | null
 }
 
+/** The regions of the approved database nodes (ADR-0125 addendum), for region pickers. */
+export interface DatabaseRegions {
+  regions: { region: string; nodes: number }[]
+  /** The region of the oldest database node, where a primary without a region lives. */
+  default_region: string | null
+  /** Approved database nodes without a region. */
+  nodes_without_region: number
+}
+
+/** A column in the schema editor (ADR-0126 addendum). */
+export interface SchemaColumn {
+  name: string
+  type: string | null
+  nullable: boolean
+  default: string | null
+  primary_key: boolean
+  identity?: string | null
+  generated?: string | null
+}
+
+/** An index; `columns` holds `null` for an expression. */
+export interface SchemaIndex {
+  name: string
+  columns: (string | null)[]
+  unique: boolean
+  primary: boolean
+  /** The `WHERE` of a partial index. */
+  predicate: string | null
+  /** PostgreSQL: `btree`, `hash`, `gin`, … */
+  method: string | null
+  definition: string | null
+}
+
+/** A referential action of a foreign key. */
+export type ForeignKeyAction =
+  "no_action" | "restrict" | "cascade" | "set_null" | "set_default"
+
+/** A foreign key (a relation); SQLite keeps no constraint name. */
+export interface SchemaForeignKey {
+  name: string | null
+  columns: string[]
+  references: { schema: string; table: string; columns: string[] }
+  on_delete: ForeignKeyAction
+  on_update: ForeignKeyAction
+  definition: string | null
+}
+
+/** A row level security policy (PostgreSQL). */
+export interface SchemaPolicy {
+  name: string
+  command: "all" | "select" | "insert" | "update" | "delete"
+  permissive: boolean
+  roles: string[]
+  using: string | null
+  with_check: string | null
+}
+
+/** A table or view with its structure. */
+export interface SchemaTable {
+  schema: string
+  name: string
+  kind:
+    | "table"
+    | "view"
+    | "materialized_view"
+    | "foreign_table"
+    | "partitioned_table"
+  columns: SchemaColumn[]
+  indexes: SchemaIndex[]
+  foreign_keys: SchemaForeignKey[]
+  /** PostgreSQL only. */
+  row_security: { enabled: boolean; forced: boolean } | null
+  policies: SchemaPolicy[]
+}
+
+/** `GET …/editor/schema` (ADR-0126 addendum). */
+export interface DatabaseSchema {
+  engine: "sqlite" | "postgres"
+  schema: string
+  tables: SchemaTable[]
+  /** More than 500 tables: filter with `table`. */
+  truncated: boolean
+  /** PostgreSQL: the owner (migrations) and application roles. */
+  roles: { owner: string; app: string } | null
+}
+
+/** The answer of a schema change: its statements, and whether they ran. */
+export interface SchemaChange {
+  sql: string
+  statements: string[]
+  dry_run: boolean
+  applied: boolean
+  duration_ms: number | null
+}
+
+/** A manual branch of an application database (ADR-0120 addendum). */
+export interface ManualBranch {
+  name: string
+  kind: "sqlite" | "postgres"
+  mode: "schema" | "copy" | "empty"
+  status: "pending" | "copying" | "ready" | "failed"
+  message: string | null
+  application_id: string
+  source_environment: string
+  resource: string
+  source: string
+  created_at: string
+  branched_at: string | null
+  bytes: number | null
+  database_id: string | null
+  postgres_instance: string | null
+  postgres_database: string | null
+}
+
 /** A finding of the security and performance advisors (ADR-0126 addendum). */
 export interface AdvisorFinding {
   name: string
