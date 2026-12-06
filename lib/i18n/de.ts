@@ -2581,6 +2581,39 @@ export const de: Messages = {
   "storage.signedRevokeConfirm":
     "Jede signierte URL dieses Buckets funktioniert sofort nicht mehr. Das lässt sich nicht rückgängig machen.",
   "storage.signedRevoked": "Signierte URLs widerrufen",
+  "storage.replication": "Replikation",
+  "storage.replicationHint":
+    "Wo der Bucket liegt: sein Replica-Set auf den Storage-Knoten seiner Region, der Primary zuerst.",
+  "storage.replicationNone": "Dieser Bucket wird nicht repliziert.",
+  "storage.replicationStatus": "Status",
+  "storage.replicationFactor": "Replikationsfaktor",
+  "storage.replicationEpoch": "Epoche",
+  "storage.replicationEpochHint": "Steigt bei jedem Wechsel des Primary.",
+  "storage.replicas": "Replikate",
+  "storage.replicasEmpty": "Noch keine Replikate.",
+  "storage.replicaNode": "Knoten",
+  "storage.replicaRole": "Rolle",
+  "storage.replicaReady": "Daten",
+  "storage.replicaInSync": "Synchron",
+  "storage.replicaReported": "Letzter Bericht",
+  "storage.replicaPrimary": "Primary",
+  "storage.replicaFollower": "Follower",
+  "storage.replicaReadyYes": "Bereit",
+  "storage.replicaFilling": "Wird befüllt",
+  "storage.replicaSyncYes": "Synchron",
+  "storage.replicaSyncNo": "Im Rückstand",
+  "storage.replicationReplicated": "Repliziert",
+  "storage.replicationDegraded": "Eingeschränkt",
+  "storage.replicationUnavailable": "Nicht verfügbar",
+  "storage.replicationUnplaced": "Nicht platziert",
+  "storage.replicationReplicatedHint":
+    "Jedes Replikat, das der Faktor verlangt, hält die Daten und ist synchron.",
+  "storage.replicationDegradedHint":
+    "Der Bucket wird ausgeliefert, hat aber weniger Replikate als der Faktor verlangt, oder eines wird noch befüllt oder hängt zurück. Die Reparatur holt das selbst nach.",
+  "storage.replicationUnavailableHint":
+    "Der Primary liefert den Bucket gerade nicht aus. Die Control Plane befördert nach der Failover-Frist einen bereiten Follower.",
+  "storage.replicationUnplacedHint":
+    "Es läuft noch kein Storage-Knoten mit Replikation, deshalb liefert ein einzelner Knoten den Bucket ohne Kopien aus. Er bekommt ein Replica-Set, sobald replizierende Storage-Knoten dazukommen.",
   "storage.settingsHint":
     "Versionierung und Lifecycle-Regeln des Buckets. Storage-Knoten wenden die Regeln stündlich an.",
   "storage.versioning": "Versionierung",

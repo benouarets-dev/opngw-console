@@ -2543,6 +2543,39 @@ export const en = {
   "storage.signedRevokeConfirm":
     "Every signed URL of this bucket stops working immediately. This cannot be undone.",
   "storage.signedRevoked": "Signed URLs revoked",
+  "storage.replication": "Replication",
+  "storage.replicationHint":
+    "Where the bucket is kept: its replica set on the storage nodes of its region, the primary first.",
+  "storage.replicationNone": "This bucket is not replicated.",
+  "storage.replicationStatus": "Status",
+  "storage.replicationFactor": "Replication factor",
+  "storage.replicationEpoch": "Epoch",
+  "storage.replicationEpochHint": "Increases whenever the primary changes.",
+  "storage.replicas": "Replicas",
+  "storage.replicasEmpty": "No replicas yet.",
+  "storage.replicaNode": "Node",
+  "storage.replicaRole": "Role",
+  "storage.replicaReady": "Data",
+  "storage.replicaInSync": "In sync",
+  "storage.replicaReported": "Last report",
+  "storage.replicaPrimary": "Primary",
+  "storage.replicaFollower": "Follower",
+  "storage.replicaReadyYes": "Ready",
+  "storage.replicaFilling": "Filling",
+  "storage.replicaSyncYes": "In sync",
+  "storage.replicaSyncNo": "Behind",
+  "storage.replicationReplicated": "Replicated",
+  "storage.replicationDegraded": "Degraded",
+  "storage.replicationUnavailable": "Unavailable",
+  "storage.replicationUnplaced": "Unplaced",
+  "storage.replicationReplicatedHint":
+    "Every replica the factor asks for holds the data and is in sync.",
+  "storage.replicationDegradedHint":
+    "The bucket is served, but it has fewer replicas than the factor asks for, or one is still filling or behind. Repair catches up on its own.",
+  "storage.replicationUnavailableHint":
+    "The primary does not serve the bucket right now. The control plane promotes a ready follower after the failover delay.",
+  "storage.replicationUnplacedHint":
+    "No storage node with replication is running yet, so a single node serves the bucket without copies. It gets a replica set once replicating storage nodes join.",
   "storage.settingsHint":
     "Versioning and lifecycle rules of the bucket. Storage nodes apply the rules once an hour.",
   "storage.versioning": "Versioning",

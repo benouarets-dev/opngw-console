@@ -1488,6 +1488,29 @@ export interface BucketPolicy {
   }
 }
 
+/** A replica of a bucket (opngw ADR-0139). */
+export interface ReplicaView {
+  node_id: string
+  role: "primary" | "follower"
+  /** False while a replacement copies the bucket. */
+  ready: boolean
+  in_sync: boolean
+  reported_at?: string | null
+}
+
+/** Where a bucket is kept and how its replicas are doing (opngw ADR-0139). */
+export interface BucketReplicationView {
+  bucket_id: string
+  name: string
+  tenant_id?: string | null
+  status: "replicated" | "degraded" | "unavailable" | "unplaced"
+  replication_factor: number
+  /** Increases whenever the primary changes. */
+  epoch?: number | null
+  /** The replica set, primary first. */
+  replicas: ReplicaView[]
+}
+
 export interface BucketPolicyView {
   bucket: string
   policy: BucketPolicy
