@@ -42,7 +42,10 @@ export default async function RealtimeMeetingsPage({
       )
     : { data: [], total: 0 }
   const writable = canWrite(entry)
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" })
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })
   return (
     <>
       <PageHeader

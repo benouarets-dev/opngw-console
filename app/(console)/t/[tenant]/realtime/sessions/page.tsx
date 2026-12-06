@@ -34,7 +34,10 @@ export default async function RealtimeSessionsPage({
     load<{ apps: RealtimeApp[] }>(`/tenants/${tenant}/realtime/apps?limit=200`),
   ])
   const names = new Map(apps.apps.map((a) => [a.uid, a.name]))
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: "medium", dateStyle: "short" })
+  const time = new Intl.DateTimeFormat(locale, {
+    timeStyle: "medium",
+    dateStyle: "short",
+  })
   return (
     <>
       <PageHeader

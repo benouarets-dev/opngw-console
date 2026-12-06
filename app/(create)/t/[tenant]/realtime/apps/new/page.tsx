@@ -12,7 +12,10 @@ export default async function NewRealtimeAppPage({
   params: Promise<{ tenant: string }>
 }) {
   const { tenant } = await params
-  const [{ organization, entry }, t] = await Promise.all([getTenant(tenant), getT()])
+  const [{ organization, entry }, t] = await Promise.all([
+    getTenant(tenant),
+    getT(),
+  ])
   const steps: CreateStep[] = [
     {
       value: "app",
