@@ -162,6 +162,12 @@ function useHiddenColumns(key: string) {
   return [visibility, setVisibility] as const
 }
 
+// Opaque backgrounds for the sticky first column (the row and header tints are translucent).
+const stickyHead =
+  "sticky left-0 z-1 bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]"
+const stickyCell =
+  "sticky left-0 z-1 bg-card in-[tr:hover]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]"
+
 /** The client part of DataTable: TanStack Table with sorting and column visibility. */
 export function DataTableView({
   id,
@@ -177,23 +183,36 @@ export function DataTableView({
   showColumnsLabel = "Show columns",
   storageKey = "opngw.table",
   linkAs: LinkAs = "a",
+  stickyFirstColumn = true,
 }: {
+  /** The control's id, so `<Label htmlFor>` names it. */
   id?: string
+  /** The columns in order: id, header, sorting and alignment. */
   columns: DataTableColumn[]
+  /** The rows: an id and pre-rendered cells by column id. */
   rows: DataTableRow[]
+  /** Above the table; the Columns menu follows it. */
   toolbar?: React.ReactNode
+  /** The Columns menu; by default shown with a toolbar or with more than three columns. */
   columnsMenu?: boolean
   /** Rendered instead of the table when there are no rows. */
   emptyState: React.ReactNode
+  /** Under the card, e.g. the pager. */
   footer?: React.ReactNode
+  /** Only the table, without the card around it. */
   bare?: boolean
+  /** Classes of the outer element. */
   className?: string
+  /** The text and name of the Columns menu. */
   columnsLabel?: string
+  /** Shows the Columns menu's text next to its icon. */
   showColumnsLabel?: string
   /** Prefix of the localStorage key of the hidden columns. */
   storageKey?: string
   /** Link for server sorting (`sortHref`), e.g. Next.js `Link`; defaults to `<a>`. */
   linkAs?: React.ElementType
+  /** Keeps the first column in view while a table wider than its card scrolls sideways. */
+  stickyFirstColumn?: boolean
 }) {
   const meta = React.useMemo(
     () => new Map(columns.map((c) => [c.id, c])),
@@ -283,11 +302,13 @@ export function DataTableView({
   }
 
   const visible = table.getVisibleLeafColumns()
+  // The first column (usually the name) stays put while a wide table scrolls sideways on phones.
+  const sticky = stickyFirstColumn && visible.length > 2
   const grid = (
     <Table>
       <TableHeader className="bg-muted/50">
         <TableRow className="hover:bg-transparent">
-          {visible.map((column) => {
+          {visible.map((column, index) => {
             const c = meta.get(column.id)
             return (
               <TableHead
@@ -296,6 +317,7 @@ export function DataTableView({
                 className={cn(
                   "h-10 px-4 text-muted-foreground",
                   c?.align === "right" && "text-right",
+                  sticky && index === 0 && stickyHead,
                   c?.className
                 )}
               >
@@ -308,11 +330,12 @@ export function DataTableView({
       <TableBody>
         {table.getRowModel().rows.map((row) => (
           <TableRow key={row.id}>
-            {row.getVisibleCells().map((cell) => (
+            {row.getVisibleCells().map((cell, index) => (
               <TableCell
                 key={cell.id}
                 className={cn(
                   "h-12 px-4",
+                  sticky && index === 0 && stickyCell,
                   meta.get(cell.column.id)?.align === "right" &&
                     "text-right tabular-nums"
                 )}

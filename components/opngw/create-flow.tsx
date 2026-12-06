@@ -62,14 +62,21 @@ export function CreateFlow({
   linkAs: LinkAs = "a",
   labels: custom,
 }: {
+  /** The page title, e.g. “New application”. */
   title: string
+  /** A muted text under the title. */
   description?: React.ReactNode
   /** Where this is created (tenant, organization), shown when there is no `brand`. */
   context?: React.ReactNode
+  /** The steps in order, each with its fields. */
   steps: CreateStep[]
+  /** The Server Action that creates the resource. */
   action: Action
+  /** The submit button's text on the last step. */
   submit: React.ReactNode
+  /** Where “Cancel” and the close button lead. */
   cancelHref: string
+  /** Where the flow leads after success; `cancelHref` by default. */
   doneHref?: string
   /** Left of the header: a logo or an organization switcher. */
   brand?: React.ReactNode
@@ -77,7 +84,9 @@ export function CreateFlow({
   actions?: React.ReactNode
   /** Navigation after success; defaults to loading `doneHref`. */
   onDone?: (href: string) => void
+  /** A framework link (e.g. Next.js `Link`); defaults to `<a>`. */
   linkAs?: React.ElementType
+  /** Texts; see `CREATE_FLOW_LABELS`. */
   labels?: Partial<CreateFlowLabels>
 }) {
   const labels = { ...CREATE_FLOW_LABELS, ...custom }
@@ -117,7 +126,7 @@ export function CreateFlow({
         <div />
       </div>
 
-      <header className="relative flex h-16 shrink-0 items-center justify-between gap-4 px-4 lg:px-6">
+      <header className="relative flex h-16 shrink-0 items-center justify-between gap-4 px-4 lg:px-6 [&>*:first-child]:min-w-0 [&>*:first-child]:shrink">
         {brand ?? (
           <LinkAs
             href={cancelHref}
@@ -126,7 +135,7 @@ export function CreateFlow({
             <span className="truncate">{context}</span>
           </LinkAs>
         )}
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {actions}
           <Button
             variant="ghost"

@@ -33,6 +33,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 
 /** A link of the menu (account settings, docs). */
 export interface UserMenuLink {
@@ -59,14 +60,31 @@ export interface UserMenuLanguage {
   flag?: string
 }
 
-const LABELS = {
+export interface UserMenuLabels {
+  theme: string
+  system: string
+  light: string
+  dark: string
+  language: string
+  signOut: string
+  /** Accessible name of the trigger; `{name}` is the person. */
+  menu: string
+  /** Read after external links (they open a new tab). */
+  newTab: string
+}
+
+export const USER_MENU_LABELS: UserMenuLabels = {
   theme: "Theme",
   system: "System",
   light: "Light",
   dark: "Dark",
   language: "Language",
   signOut: "Sign out",
+  menu: "Account menu for {name}",
+  newTab: "(opens in a new tab)",
 }
+
+const LABELS = USER_MENU_LABELS
 
 /**
  * The person at the bottom of the sidebar (avatar, name, email): links, the theme as a submenu
@@ -85,17 +103,27 @@ export function UserMenu({
   actions = [],
   linkAs: LinkAs = "a",
   labels: custom,
+  className,
 }: {
-  user: { name?: string; email: string }
+  /** The signed-in person; the email shows when there is no name. */
+  user: { name?: string; email: string; avatarUrl?: string }
+  /** Links in the first group (account settings, docs). */
   links?: UserMenuLink[]
+  /** Languages to switch between; without any there is no language submenu. */
   languages?: UserMenuLanguage[]
+  /** The current language's `value`. */
   locale?: string
   onLocaleChange?: (locale: string) => void | Promise<void>
+  /** Shows "Sign out". */
   onSignOut?: () => void | Promise<void>
   /** Extra entries in the last group, before sign out (e.g. "Sign out everywhere"). */
   actions?: UserMenuAction[]
+  /** The link component for internal links, e.g. Next.js `Link`. */
   linkAs?: React.ElementType
-  labels?: Partial<typeof LABELS>
+  /** Texts; see `USER_MENU_LABELS`. */
+  labels?: Partial<UserMenuLabels>
+  /** Classes of the trigger. */
+  className?: string
 }) {
   const labels = { ...LABELS, ...custom }
   const { theme, setTheme } = useTheme()
@@ -105,6 +133,7 @@ export function UserMenu({
     <UserAvatar
       name={name}
       email={user.email}
+      src={user.avatarUrl}
       className={`${size} shrink-0 rounded-full`}
     />
   )
@@ -121,7 +150,8 @@ export function UserMenu({
             render={
               <SidebarMenuButton
                 size="lg"
-                className="data-popup-open:bg-sidebar-accent"
+                aria-label={labels.menu.replace("{name}", name)}
+                className={cn("data-popup-open:bg-sidebar-accent", className)}
               />
             }
           >
@@ -132,7 +162,10 @@ export function UserMenu({
                 {user.email}
               </span>
             </span>
-            <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
+            <ChevronsUpDownIcon
+              aria-hidden
+              className="ml-auto text-muted-foreground"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--anchor-width) min-w-64 p-0"
@@ -164,10 +197,16 @@ export function UserMenu({
                         )
                       }
                     >
-                      <Icon />
+                      <Icon aria-hidden />
                       {label}
                       {external && (
-                        <ArrowUpRightIcon className="ml-auto text-muted-foreground" />
+                        <>
+                          <span className="sr-only"> {labels.newTab}</span>
+                          <ArrowUpRightIcon
+                            aria-hidden
+                            className="ml-auto text-muted-foreground"
+                          />
+                        </>
                       )}
                     </DropdownMenuItem>
                   ))}

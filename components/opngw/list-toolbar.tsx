@@ -24,7 +24,8 @@ export function listUrl(state: ListState) {
   }
 }
 
-const LABELS = {
+/** The default texts of a ListToolbar. */
+export const LIST_TOOLBAR_LABELS = {
   search: "Search…",
   filter: "Filter and sort",
   filterBy: "Filter by",
@@ -54,17 +55,20 @@ export function ListToolbar({
   state: ListState
   /** Sort options; the first is the default and has no value. */
   sorts: { value?: string; label: string }[]
+  /** "Filter by" groups, each a URL parameter. */
   filters?: ListFilter[]
   /** The current view; without it there is no view toggle. */
   view?: View
+  /** The view without a `?view=` parameter. */
   defaultView?: View
   /** The search placeholder; `labels.search` by default. */
   placeholder?: string
-  labels?: Partial<typeof LABELS>
+  /** Overrides of the texts; see `LIST_TOOLBAR_LABELS`. */
+  labels?: Partial<typeof LIST_TOOLBAR_LABELS>
   /** A framework link (e.g. Next.js `Link`); defaults to `<a>`. */
   linkAs?: React.ElementType
 }) {
-  const labels = { ...LABELS, ...custom }
+  const labels = { ...LIST_TOOLBAR_LABELS, ...custom }
   const url = listUrl(state)
   const { q, ...keep } = state
   return (

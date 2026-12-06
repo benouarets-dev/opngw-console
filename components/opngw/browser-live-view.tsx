@@ -121,7 +121,7 @@ export const BROWSER_LIVE_VIEW_LABELS = {
   failedHint: {
     unauthorized: "Sign in again, then reopen the Live View.",
     forbidden:
-      "Watching needs read access to the environment (apps:read); taking control needs apps:deploy.",
+      "Watching needs read access to the environment (config:read); taking control needs config:deploy.",
     expired:
       "This Live View link is expired or invalid: links must be opened within 5 minutes. Get a new one from the session.",
     rejected:

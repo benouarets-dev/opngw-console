@@ -182,12 +182,21 @@ export function SqlEditor({
   initialSql = "",
   roles,
   canWrite,
+  value,
+  onValueChange,
+  toolbar,
   labels: custom,
   locale,
   className,
 }: {
   action: SqlQueryAction
   initialSql?: string
+  /** The statement, controlled (e.g. by a tab or a history entry); `initialSql` otherwise. */
+  value?: string
+  /** Every edit of the statement (with `value`). */
+  onValueChange?: (sql: string) => void
+  /** Extra controls left of the run button (history, saved queries). */
+  toolbar?: React.ReactNode
   /** Roles to run as (e.g. PostgreSQL's application and owner role), offered with `canWrite`; the first is the default. */
   roles?: { value: string; label: string }[]
   /** May turn on the write switch and choose a role. */
@@ -198,7 +207,12 @@ export function SqlEditor({
   className?: string
 }) {
   const labels = { ...SQL_EDITOR_LABELS, ...custom }
-  const [sql, setSql] = React.useState(initialSql)
+  const [ownSql, setOwnSql] = React.useState(initialSql)
+  const sql = value ?? ownSql
+  const setSql = (next: string) => {
+    if (value === undefined) setOwnSql(next)
+    onValueChange?.(next)
+  }
   const [write, setWrite] = React.useState(false)
   const [role, setRole] = React.useState(roles?.[0]?.value ?? "")
   const [state, run, pending] = React.useActionState(
@@ -209,7 +223,9 @@ export function SqlEditor({
     },
     {}
   )
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const number = new Intl.NumberFormat(locale ?? "en-US", {
+    maximumFractionDigits: 1,
+  })
   const result = state.result
 
   return (
@@ -269,6 +285,7 @@ export function SqlEditor({
             {write ? labels.writeHint : labels.readOnlyMode}
           </span>
           <div className="ml-auto flex items-center gap-3">
+            {toolbar}
             <KbdGroup className="hidden text-muted-foreground sm:inline-flex">
               <Kbd>⌘</Kbd>
               <Kbd>↵</Kbd>

@@ -10,6 +10,11 @@ export interface Binding {
    * e.g. a resource that has no page); without a target the resource is external.
    */
   target?: { label: React.ReactNode; href?: string; icon?: LucideIcon }
+  /**
+   * The id of the resource node it points to in the application diagram (`AppDiagram`'s
+   * `resources`); without it the diagram derives the node from `target` and `kind`.
+   */
+  resource?: string
 }
 
 export interface BindingGroup {
@@ -28,25 +33,37 @@ export function BindingList({
   addHref,
   addLabel = "Add a binding",
   externalLabel = "External",
+  empty = "No bindings yet.",
   linkAs: LinkAs = "a",
 }: {
+  /** The bindings per component. */
   groups: BindingGroup[]
   /** Where bindings are declared (e.g. the manifest); without it there is no add row. */
   addHref?: string
   addLabel?: string
+  /** Shown instead of a target for an external resource. */
   externalLabel?: string
+  /** Shown when no component has a binding. */
+  empty?: React.ReactNode
+  /** A framework link (e.g. Next.js `Link`); defaults to `<a>`. */
   linkAs?: React.ElementType
 }) {
+  const none = groups.every((group) => group.bindings.length === 0)
   return (
     <div data-slot="binding-list" className="divide-y">
       {addHref && (
         <LinkAs
           href={addHref}
-          className="flex items-center justify-between px-3 py-2.5 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+          className="flex items-center justify-between px-3 py-2.5 text-muted-foreground transition-colors outline-none hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
           {addLabel}
-          <PlusIcon className="size-4" />
+          <PlusIcon aria-hidden className="size-4" />
         </LinkAs>
+      )}
+      {none && (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+          {empty}
+        </p>
       )}
       {groups.map((group) => (
         <div key={group.component ?? ""} className="divide-y">
@@ -66,7 +83,10 @@ export function BindingList({
                   {binding.kind}
                 </span>
                 <span className="flex min-w-0 items-center gap-2">
-                  <code className="shrink-0 font-mono text-xs">
+                  <code
+                    className="max-w-[60%] shrink-0 truncate font-mono text-xs"
+                    title={binding.name}
+                  >
                     {binding.name}
                   </code>
                   <ArrowRightIcon
@@ -76,7 +96,7 @@ export function BindingList({
                   {binding.target?.href ? (
                     <LinkAs
                       href={binding.target.href}
-                      className="flex min-w-0 items-center gap-1.5 hover:underline"
+                      className="flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       {Icon && (
                         <Icon className="size-3.5 shrink-0 text-muted-foreground" />

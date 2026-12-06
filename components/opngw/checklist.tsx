@@ -32,9 +32,34 @@ function ProgressMeter({
           {valueLabel ?? `${percent} %`}
         </span>
       </div>
-      <Progress value={percent} aria-label={label} />
+      {/* A fixed locale: the runtime default differs between server and browser (hydration). */}
+      <Progress value={percent} aria-label={label} locale="en-US" />
     </div>
   )
+}
+
+/** One step of a `Checklist`. */
+export interface ChecklistStep {
+  id: string
+  title: React.ReactNode
+  done: boolean
+  /** Shown when the step is open: what to do and the button that does it. */
+  content: React.ReactNode
+}
+
+export interface ChecklistLabels {
+  /** Label of the progress meter. */
+  progress: string
+  /** The count next to the meter. */
+  count: (done: number, total: number) => string
+  /** Read after a done step's title. */
+  done: string
+}
+
+export const CHECKLIST_LABELS: ChecklistLabels = {
+  progress: "Progress",
+  count: (done, total) => `${done} / ${total}`,
+  done: "(done)",
 }
 
 /**
@@ -42,38 +67,51 @@ function ProgressMeter({
  * The first open step is the first one not done; done steps are checked and struck through.
  */
 export function Checklist({
+  id,
   title,
   description,
-  progress = "Progress",
+  progress,
   steps,
   footer,
+  labels: custom,
+  className,
 }: {
+  /** Anchor for a table of contents. */
+  id?: string
   title: React.ReactNode
   description?: React.ReactNode
-  /** Label of the progress meter. */
+  /** @deprecated Use `labels.progress`. */
   progress?: string
-  steps: {
-    id: string
-    title: React.ReactNode
-    done: boolean
-    content: React.ReactNode
-  }[]
+  /** The steps in order; the first one not done opens. */
+  steps: ChecklistStep[]
   /** E.g. a "Hide" button. */
   footer?: React.ReactNode
+  /** Texts; see `CHECKLIST_LABELS`. */
+  labels?: Partial<ChecklistLabels>
+  className?: string
 }) {
+  const labels = {
+    ...CHECKLIST_LABELS,
+    ...(progress ? { progress } : null),
+    ...custom,
+  }
   const current = steps.find((s) => !s.done)?.id
   const done = steps.filter((s) => s.done).length
   return (
-    <Card className="gap-0 py-0">
+    <Card
+      id={id}
+      data-slot="checklist"
+      className={cn("scroll-mt-20 gap-0 py-0", className)}
+    >
       <CardHeader className="gap-1 border-b py-4 [.border-b]:pb-4">
         <CardTitle className="text-lg">{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
         <div className="mt-2 max-w-sm">
           <ProgressMeter
-            label={progress}
+            label={labels.progress}
             value={done}
             max={steps.length}
-            valueLabel={`${done} / ${steps.length}`}
+            valueLabel={labels.count(done, steps.length)}
           />
         </div>
       </CardHeader>
@@ -85,8 +123,9 @@ export function Checklist({
                 open={step.id === current}
                 className="group/step [&_summary::-webkit-details-marker]:hidden"
               >
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
                   <span
+                    aria-hidden
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium tabular-nums",
                       step.done &&
@@ -102,8 +141,14 @@ export function Checklist({
                     )}
                   >
                     {step.title}
+                    {step.done && (
+                      <span className="sr-only"> {labels.done}</span>
+                    )}
                   </span>
-                  <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open/step:rotate-180" />
+                  <ChevronDownIcon
+                    aria-hidden
+                    className="size-4 text-muted-foreground transition-transform group-open/step:rotate-180"
+                  />
                 </summary>
                 <div className="px-4 pb-4 pl-13">{step.content}</div>
               </details>

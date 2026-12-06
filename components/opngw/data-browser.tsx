@@ -141,7 +141,9 @@ export function DataBrowser({
   linkAs?: React.ElementType
 }) {
   const labels = { ...DATA_BROWSER_LABELS, ...custom }
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const number = new Intl.NumberFormat(locale ?? "en-US", {
+    maximumFractionDigits: 1,
+  })
   const first = (page - 1) * perPage + 1
   const more = result.row_count >= perPage
   return (

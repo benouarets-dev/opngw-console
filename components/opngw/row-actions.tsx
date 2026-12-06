@@ -46,6 +46,8 @@ type RunAction = {
   destructive?: boolean
   /** Toast after success; defaults to "Saved", `false` for none. */
   success?: string | false
+  /** Shown but not selectable (e.g. missing permission). */
+  disabled?: boolean
 }
 
 /** Opens a dialog with a form (fields as `fields`). */
@@ -57,12 +59,21 @@ type FormAction = {
   action: Action
   submit: string
   fields: React.ReactNode
+  /** Shown but not selectable (e.g. missing permission). */
+  disabled?: boolean
 }
 
 /** One entry of a row's `…` menu. */
 export type RowAction =
   | RunAction
-  | { kind: "link"; label: string; href: string; external?: boolean }
+  | {
+      kind: "link"
+      label: string
+      href: string
+      /** Opens in a new tab with a plain `<a>`. */
+      external?: boolean
+      disabled?: boolean
+    }
   | FormAction
 
 /**
@@ -76,10 +87,13 @@ export function RowActions({
   linkAs: LinkAs = "a",
   labels: custom,
 }: {
+  /** The menu's entries; destructive ones follow a separator. Nothing renders without any. */
   actions: RowAction[]
   /** Accessible name of the menu button (e.g. the row's name). */
   label?: string
+  /** A framework link (e.g. Next.js `Link`); defaults to `<a>`. */
   linkAs?: React.ElementType
+  /** Texts of the dialogs and toasts; see `ACTION_FORM_LABELS`. */
   labels?: Partial<ActionFormLabels>
 }) {
   const labels = { ...ACTION_FORM_LABELS, ...custom }
@@ -90,10 +104,15 @@ export function RowActions({
 
   const run = (entry: RunAction) =>
     start(async () => {
-      const result = await entry.action({}, new FormData())
-      if (result.error) toast.error(result.error)
-      else if (entry.success !== false)
-        toast.success(entry.success ?? labels.saved)
+      try {
+        const result = await entry.action({}, new FormData())
+        if (result.error) toast.error(result.error)
+        else if (entry.success !== false)
+          toast.success(entry.success ?? labels.saved)
+      } catch (error) {
+        // A thrown action (network, server crash) must not leave an unhandled rejection.
+        toast.error(error instanceof Error ? error.message : String(error))
+      }
     })
 
   const firstDestructive = actions.findIndex(
@@ -110,10 +129,11 @@ export function RowActions({
               size="icon-sm"
               disabled={pending}
               aria-label={label}
+              aria-busy={pending || undefined}
             />
           }
         >
-          {pending ? <Spinner /> : <MoreHorizontalIcon />}
+          {pending ? <Spinner /> : <MoreHorizontalIcon aria-hidden />}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {actions.map((entry, index) => {
@@ -121,6 +141,7 @@ export function RowActions({
               return (
                 <DropdownMenuItem
                   key={entry.label}
+                  disabled={entry.disabled}
                   render={
                     entry.external ? (
                       <a href={entry.href} target="_blank" rel="noreferrer" />
@@ -137,6 +158,7 @@ export function RowActions({
               return (
                 <DropdownMenuItem
                   key={entry.label}
+                  disabled={entry.disabled}
                   onClick={() => setForm(entry)}
                 >
                   {entry.label}
@@ -150,6 +172,7 @@ export function RowActions({
                 )}
                 <DropdownMenuItem
                   variant={entry.destructive ? "destructive" : "default"}
+                  disabled={entry.disabled}
                   onClick={() =>
                     entry.confirm ? setAsking(entry) : run(entry)
                   }

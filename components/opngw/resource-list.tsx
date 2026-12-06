@@ -23,6 +23,7 @@ export function ResourceList({
   noMatch = "Nothing found.",
   ...table
 }: React.ComponentProps<typeof DataTable> & {
+  /** `list` shows the DataTable, `grid` the cards. */
   view?: View
   /** The ResourceCards of the grid view. */
   cards?: React.ReactNode

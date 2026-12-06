@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
 
 const COLORS = [
@@ -24,27 +24,47 @@ export function initials(name: string): string {
   )
 }
 
-/** Initials on a colour chosen by the e-mail address; no external avatar service. */
+/**
+ * Initials on a colour chosen by the e-mail address; no external avatar service. With `src` the
+ * picture shows and the initials remain the fallback while it loads or when it fails.
+ */
 export function UserAvatar({
   name,
   email,
+  src,
   className,
 }: {
+  /** The person's name; the initials come from its first two words. */
   name: string
-  email: string
+  /** Picks the colour, so a person keeps theirs; the initials fall back to it without a name. */
+  email?: string
+  /** An optional picture URL (alt text is the name). */
+  src?: string
+  /** Size and radius, e.g. `size-6 rounded-full`. */
   className?: string
 }) {
+  const key = email || name
   let hash = 0
-  for (const c of email.toLowerCase()) hash = (hash * 31 + c.charCodeAt(0)) | 0
+  for (const c of key.toLowerCase()) hash = (hash * 31 + c.charCodeAt(0)) | 0
   return (
-    <Avatar className={cn("size-8 rounded-lg", className)}>
+    <Avatar
+      data-slot="user-avatar"
+      className={cn("size-8 rounded-lg", className)}
+    >
+      {src && (
+        <AvatarImage
+          src={src}
+          alt={name || email || ""}
+          className="rounded-[inherit]"
+        />
+      )}
       <AvatarFallback
         className={cn(
           "rounded-lg text-xs font-medium text-white",
           COLORS[Math.abs(hash) % COLORS.length]
         )}
       >
-        {initials(name || email)}
+        {initials(name || email || "")}
       </AvatarFallback>
     </Avatar>
   )

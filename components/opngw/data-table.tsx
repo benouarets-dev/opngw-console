@@ -32,23 +32,35 @@ export function DataTable({
   ...view
 }: Pick<
   React.ComponentProps<typeof DataTableView>,
-  "columnsLabel" | "showColumnsLabel" | "storageKey" | "linkAs"
+  | "columnsLabel"
+  | "showColumnsLabel"
+  | "storageKey"
+  | "linkAs"
+  | "stickyFirstColumn"
 > & {
   /** Names the table for its stored column visibility (defaults to the column ids). */
   id?: string
+  /** The columns in order: id, header, sorting and alignment. */
   columns: DataTableColumn[]
+  /** The rows: an id and pre-rendered cells by column id. */
   rows: DataTableRow[]
+  /** The empty state's title when there are no rows. */
   empty: React.ReactNode
+  /** The empty state's icon. */
   emptyIcon?: React.ComponentProps<typeof EmptyState>["icon"]
   /** A hint under the empty state's title. */
   emptyDescription?: React.ReactNode
+  /** A button under the empty state, e.g. the create action. */
   emptyAction?: React.ReactNode
+  /** Above the table, e.g. the `ListToolbar`; the Columns menu follows it. */
   toolbar?: React.ReactNode
   /** The Columns menu; by default shown with a toolbar or with more than three columns. */
   columnsMenu?: boolean
   /** Under the card, e.g. the pager. */
   footer?: React.ReactNode
+  /** Only the table, for a card around it (a plain empty line instead of the empty state). */
   bare?: boolean
+  /** Classes of the outer element. */
   className?: string
 }) {
   return (

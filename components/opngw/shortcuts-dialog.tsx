@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import { cn } from "@/lib/utils"
 
 const noSubscribe = () => () => {}
 const isMac = () =>
@@ -24,7 +25,18 @@ function typing(target: EventTarget | null) {
   )
 }
 
-const LABELS = {
+export interface ShortcutsDialogLabels {
+  title: string
+  /** The dialog's description. */
+  hint: string
+  search: string
+  listSearch: string
+  theme: string
+  help: string
+  close: string
+}
+
+export const SHORTCUTS_DIALOG_LABELS: ShortcutsDialogLabels = {
   title: "Keyboard shortcuts",
   hint: "Press ? anywhere to show this list.",
   search: "Search pages and tenants",
@@ -34,18 +46,45 @@ const LABELS = {
   close: "Close a dialog or menu",
 }
 
+const LABELS = SHORTCUTS_DIALOG_LABELS
+
+/** A row of the shortcuts dialog: the key caps and what they do. */
+export interface ShortcutsDialogItem {
+  /** One string per key cap, e.g. `["⌘", "K"]`; `"mod"` shows ⌘ or Ctrl by platform. */
+  keys: string[]
+  label: string
+}
+
 /**
  * "?" (not while typing in a field) opens a list of every keyboard shortcut of the console. ⌘ or
  * Ctrl is shown by platform; the server renders the Ctrl variant. Renders nothing visible until
- * opened.
+ * opened; the dialog traps focus and returns it on close. `items` replaces the default list, and
+ * the open state can be controlled (e.g. from a "Keyboard shortcuts" menu entry).
  */
 export function ShortcutsDialog({
+  items,
+  open: openProp,
+  onOpenChange,
   labels: custom,
+  className,
 }: {
-  labels?: Partial<typeof LABELS>
+  /** The shortcuts to list; defaults to the console's own. */
+  items?: ShortcutsDialogItem[]
+  /** Controlled open state. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** Texts; see `SHORTCUTS_DIALOG_LABELS`. */
+  labels?: Partial<ShortcutsDialogLabels>
+  /** Classes of the dialog content. */
+  className?: string
 }) {
   const labels = { ...LABELS, ...custom }
-  const [open, setOpen] = React.useState(false)
+  const [openState, setOpenState] = React.useState(false)
+  const open = openProp ?? openState
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
   const mac = React.useSyncExternalStore(noSubscribe, isMac, () => false)
   // "?" while the hidden marker is mounted: a plain ref callback with cleanup (no effect, no
   // manual memoization; re-attaching on a render is cheap and keeps the compiler lint clean).
@@ -60,14 +99,14 @@ export function ShortcutsDialog({
         !typing(event.target)
       ) {
         event.preventDefault()
-        setOpen((o) => !o)
+        setOpen(!open)
       }
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   }
-  const shortcuts: { keys: string[]; label: string }[] = [
-    { keys: [mac ? "⌘" : "Ctrl", "K"], label: labels.search },
+  const shortcuts: ShortcutsDialogItem[] = items ?? [
+    { keys: ["mod", "K"], label: labels.search },
     { keys: ["/"], label: labels.listSearch },
     { keys: ["D"], label: labels.theme },
     { keys: ["?"], label: labels.help },
@@ -77,7 +116,7 @@ export function ShortcutsDialog({
     <>
       <span ref={listen} hidden />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className={cn("sm:max-w-md", className)}>
           <DialogHeader>
             <DialogTitle>{labels.title}</DialogTitle>
             <DialogDescription>{labels.hint}</DialogDescription>
@@ -91,7 +130,7 @@ export function ShortcutsDialog({
                 <span>{s.label}</span>
                 <KbdGroup>
                   {s.keys.map((k) => (
-                    <Kbd key={k}>{k}</Kbd>
+                    <Kbd key={k}>{k === "mod" ? (mac ? "⌘" : "Ctrl") : k}</Kbd>
                   ))}
                 </KbdGroup>
               </li>

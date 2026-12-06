@@ -1,6 +1,12 @@
 "use client"
 
-import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react"
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  TriangleAlertIcon,
+} from "lucide-react"
 import { Area, AreaChart } from "recharts"
 
 import {
@@ -18,11 +24,12 @@ const COLOR = {
   danger: "var(--destructive)",
 } as const
 
-const TEXT = {
-  default: "",
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-destructive",
+// A state shows as an icon in its colour beside the value; the value stays in text ink.
+const STATE_ICON = {
+  default: null,
+  success: { icon: CircleCheckIcon, className: "text-success" },
+  warning: { icon: TriangleAlertIcon, className: "text-warning" },
+  danger: { icon: CircleAlertIcon, className: "text-destructive" },
 } as const
 
 export type MetricTone = keyof typeof COLOR
@@ -46,7 +53,7 @@ export interface MetricDelta {
 
 /**
  * One figure of a metric strip: label, large value, an optional delta (↗/↘ in green or red) and
- * a hint, with a sparkline area filling the bottom edge to edge. Without measured points it shows
+ * a hint; a `tone` other than `default` adds a state icon beside the value and colours the line, with a sparkline area filling the bottom edge to edge. Without measured points it shows
  * a faint flat line with a "no data" pill; without `points` at all (a figure that has no series)
  * it leaves the sparkline out. Prop-driven and free of app code.
  */
@@ -58,6 +65,7 @@ export function MetricCell({
   tone = "default",
   points,
   noDataLabel = "No data",
+  toneLabel,
   className,
 }: {
   label: string
@@ -68,6 +76,8 @@ export function MetricCell({
   /** Oldest first; omit for a figure without a series. */
   points?: MetricPoint[]
   noDataLabel?: string
+  /** Spoken name of the `tone`'s state, e.g. "Above the limit"; the icon's accessible name. */
+  toneLabel?: string
   className?: string
 }) {
   const empty = (points ?? []).every((p) => p.value === null)
@@ -81,6 +91,7 @@ export function MetricCell({
       : points.length === 1
         ? [points[0], points[0]]
         : points
+  const state = !points || !empty ? STATE_ICON[tone] : null
   const Arrow =
     delta?.direction === "down" ? ArrowDownRightIcon : ArrowUpRightIcon
   return (
@@ -91,12 +102,15 @@ export function MetricCell({
       <div className="flex flex-col gap-1 px-4 pt-4">
         <span className="text-sm text-muted-foreground">{label}</span>
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span
-            className={cn(
-              "text-2xl font-semibold tabular-nums",
-              (!points || !empty) && TEXT[tone]
+          <span className="inline-flex items-center gap-1.5 text-2xl font-semibold tabular-nums">
+            {state && (
+              <state.icon
+                role={toneLabel ? "img" : undefined}
+                aria-label={toneLabel}
+                aria-hidden={toneLabel ? undefined : true}
+                className={cn("size-5 shrink-0", state.className)}
+              />
             )}
-          >
             {value}
           </span>
           {delta && (
@@ -115,7 +129,11 @@ export function MetricCell({
       </div>
       {points && (
         <div className="relative mt-auto">
-          <ChartContainer config={config} className="aspect-auto h-14 w-full">
+          <ChartContainer
+            aria-hidden
+            config={config}
+            className="aspect-auto h-14 w-full"
+          >
             <AreaChart
               data={data}
               margin={{ top: 6, right: 0, bottom: 0, left: 0 }}
@@ -143,7 +161,7 @@ export function MetricCell({
                 stroke="var(--color-value)"
                 fill="var(--color-value)"
                 fillOpacity={empty ? 0 : 0.15}
-                strokeWidth={1.5}
+                strokeWidth={2}
                 isAnimationActive={false}
               />
             </AreaChart>

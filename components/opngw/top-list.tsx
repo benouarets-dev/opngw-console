@@ -1,4 +1,7 @@
+import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react"
+
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 export interface TopRow {
@@ -12,7 +15,10 @@ export interface TopRow {
   aside?: React.ReactNode
   /** Link to the filtered view. */
   href?: string
+  /** A state of the row: tints its bar and adds a state icon (named by `toneLabel`). */
   tone?: "default" | "warning" | "danger"
+  /** Spoken name of the row's `tone`, e.g. "High error rate". */
+  toneLabel?: string
 }
 
 const BAR = {
@@ -21,16 +27,23 @@ const BAR = {
   danger: "bg-destructive/15",
 } as const
 
+const TONE_ICON = {
+  warning: { icon: TriangleAlertIcon, className: "text-warning" },
+  danger: { icon: CircleAlertIcon, className: "text-destructive" },
+} as const
+
 /**
  * The top entries of one dimension with an inline bar behind each row (paths, countries, routes);
  * rows with an `href` link to the filtered view. `linkAs` lets a framework pass its own link
- * component (e.g. Next.js `Link`); it defaults to `<a>`.
+ * component (e.g. Next.js `Link`); it defaults to `<a>`. `loading` shows skeleton rows.
  */
 export function TopListCard({
   title,
   rows,
   empty = "No data",
   footer,
+  loading = false,
+  loadingRows = 5,
   linkAs: LinkAs = "a",
   className,
 }: {
@@ -38,6 +51,10 @@ export function TopListCard({
   rows: TopRow[]
   empty?: React.ReactNode
   footer?: React.ReactNode
+  /** Show skeleton rows while the entries load. */
+  loading?: boolean
+  /** How many skeleton rows `loading` shows. */
+  loadingRows?: number
   linkAs?: React.ElementType<{
     href: string
     className?: string
@@ -51,11 +68,23 @@ export function TopListCard({
       <CardHeader className="border-b py-3 [.border-b]:pb-3">
         <CardTitle className="text-sm">{title}</CardTitle>
       </CardHeader>
-      {rows.length === 0 ? (
-        <p className="px-4 py-6 text-muted-foreground">{empty}</p>
+      {loading ? (
+        <div aria-busy className="flex flex-col gap-2 p-3">
+          {Array.from({ length: loadingRows }, (_, i) => (
+            <Skeleton
+              key={i}
+              className="h-6"
+              style={{ width: `${100 - i * (60 / loadingRows)}%` }}
+            />
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul className="flex flex-col gap-0.5 p-2">
           {rows.map((row) => {
+            const state =
+              row.tone && row.tone !== "default" ? TONE_ICON[row.tone] : null
             const body = (
               <>
                 <span
@@ -66,6 +95,17 @@ export function TopListCard({
                   )}
                   style={{ width: `${(row.value / max) * 100}%` }}
                 />
+                {state && (
+                  <state.icon
+                    role={row.toneLabel ? "img" : undefined}
+                    aria-label={row.toneLabel}
+                    aria-hidden={row.toneLabel ? undefined : true}
+                    className={cn(
+                      "relative size-3.5 shrink-0",
+                      state.className
+                    )}
+                  />
+                )}
                 <span className="relative min-w-0 flex-1 truncate font-mono text-xs">
                   {row.label}
                 </span>
@@ -86,7 +126,10 @@ export function TopListCard({
                 {row.href ? (
                   <LinkAs
                     href={row.href}
-                    className={cn(className, "hover:bg-muted/60")}
+                    className={cn(
+                      className,
+                      "outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    )}
                   >
                     {body}
                   </LinkAs>

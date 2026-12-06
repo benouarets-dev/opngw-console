@@ -44,11 +44,17 @@ export function CreateDialog({
   iconOnly,
   labels,
 }: {
+  /** The trigger's text (the tooltip and name with `iconOnly`). */
   trigger: React.ReactNode
+  /** The dialog title. */
   title: string
+  /** A muted text under the dialog title. */
   description?: React.ReactNode
+  /** The Server Action the form runs; the dialog closes on success. */
   action: Action
+  /** The submit button's text. */
   submit: React.ReactNode
+  /** The fields of the form. */
   children?: React.ReactNode
   /** Parts of a long form, each under its own heading (implies `wide`). */
   sections?: {
@@ -56,6 +62,7 @@ export function CreateDialog({
     label: React.ReactNode
     content: React.ReactNode
   }[]
+  /** The trigger's button variant. */
   variant?: React.ComponentProps<typeof Button>["variant"]
   /** Trigger size, e.g. `sm` inside cards and table rows. */
   size?: React.ComponentProps<typeof Button>["size"]
@@ -65,6 +72,7 @@ export function CreateDialog({
   compact?: boolean
   /** Only the `icon` as a ghost button with `trigger` as tooltip and name (table row actions). */
   iconOnly?: boolean
+  /** Texts of the inner action form; see `ACTION_FORM_LABELS`. */
   labels?: Partial<ActionFormLabels>
 }) {
   const [open, setOpen] = React.useState(false)

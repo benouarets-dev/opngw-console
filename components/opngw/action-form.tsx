@@ -39,6 +39,11 @@ import { cn } from "@/lib/utils"
 export interface FormState {
   ok?: boolean
   error?: string
+  /**
+   * Errors of single fields by their `name`, e.g. `{ slug: "Already taken." }`. Read them with
+   * `useFieldError(name)` inside the form; the first invalid field gets the focus.
+   */
+  fieldErrors?: Record<string, string | undefined>
   /** One-time secret to show after success (token, invitation link). */
   secret?: string
   /** One-time file to save after success (exported key). */
@@ -83,8 +88,58 @@ type ButtonProps = React.ComponentProps<typeof Button>
 /** Whether the surrounding action form's action is running (null outside an action form). */
 const PendingContext = React.createContext<boolean | null>(null)
 
-/** Pending from the action form, or from `useFormStatus` in a plain `<form action>`. */
-function usePending() {
+/** The field errors of the surrounding action form's last result. */
+const FieldErrorsContext =
+  React.createContext<FormState["fieldErrors"]>(undefined)
+
+/**
+ * The error of the field `name` from the surrounding action form's last result
+ * (`fieldErrors`), for `FormField`'s `error` and the control's `aria-invalid`.
+ */
+export function useFieldError(name: string): string | undefined {
+  return React.useContext(FieldErrorsContext)?.[name]
+}
+
+/**
+ * Focuses the first field of `form` named in `errors` (in document order). A hidden input of a
+ * custom control (select box, rating) hands the focus to the visible control around it.
+ */
+function focusFirstError(
+  form: HTMLFormElement | null,
+  errors: FormState["fieldErrors"]
+) {
+  if (!form || !errors) return
+  const names = new Set(Object.keys(errors).filter((k) => errors[k]))
+  for (const element of form.elements) {
+    const named = element as HTMLInputElement
+    if (!named.name || !names.has(named.name)) continue
+    if (named.type === "radio") {
+      // The checked radio of the group, else its first one.
+      const checked = [...form.elements].find(
+        (e) =>
+          (e as HTMLInputElement).name === named.name &&
+          (e as HTMLInputElement).checked
+      ) as HTMLInputElement | undefined
+      return (checked ?? named).focus()
+    }
+    if (named.type !== "hidden") return named.focus()
+    // The checked item of a group (a rating's star), else the first focusable control.
+    const slot = named.closest("[data-slot]")
+    const control =
+      slot?.querySelector<HTMLElement>('[aria-checked="true"]') ??
+      slot?.querySelector<HTMLElement>(
+        'button, [tabindex="0"], input:not([type="hidden"]), textarea, select'
+      )
+    return control?.focus()
+  }
+}
+
+/**
+ * Whether the surrounding action form's action is running: pending from the action form, or
+ * from `useFormStatus` in a plain `<form action>`. Use it in fields inside an `ActionForm` to
+ * disable them or show progress while a save runs.
+ */
+export function usePending() {
   const status = useFormStatus()
   return React.useContext(PendingContext) ?? status.pending
 }
@@ -97,10 +152,15 @@ export function SubmitButton({
   size,
   className,
 }: {
+  /** The fields of the form, or the button's content. */
   children: React.ReactNode
+  /** Replaces the text while the action runs, e.g. “Saving…”. */
   pendingLabel?: string
+  /** The button variant; `destructive` also makes the confirmation destructive. */
   variant?: ButtonProps["variant"]
+  /** The button size. */
   size?: ButtonProps["size"]
+  /** Classes of the outer element. */
   className?: string
 }) {
   const pending = usePending()
@@ -108,6 +168,9 @@ export function SubmitButton({
     <Button
       type="submit"
       disabled={pending}
+      // Stays focusable while pending, so the focus is not dropped to the page.
+      focusableWhenDisabled
+      aria-busy={pending || undefined}
       variant={variant}
       size={size}
       className={className}
@@ -150,6 +213,8 @@ function ConfirmSubmit({
           <Button
             type="button"
             disabled={pending}
+            focusableWhenDisabled
+            aria-busy={pending || undefined}
             variant={variant}
             size={size}
             className={className}
@@ -258,22 +323,33 @@ export function ActionForm({
   layout,
   labels: custom,
 }: {
+  /** The Server Action (or async function) the form runs; see `Action`. */
   action: Action
+  /** The fields of the form, or the button's content. */
   children?: React.ReactNode
+  /** The submit button's text (an icon submit's tooltip and accessible name). */
   submit: React.ReactNode
+  /** Replaces the text while the action runs, e.g. “Saving…”. */
   pendingLabel?: string
   /** Toast after success; defaults to "Saved", `false` for none. */
   success?: string | false
+  /** The button variant; `destructive` also makes the confirmation destructive. */
   variant?: ButtonProps["variant"]
+  /** The button size. */
   size?: ButtonProps["size"]
   /** Asks before submitting (irreversible actions). */
   confirm?: string
+  /** The confirm button of the dialog; the submit text by default. */
   confirmLabel?: React.ReactNode
+  /** Leaves out the submit button (e.g. a form submitted by its own controls). */
   hideSubmit?: boolean
+  /** Called after an action returned `{ ok: true }` without a secret or download. */
   onSuccess?: () => void
+  /** Classes of the outer element. */
   className?: string
   /** Renders the form as a settings card. */
   title?: React.ReactNode
+  /** A muted text under the card title. */
   description?: React.ReactNode
   /** Help text in the card footer. */
   hint?: React.ReactNode
@@ -290,6 +366,7 @@ export function ActionForm({
     button: React.ReactNode
     done: boolean
   }) => React.ReactNode
+  /** Texts; see `ACTION_FORM_LABELS`. */
   labels?: Partial<ActionFormLabels>
 }) {
   const labels = { ...ACTION_FORM_LABELS, ...custom }
@@ -306,6 +383,8 @@ export function ActionForm({
           if (success !== false) toast.success(success ?? labels.saved)
           onSuccess?.()
         }
+      } else if (next.fieldErrors) {
+        focusFirstError(form.current, next.fieldErrors)
       }
       return next
     },
@@ -377,59 +456,65 @@ export function ActionForm({
   if (title) {
     return (
       <PendingContext value={pending}>
-        <form
-          ref={form}
-          action={run}
-          onSubmit={submitForm}
-          className={className}
-        >
-          <Card className={cn(danger && "border-destructive/40")}>
-            <CardHeader>
-              <CardTitle>{title}</CardTitle>
-              {description && <CardDescription>{description}</CardDescription>}
-            </CardHeader>
-            {(children || state.error || state.secret || state.download) && (
-              <CardContent className="flex flex-col gap-4">
-                {children}
-                <Outcome state={state} labels={labels} />
-              </CardContent>
-            )}
-            <CardFooter
-              className={cn(
-                "justify-between gap-4 border-t bg-muted/30",
-                danger && "bg-destructive/5"
+        <FieldErrorsContext value={state.fieldErrors}>
+          <form
+            ref={form}
+            action={run}
+            onSubmit={submitForm}
+            className={className}
+          >
+            <Card className={cn(danger && "border-destructive/40")}>
+              <CardHeader>
+                <CardTitle>{title}</CardTitle>
+                {description && (
+                  <CardDescription>{description}</CardDescription>
+                )}
+              </CardHeader>
+              {(children || state.error || state.secret || state.download) && (
+                <CardContent className="flex flex-col gap-4">
+                  {children}
+                  <Outcome state={state} labels={labels} />
+                </CardContent>
               )}
-            >
-              <p className="text-sm text-muted-foreground">{hint}</p>
-              {button}
-            </CardFooter>
-          </Card>
-        </form>
+              <CardFooter
+                className={cn(
+                  "justify-between gap-4 border-t bg-muted/30",
+                  danger && "bg-destructive/5"
+                )}
+              >
+                <p className="text-sm text-muted-foreground">{hint}</p>
+                {button}
+              </CardFooter>
+            </Card>
+          </form>
+        </FieldErrorsContext>
       </PendingContext>
     )
   }
   return (
     <PendingContext value={pending}>
-      <form
-        ref={form}
-        action={run}
-        onSubmit={submitForm}
-        className={cn("flex flex-col gap-4", className)}
-      >
-        {layout ? (
-          layout({
-            outcome: <Outcome state={state} labels={labels} />,
-            button,
-            done: Boolean(state.ok && (state.secret || state.download)),
-          })
-        ) : (
-          <>
-            {children}
-            <Outcome state={state} labels={labels} />
-            {button}
-          </>
-        )}
-      </form>
+      <FieldErrorsContext value={state.fieldErrors}>
+        <form
+          ref={form}
+          action={run}
+          onSubmit={submitForm}
+          className={cn("flex flex-col gap-4", className)}
+        >
+          {layout ? (
+            layout({
+              outcome: <Outcome state={state} labels={labels} />,
+              button,
+              done: Boolean(state.ok && (state.secret || state.download)),
+            })
+          ) : (
+            <>
+              {children}
+              <Outcome state={state} labels={labels} />
+              {button}
+            </>
+          )}
+        </form>
+      </FieldErrorsContext>
     </PendingContext>
   )
 }

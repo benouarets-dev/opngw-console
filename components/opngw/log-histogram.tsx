@@ -65,7 +65,7 @@ export function LogHistogram({
   buckets,
   okLabel = "Requests",
   errorLabel,
-  locale = "en",
+  locale = "en-US",
   label = "Histogram",
 }: {
   /** Equal buckets, oldest first. */
@@ -93,7 +93,7 @@ export function LogHistogram({
         ? { hour: "2-digit", minute: "2-digit", second: "2-digit" }
         : { hour: "2-digit", minute: "2-digit" }
   )
-  const time = new Intl.DateTimeFormat(locale, {
+  const time = new Intl.DateTimeFormat(locale ?? "en-US", {
     dateStyle: "medium",
     timeStyle: size < 60_000 ? "medium" : "short",
   })

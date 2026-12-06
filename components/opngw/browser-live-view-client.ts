@@ -339,7 +339,7 @@ export type LiveViewState =
 
 /**
  * Why a view is `failed` (ADR-0130 L3, failures): `unauthorized` (401/4401: not signed in, bad
- * token), `forbidden` (403/4403: no `apps:read` or `apps:deploy`), `expired` (410/4410: a signed
+ * token), `forbidden` (403/4403: no `config:read` or `config:deploy`), `expired` (410/4410: a signed
  * URL not connected in time), `rejected` (429/400/1008: viewer limit, input rate, protocol
  * violation), `unreachable` (the reconnect attempts ran out).
  */

@@ -4,11 +4,14 @@ import {
   CodeBlock,
   CodeBlockActions,
   CodeBlockContent,
-  CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockLine,
   CodeBlockTitle,
 } from "@/components/ui/code-block"
+import {
+  CopyButton,
+  type CopyButtonLabels,
+} from "@/components/opngw/copy-button"
 import { useHighlightedCode } from "@/hooks/use-highlighted-code"
 import { cn } from "@/lib/utils"
 
@@ -19,34 +22,50 @@ import { cn } from "@/lib/utils"
  */
 export function Code({
   value,
+  display,
   language = "plain",
   title,
   lineNumbers = false,
   wrap = false,
   size = "default",
   copy = true,
-  copyLabel = "Copy",
+  copyLabel,
+  labels,
   className,
   contentClassName,
 }: {
+  /** The code; copied as is. */
   value: string
+  /** Shown instead of `value` (e.g. a masked secret); the copy button still copies `value`. */
+  display?: string
+  /** A language of the highlighter (bash, yaml, json, ts, …); anything else is plain text. */
   language?: string
   /** File name or language, shown in the header. */
   title?: React.ReactNode
+  /** Number the lines. */
   lineNumbers?: boolean
   /** Wrap long lines instead of scrolling (tokens, keys, logs). */
   wrap?: boolean
+  /** `sm` for short snippets. */
   size?: "default" | "sm"
+  /** Show the copy button. */
   copy?: boolean
+  /** @deprecated Use `labels.copy`. */
   copyLabel?: string
+  /** Texts of the copy button; see `COPY_BUTTON_LABELS`. */
+  labels?: Partial<CopyButtonLabels>
   className?: string
   /** E.g. a maximum height (`max-h-96`) for long output. */
   contentClassName?: string
 }) {
-  const lines = useHighlightedCode(value, language)
+  const lines = useHighlightedCode(display ?? value, language)
   const actions = copy && (
     <CodeBlockActions>
-      <CodeBlockCopyButton value={value} aria-label={copyLabel} />
+      <CopyButton
+        value={value}
+        toast={false}
+        labels={{ ...(copyLabel ? { copy: copyLabel } : null), ...labels }}
+      />
     </CodeBlockActions>
   )
   return (
