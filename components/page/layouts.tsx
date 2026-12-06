@@ -1,6 +1,4 @@
-import Link from "next/link"
-
-import { cn } from "@/lib/utils"
+import { OnThisPage } from "@/components/opngw/on-this-page"
 
 /** A detail page: the main column of cards and a rail on the right for summary and next steps. */
 export function DetailLayout({
@@ -42,23 +40,19 @@ export function TocLayout({
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_13rem]">
       <div className="flex min-w-0 flex-col gap-6">{children}</div>
-      <nav
-        aria-label={label}
-        className="sticky top-20 hidden flex-col gap-0.5 border-l text-sm xl:flex"
-      >
-        {toc.map((entry) => (
-          <Link
-            key={entry.id}
-            href={`#${entry.id}`}
-            className={cn(
-              "-ml-px border-l border-transparent py-1 pl-4 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground",
-              entry.danger && "text-destructive hover:text-destructive"
-            )}
-          >
-            {entry.label}
-          </Link>
-        ))}
-      </nav>
+      <OnThisPage
+        className="sticky top-20 hidden xl:flex"
+        labels={{ title: label }}
+        headings={toc.map((entry) => ({
+          id: entry.id,
+          depth: 2,
+          title: entry.danger ? (
+            <span className="text-destructive">{entry.label}</span>
+          ) : (
+            entry.label
+          ),
+        }))}
+      />
     </div>
   )
 }

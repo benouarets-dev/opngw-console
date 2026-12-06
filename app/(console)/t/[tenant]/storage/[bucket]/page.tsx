@@ -1,10 +1,8 @@
 import {
   AlertCircleIcon,
-  ChevronRightIcon,
   DownloadIcon,
   FileIcon,
   FolderIcon,
-  HardDriveIcon,
   Trash2Icon,
 } from "lucide-react"
 import Link from "next/link"
@@ -12,6 +10,7 @@ import Link from "next/link"
 import { ActionForm } from "@/components/app/action-form"
 import { DataTable } from "@/components/app/data-table"
 import { NameCell } from "@/components/app/name-cell"
+import { FolderBreadcrumb } from "@/components/opngw/file-browser"
 import { PageHeader } from "@/components/opngw/page-header"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -180,24 +179,11 @@ export default async function BucketPage({
           <AlertDescription>{t("storage.downloadFailed")}</AlertDescription>
         </Alert>
       )}
-      <nav
-        aria-label={t("storage.folders")}
-        className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
-      >
-        <HardDriveIcon className="size-4" />
-        {crumbs.map((crumb, i) => (
-          <span key={crumb.href} className="flex items-center gap-1">
-            {i > 0 && <ChevronRightIcon className="size-3.5" />}
-            {i === crumbs.length - 1 ? (
-              <span className="font-medium text-foreground">{crumb.label}</span>
-            ) : (
-              <Link href={crumb.href} className="hover:underline">
-                {crumb.label}
-              </Link>
-            )}
-          </span>
-        ))}
-      </nav>
+      <FolderBreadcrumb
+        label={t("storage.folders")}
+        linkAs={Link}
+        path={crumbs.map((crumb) => ({ name: crumb.label, href: crumb.href }))}
+      />
       <DataTable
         id="bucket-objects"
         columns={[

@@ -10,9 +10,9 @@ import { MetricStrip } from "@/components/opngw/metric-strip"
 import { PageHeader } from "@/components/opngw/page-header"
 import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import { TimeSeriesCard } from "@/components/opngw/time-series-card"
+import { UsageMeter } from "@/components/opngw/usage-meter"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
 import { formatBytes } from "@/lib/bytes"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
@@ -171,9 +171,9 @@ export default async function BillingPage({
         </Alert>
       ) : (
         <>
-          <SectionCard
+          <UsageMeter
             title={t("billing.plan")}
-            description={
+            period={
               billing.plan
                 ? t("billing.planHint", {
                     name: billing.plan.name,
@@ -191,66 +191,47 @@ export default async function BillingPage({
                 </StatusBadge>
               )
             }
-          >
-            {billing.plan && (
-              <div className="grid gap-5 sm:grid-cols-2">
-                {billing.quotas.map((q) => {
-                  const percent =
-                    q.included && q.included > 0
-                      ? Math.min(100, Math.round((q.used / q.included) * 100))
-                      : 0
-                  return (
-                    <div key={q.kind} className="flex flex-col gap-2">
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-medium">
-                          {t(`billing.quota.${q.kind}`)}
-                        </span>
-                        <span className="text-muted-foreground tabular-nums">
-                          {q.included === null
-                            ? t(
-                                q.unit === "count"
-                                  ? "billing.unlimited"
-                                  : "billing.notIncluded",
-                                { used: quotaValue(q, q.used) }
-                              )
-                            : t("billing.usedOf", {
-                                used: quotaValue(q, q.used),
-                                included: quotaValue(q, q.included),
-                              })}
-                        </span>
-                      </div>
-                      {q.included !== null && (
-                        <Progress
-                          value={percent}
-                          aria-label={t(`billing.quota.${q.kind}`)}
-                        />
-                      )}
-                      {q.kind === "requests" && !!q.overage_cents && (
-                        <span className="text-xs text-muted-foreground">
-                          {t("billing.overageRequests", {
+            empty={null}
+            items={
+              billing.plan
+                ? billing.quotas.map((q) => ({
+                    id: q.kind,
+                    label: t(`billing.quota.${q.kind}`),
+                    used: q.used,
+                    limit: q.included ?? undefined,
+                    display:
+                      q.included === null
+                        ? t(
+                            q.unit === "count"
+                              ? "billing.unlimited"
+                              : "billing.notIncluded",
+                            { used: quotaValue(q, q.used) }
+                          )
+                        : t("billing.usedOf", {
+                            used: quotaValue(q, q.used),
+                            included: quotaValue(q, q.included),
+                          }),
+                    note: q.overage_cents
+                      ? q.kind === "requests"
+                        ? t("billing.overageRequests", {
                             price: money(
                               q.overage_cents,
                               billing.plan!.currency
                             ),
-                          })}
-                        </span>
-                      )}
-                      {q.kind === "bandwidth" && !!q.overage_cents && (
-                        <span className="text-xs text-muted-foreground">
-                          {t("billing.overageBandwidth", {
-                            price: money(
-                              q.overage_cents,
-                              billing.plan!.currency
-                            ),
-                          })}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </SectionCard>
+                          })
+                        : q.kind === "bandwidth"
+                          ? t("billing.overageBandwidth", {
+                              price: money(
+                                q.overage_cents,
+                                billing.plan!.currency
+                              ),
+                            })
+                          : undefined
+                      : undefined,
+                  }))
+                : []
+            }
+          />
 
           <SectionCard
             title={t("billing.paymentMethod")}

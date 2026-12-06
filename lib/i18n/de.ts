@@ -5,6 +5,7 @@ export const de: Messages = {
   "app.name": "opngw Console",
   "common.save": "Speichern",
   "common.saved": "Gespeichert",
+  "common.loading": "Wird geladen…",
   "create.general": "Allgemein",
   "common.back": "Zurück",
   "common.next": "Weiter",

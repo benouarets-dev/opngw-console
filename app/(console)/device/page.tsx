@@ -1,7 +1,6 @@
 import { CheckCircle2Icon, TerminalIcon, XCircleIcon } from "lucide-react"
 
-import { ActionForm } from "@/components/app/action-form"
-import { DetailList } from "@/components/opngw/detail-list"
+import { DeviceApproval } from "@/components/app/device-approval"
 import { EmptyState } from "@/components/opngw/empty-state"
 import { TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/opngw/page-header"
@@ -97,53 +96,30 @@ export default async function DevicePage({
   return (
     <>
       {header}
-      <div className="flex max-w-lg flex-col gap-4">
-        <p className="rounded-xl border bg-card py-6 text-center font-mono text-3xl font-semibold tracking-widest">
-          <span className="sr-only">{t("device.code")}: </span>
-          {device.user_code}
-        </p>
-        <DetailList
-          title={t("device.code")}
-          rows
-          items={[
-            {
-              label: t("device.client"),
-              value:
-                device.client in CLIENTS
-                  ? t(CLIENTS[device.client])
-                  : device.client,
-            },
-            {
-              label: t("device.access"),
-              value:
-                device.access === "account"
-                  ? t("device.accessAccount")
-                  : t("device.accessRegistry"),
-            },
-            {
-              label: t("device.requested"),
-              value: date.format(new Date(device.created_at)),
-            },
-            {
-              label: t("device.expires"),
-              value: date.format(new Date(device.expires_at)),
-            },
-          ]}
-        />
-        <div className="flex gap-2">
-          <ActionForm
-            action={decide.bind(null, device.user_code, "approve")}
-            submit={t("device.approve")}
-            success={false}
-          />
-          <ActionForm
-            action={decide.bind(null, device.user_code, "deny")}
-            submit={t("device.deny")}
-            success={false}
-            variant="outline"
-          />
-        </div>
-      </div>
+      <DeviceApproval
+        code={device.user_code}
+        client={
+          device.client in CLIENTS ? t(CLIENTS[device.client]) : device.client
+        }
+        access={
+          device.access === "account"
+            ? t("device.accessAccount")
+            : t("device.accessRegistry")
+        }
+        requested={date.format(new Date(device.created_at))}
+        expires={date.format(new Date(device.expires_at))}
+        approve={decide.bind(null, device.user_code, "approve")}
+        deny={decide.bind(null, device.user_code, "deny")}
+        labels={{
+          code: t("device.code"),
+          client: t("device.client"),
+          access: t("device.access"),
+          requested: t("device.requested"),
+          expires: t("device.expires"),
+          approve: t("device.approve"),
+          deny: t("device.deny"),
+        }}
+      />
     </>
   )
 }
