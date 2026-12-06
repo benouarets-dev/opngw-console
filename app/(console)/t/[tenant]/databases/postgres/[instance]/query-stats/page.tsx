@@ -1,4 +1,5 @@
 import { AlertCircleIcon, ActivityIcon } from "lucide-react"
+import { notFound } from "next/navigation"
 
 import { DataTable } from "@/components/app/data-table"
 import { Pager } from "@/components/app/pager"
@@ -46,6 +47,7 @@ export default async function PostgresQueryStatsPage({
       )}`
     )
   } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound()
     // 409: the instance is not running or does not collect statistics yet.
     if (error instanceof ApiError && error.status === 409) {
       return (

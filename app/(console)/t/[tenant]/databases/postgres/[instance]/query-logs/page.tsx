@@ -1,10 +1,11 @@
 import { TimerIcon } from "lucide-react"
+import { notFound } from "next/navigation"
 
 import { DataTable } from "@/components/app/data-table"
 import { Pager } from "@/components/app/pager"
 import { TextField } from "@/components/page/fields"
 import { Button } from "@/components/ui/button"
-import { load } from "@/lib/control"
+import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { PAGE_SIZE, pageOf } from "@/lib/paging"
 import type { QuerySample } from "@/lib/types"
@@ -41,7 +42,10 @@ export default async function PostgresQueryLogsPage({
     getLocale(),
     load<{ entries: QuerySample[]; total: number }>(
       `/tenants/${tenant}/postgres/${encodeURIComponent(id)}/query-logs?${api}`
-    ),
+    ).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 404) notFound()
+      throw error
+    }),
   ])
   const integer = new Intl.NumberFormat(locale)
   const ms = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })

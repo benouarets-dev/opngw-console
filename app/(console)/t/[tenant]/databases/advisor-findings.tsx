@@ -1,4 +1,5 @@
 import { AlertCircleIcon, ShieldCheckIcon } from "lucide-react"
+import { notFound } from "next/navigation"
 
 import { DataTable } from "@/components/app/data-table"
 import { LinkTabs } from "@/components/app/link-tabs"
@@ -44,6 +45,7 @@ export async function AdvisorFindings({
   try {
     report = await load(`${api}?${query}`)
   } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound()
     if (error instanceof ApiError && error.status === 409) {
       return (
         <Alert>
