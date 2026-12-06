@@ -2788,3 +2788,33 @@ export type RealtimeMeeting = {
   created_at: string
   updated_at: string
 }
+
+/** A deployed writer of an Analytics Engine dataset: a resource of an application's environment. */
+export type AnalyticsEngineWriter = {
+  application_id: string
+  application: string
+  environment: string
+  resource: string
+}
+
+/** An Analytics Engine dataset of the tenant (opngw ADR-0140). */
+export type AnalyticsEngineDataset = {
+  name: string
+  created_at: string
+  writers: AnalyticsEngineWriter[]
+}
+
+/** A page of the tenant's datasets with the retention of their data points. */
+export type AnalyticsEngineDatasets = {
+  datasets: AnalyticsEngineDataset[]
+  total: number
+  retention_days: number
+}
+
+/** The answer of the SQL API in `FORMAT JSON` (Cloudflare's shape). */
+export type AnalyticsEngineJson = {
+  meta: { name: string; type: string }[]
+  data: Record<string, unknown>[]
+  rows: number
+  rows_before_limit_at_least?: number
+}

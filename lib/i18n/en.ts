@@ -4116,6 +4116,39 @@ export const en = {
   "realtime.end": "End",
   "realtime.reopen": "Reopen",
   "realtime.emptyMeetings": "No meetings yet.",
+  "nav.analytics": "Analytics",
+  "nav.analyticsDatasets": "Datasets",
+  "nav.analyticsSql": "SQL",
+  "analytics.datasetsTitle": "Analytics Engine datasets",
+  "analytics.datasetsHint":
+    "Datasets your applications write data points to through their analytics_engine bindings, like Cloudflare Workers Analytics Engine. A dataset appears with its first write.",
+  "analytics.retention": "Data points are kept {days} days.",
+  "analytics.retentionLabel": "Retention",
+  "analytics.searchDatasets": "Search datasets…",
+  "analytics.writtenBy": "Written by",
+  "analytics.writers": "Writers",
+  "analytics.noWriters": "No deployed writer",
+  "analytics.noWritersHint": "No deployed application writes to this dataset.",
+  "analytics.emptyDatasets": "No datasets yet.",
+  "analytics.query": "Query",
+  "analytics.datasetHint":
+    "The writers of this dataset and a query to start from.",
+  "analytics.application": "Application",
+  "analytics.environment": "Environment",
+  "analytics.resource": "Resource",
+  "analytics.exampleTitle": "Query this dataset",
+  "analytics.exampleHint":
+    "The newest data points; datasets are tables of the SQL API.",
+  "analytics.openInSql": "Open in SQL",
+  "analytics.sqlTitle": "Analytics Engine SQL",
+  "analytics.sqlHint":
+    "Cloudflare's SQL API for Analytics Engine: one statement against your datasets, answered as JSON unless it asks for another FORMAT.",
+  "analytics.statement": "Statement",
+  "analytics.statementHint":
+    "The statement stays in the address, so a result can be shared. Your datasets:",
+  "analytics.columnsHint":
+    "Columns: timestamp, index1, blob1–blob20, double1–double20, _sample_interval and dataset. Without LIMIT or OFFSET the result is paged.",
+  "analytics.result": "Result",
 } as const
 
 export type MessageKey = keyof typeof en

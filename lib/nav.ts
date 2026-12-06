@@ -1,6 +1,7 @@
 import {
   ActivityIcon,
   BoxIcon,
+  ChartColumnIcon,
   DatabaseIcon,
   LayersIcon,
   LayoutGridIcon,
@@ -97,6 +98,20 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
           { href: `${base}/realtime/sessions`, label: "nav.realtimeSessions" },
           { href: `${base}/realtime/meetings`, label: "nav.realtimeMeetings" },
           { href: `${base}/realtime/usage`, label: "nav.realtimeUsage" },
+        ],
+      },
+      {
+        // Datasets and the SQL API of Analytics Engine (opngw ADR-0140).
+        href: `${base}/analytics-engine`,
+        label: "nav.analytics",
+        icon: ChartColumnIcon,
+        children: [
+          {
+            href: `${base}/analytics-engine`,
+            label: "nav.analyticsDatasets",
+            match: [`${base}/analytics-engine/datasets`],
+          },
+          { href: `${base}/analytics-engine/sql`, label: "nav.analyticsSql" },
         ],
       },
       {
