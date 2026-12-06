@@ -32,6 +32,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // Without a Stream host, the player (`…/<uid>/watch`) is served here and the video page
+        // frames it, so it may be framed by this origin; the later rule wins for the same key.
+        source: "/api/v1/stream/play/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
     ]
   },
 }
