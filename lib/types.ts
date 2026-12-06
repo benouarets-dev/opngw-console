@@ -2503,3 +2503,27 @@ export interface DatabaseWebhookDelivery {
   last_cursor: string | null
   error: string | null
 }
+
+/** A TURN key of the tenant (opngw ADR-0154), in Cloudflare's shape; the token only on creation. */
+export type TurnKey = {
+  uid: string
+  name: string
+  application_id: string | null
+  environment: string | null
+  created: string
+  modified: string
+}
+
+/** A new TURN key: `key` is the credentials API's bearer token, shown once. */
+export type TurnKeyCreated = TurnKey & { key: string }
+
+/** Realtime use of one subject on one day (`turn` keys; `sfu` apps with ADR-0155). */
+export type RealtimeUsageDay = {
+  day: string
+  kind: string
+  subject: string
+  count: number
+  bytes_in: number
+  bytes_out: number
+  seconds: number
+}

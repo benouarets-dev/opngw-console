@@ -6,6 +6,7 @@ import {
   LayoutGridIcon,
   type LucideIcon,
   MailIcon,
+  RadioTowerIcon,
   SettingsIcon,
   ShieldIcon,
   UserCogIcon,
@@ -83,6 +84,16 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
             href: `${base}/email/routing/activity`,
             label: "nav.emailActivity",
           },
+        ],
+      },
+      {
+        // TURN keys and usage (opngw ADR-0154).
+        href: `${base}/realtime`,
+        label: "nav.realtime",
+        icon: RadioTowerIcon,
+        children: [
+          { href: `${base}/realtime`, label: "nav.turnKeys" },
+          { href: `${base}/realtime/usage`, label: "nav.realtimeUsage" },
         ],
       },
       {
