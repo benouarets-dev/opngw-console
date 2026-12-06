@@ -72,13 +72,24 @@ export type RowAction =
       href: string
       /** Opens in a new tab with a plain `<a>`. */
       external?: boolean
+      /** Downloads the target with a plain `<a download>` (a file name, or `true`). */
+      download?: string | boolean
+      disabled?: boolean
+    }
+  | {
+      /** Copies `value` (e.g. a share link) to the clipboard and confirms with a toast. */
+      kind: "copy"
+      label: string
+      value: string
+      /** Toast after copying; defaults to `labels.copied` ("Copied"). */
+      success?: string
       disabled?: boolean
     }
   | FormAction
 
 /**
  * The `…` menu of a table row: Server Actions (confirmed with an alert dialog when they are
- * irreversible), links and short forms in a dialog. Errors show as a toast (mount the shadcn
+ * irreversible), links and downloads, copying a value (a share link) and short forms in a dialog. Errors show as a toast (mount the shadcn
  * `Toaster`). `linkAs` takes a framework link (e.g. Next.js `Link`); it defaults to `<a>`.
  */
 export function RowActions({
@@ -116,7 +127,7 @@ export function RowActions({
     })
 
   const firstDestructive = actions.findIndex(
-    (a) => a.kind !== "link" && a.kind !== "form" && a.destructive
+    (a) => (a.kind === undefined || a.kind === "run") && a.destructive
   )
 
   return (
@@ -137,13 +148,40 @@ export function RowActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {actions.map((entry, index) => {
+            if (entry.kind === "copy") {
+              return (
+                <DropdownMenuItem
+                  key={entry.label}
+                  disabled={entry.disabled}
+                  onClick={() =>
+                    navigator.clipboard.writeText(entry.value).then(
+                      () =>
+                        toast.success(
+                          entry.success ?? labels.copied ?? "Copied"
+                        ),
+                      (error: unknown) =>
+                        toast.error(
+                          error instanceof Error ? error.message : String(error)
+                        )
+                    )
+                  }
+                >
+                  {entry.label}
+                </DropdownMenuItem>
+              )
+            }
             if (entry.kind === "link") {
               return (
                 <DropdownMenuItem
                   key={entry.label}
                   disabled={entry.disabled}
                   render={
-                    entry.external ? (
+                    entry.download !== undefined && entry.download !== false ? (
+                      <a
+                        href={entry.href}
+                        download={entry.download === true ? "" : entry.download}
+                      />
+                    ) : entry.external ? (
                       <a href={entry.href} target="_blank" rel="noreferrer" />
                     ) : (
                       <LinkAs href={entry.href} />

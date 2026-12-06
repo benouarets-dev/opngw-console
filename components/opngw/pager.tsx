@@ -52,6 +52,7 @@ export function Pager({
   previousLabel,
   nextLabel,
   labels: custom,
+  href: hrefProp,
 }: {
   /** The current page, starting at 1; clamped to the existing pages. */
   page: number
@@ -73,12 +74,15 @@ export function Pager({
   nextLabel?: string
   /** Texts; see `PAGER_LABELS`. */
   labels?: Partial<PagerLabels>
+  /** Builds a page's URL yourself (instead of `params` and `name`), e.g. a typed route. */
+  href?: (page: number) => string
 }) {
   const labels = pagerLabels(custom, label, previousLabel, nextLabel)
   if (total <= size) return null
   const pages = Math.ceil(total / size)
   const page = Math.min(Math.max(1, Math.floor(requested) || 1), pages)
   const href = (n: number) => {
+    if (hrefProp) return hrefProp(n)
     const query = new URLSearchParams()
     for (const [k, v] of Object.entries(params)) if (v) query.set(k, v)
     if (n > 1) query.set(name, String(n))

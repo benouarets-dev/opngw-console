@@ -61,6 +61,8 @@ export interface ActionFormLabels {
   downloadOnce: string
   /** Name of the secret's copy button. */
   copy?: string
+  /** Toast after a row action copied a value. */
+  copied?: string
 }
 
 export const ACTION_FORM_LABELS: ActionFormLabels = {
@@ -72,6 +74,7 @@ export const ACTION_FORM_LABELS: ActionFormLabels = {
   downloadOnce:
     "Save this file now – it is offered only once. Reload the page afterwards.",
   copy: "Copy",
+  copied: "Copied",
 }
 
 /**
