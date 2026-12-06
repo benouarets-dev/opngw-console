@@ -2,7 +2,8 @@
 # Image of the tenant console of opngw: the traced Next.js standalone
 # server on distroless Node.js, non-root.
 #   docker build -t opngw/console .
-# Runtime: OPNGW_CONTROL_URL (management API) and OPNGW_PUBLIC_ORIGIN; the sign-in pages (ADR-0048) only
+# Runtime: OPNGW_CONTROL_URL (management API), OPNGW_PUBLIC_ORIGIN and, with a Stream host,
+# OPNGW_STREAM_HOST; the sign-in pages (ADR-0048) only
 # OPNGW_LOGIN_API_URL.
 
 ARG NODE_IMAGE=node:22-bookworm-slim

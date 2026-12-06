@@ -22,7 +22,9 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "no-referrer" },
+          // Same-origin requests carry the referrer (proxy.ts tells router requests from Stream
+          // pages apart by it); other origins never see it.
+          { key: "Referrer-Policy", value: "same-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Permissions-Policy",
