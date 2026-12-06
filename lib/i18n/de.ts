@@ -1138,6 +1138,12 @@ export const de: Messages = {
     "Verwende Kleinbuchstaben, Ziffern und Bindestriche.",
   "realms.group.empty": "Noch keine Gruppen vorhanden.",
   "realms.group.deleteHint": "{group} löschen und alle Zuordnungen aufheben?",
+  "realms.managed.by": "Verwaltet von {application}",
+  "realms.managed.hint":
+    "Die Ressource {resource} im Manifest von {application} legt diesen Eintrag fest. Ändere ihn dort; das nächste Deployment übernimmt ihn.",
+  "realms.managed.readOnly": "Im Manifest ändern",
+  "realms.managed.conflict":
+    "Das Manifest einer Anwendung legt diesen Eintrag fest. Ändere ihn im Manifest und deploye erneut.",
   "realms.client.organizations": "Organisationen",
   "realms.client.organizationsHint":
     "Ob Tokens für eine Organisation der Person gelten (Claim org_id). Bei mehreren wählt die Person.",
@@ -1487,6 +1493,15 @@ export const de: Messages = {
   "apps.redeploy": "Erneut deployen",
   "apps.redeployConfirm":
     "Dieses Manifest und diese Images erneut deployen (Rollback)?",
+  "apps.warning.schema.managed_elsewhere":
+    "Nicht in {directory} übernommen, das Manifest einer anderen Anwendung legt sie fest:",
+  "apps.warning.schema.differs":
+    "Nicht in {directory} übernommen, Personen haben sie mit anderen Einstellungen angelegt:",
+  "apps.warning.schema.in_use":
+    "In {directory} behalten, obwohl das Manifest sie entfernt oder geändert hat, Personen haben sie noch:",
+  "apps.warning.entry.role": "Rolle {name}",
+  "apps.warning.entry.group": "Gruppe {name}",
+  "apps.warning.entry.attribute": "Profilfeld {name}",
   "apps.containers": "Container",
   "apps.containersHint":
     "Container des letzten Deployments auf seinem Runner, wie zuletzt gemeldet.",

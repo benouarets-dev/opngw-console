@@ -28,6 +28,11 @@ import { PageHeader } from "@/components/opngw/page-header"
 import { PagedTable } from "@/components/page/paged-table"
 import { RowActions } from "@/components/app/row-actions"
 import { Pager } from "@/components/app/pager"
+import {
+  ManagedActions,
+  ManagedBadge,
+  applicationNames,
+} from "@/components/realms/managed"
 import { MailFields, RoleFields } from "@/components/realms/realm-fields"
 import { SearchField } from "@/components/opngw/search-field"
 import { SectionCard } from "@/components/app/section-card"
@@ -44,6 +49,7 @@ import type {
   Realm,
   RealmAttribute,
   RealmClient,
+  RealmGroup,
   RealmInvitation,
   RealmOrganization,
   RealmProvider,
@@ -893,9 +899,12 @@ async function Organizations({ tenant, realm, query }: Context) {
 }
 
 async function Groups({ tenant, realm }: Context) {
-  const [t, groups] = await Promise.all([
+  const [t, groups, names] = await Promise.all([
     getT(),
-    load<string[]>(`/tenants/${tenant}/realms/${realm.id}/groups`),
+    load<RealmGroup[]>(
+      `/tenants/${tenant}/realms/${realm.id}/groups?details=true`
+    ),
+    applicationNames(tenant),
   ])
   return (
     <DataTable
@@ -911,12 +920,25 @@ async function Groups({ tenant, realm }: Context) {
           {t("realms.group.new")}
         </NewButton>
       }
-      rows={groups.map((group) => ({
+      rows={groups.map(({ name: group, managed_by }) => ({
         id: group,
         sortValues: { name: group },
         cells: {
-          name: <NameCell icon={UsersIcon}>{group}</NameCell>,
-          actions: (
+          name: (
+            <NameCell
+              icon={UsersIcon}
+              extra={
+                managed_by && (
+                  <ManagedBadge by={managed_by} names={names} t={t} />
+                )
+              }
+            >
+              {group}
+            </NameCell>
+          ),
+          actions: managed_by ? (
+            <ManagedActions t={t} />
+          ) : (
             <ActionForm
               action={deleteGroup.bind(null, tenant, realm.id, group)}
               submit={t("common.delete")}
@@ -994,9 +1016,10 @@ async function RoleForm({ role }: { role?: RealmRole }) {
 }
 
 async function Roles({ tenant, realm, query }: Context) {
-  const [t, roles] = await Promise.all([
+  const [t, roles, names] = await Promise.all([
     getT(),
     load<RealmRole[]>(`/tenants/${tenant}/realms/${realm.id}/roles`),
+    applicationNames(tenant),
   ])
   return (
     <PagedTable
@@ -1029,10 +1052,17 @@ async function Roles({ tenant, realm, query }: Context) {
               icon={ShieldIcon}
               description={role.description || undefined}
               extra={
-                role.manage_members && (
-                  <Badge variant="secondary">
-                    {t("realms.role.manageShort")}
-                  </Badge>
+                (role.manage_members || role.managed_by) && (
+                  <>
+                    {role.manage_members && (
+                      <Badge variant="secondary">
+                        {t("realms.role.manageShort")}
+                      </Badge>
+                    )}
+                    {role.managed_by && (
+                      <ManagedBadge by={role.managed_by} names={names} t={t} />
+                    )}
+                  </>
                 )
               }
             >
@@ -1047,7 +1077,9 @@ async function Roles({ tenant, realm, query }: Context) {
           ) : (
             "–"
           ),
-          actions: (
+          actions: role.managed_by ? (
+            <ManagedActions t={t} />
+          ) : (
             <RowActions
               label={role.name}
               actions={[

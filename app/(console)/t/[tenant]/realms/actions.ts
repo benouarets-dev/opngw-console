@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { control, controlUpload, errorMessage } from "@/lib/control"
+import { ApiError, control, controlUpload, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
   Branding,
@@ -30,6 +30,11 @@ async function run<T>(
   try {
     result = await call()
   } catch (error) {
+    // An application's manifest took the entry over since the page was loaded.
+    if (error instanceof ApiError && error.code === "managed_by_manifest") {
+      revalidatePath(`/t/${tenant}/realms`, "layout")
+      return { error: (await getT())("realms.managed.conflict") }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/realms`, "layout")

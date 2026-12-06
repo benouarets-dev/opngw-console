@@ -1124,6 +1124,12 @@ export const en = {
   "realms.group.empty": "No groups yet.",
   "realms.group.deleteHint":
     "Delete {group} and remove all of its memberships?",
+  "realms.managed.by": "Managed by {application}",
+  "realms.managed.hint":
+    "The resource {resource} in the manifest of {application} defines this entry. Change it there; the next deployment applies it.",
+  "realms.managed.readOnly": "Change in the manifest",
+  "realms.managed.conflict":
+    "An application's manifest defines this entry. Change it in the manifest and deploy again.",
   "realms.client.organizations": "Organizations",
   "realms.client.organizationsHint":
     "Whether tokens are for an organization of the person (claim org_id). With several, people choose.",
@@ -1469,6 +1475,15 @@ export const en = {
   "apps.redeploy": "Deploy again",
   "apps.redeployConfirm":
     "Deploy this manifest and these images again (rollback)?",
+  "apps.warning.schema.managed_elsewhere":
+    "Not applied to {directory}, another application's manifest defines them:",
+  "apps.warning.schema.differs":
+    "Not applied to {directory}, people made them with other settings:",
+  "apps.warning.schema.in_use":
+    "Kept in {directory} although the manifest dropped or changed them, people still have them:",
+  "apps.warning.entry.role": "role {name}",
+  "apps.warning.entry.group": "group {name}",
+  "apps.warning.entry.attribute": "profile field {name}",
   "apps.containers": "Containers",
   "apps.containersHint":
     "Containers of the latest deployment on its runner, as last reported.",

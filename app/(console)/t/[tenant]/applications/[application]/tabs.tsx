@@ -755,6 +755,60 @@ const FINISHED = new Set<DeploymentStatus>([
   "superseded",
 ])
 
+const SCHEMA_REASONS = new Set(["managed_elsewhere", "differs", "in_use"])
+const ENTRY_KINDS = new Set(["role", "group", "attribute"])
+
+/** `role:admin` as "role admin" (opngw ADR-0076 addendum "directory schema"). */
+function schemaEntry(entry: string, t: Translate) {
+  const at = entry.indexOf(":")
+  const kind = entry.slice(0, at)
+  if (at < 0 || !ENTRY_KINDS.has(kind)) return entry
+  return t(`apps.warning.entry.${kind as "role" | "group" | "attribute"}`, {
+    name: entry.slice(at + 1),
+  })
+}
+
+/** What a live deployment could not apply: withheld routes, directory schema entries. */
+function DeploymentWarnings({
+  warnings,
+  t,
+}: {
+  warnings?: ApplicationDeployment["warnings"]
+  t: Translate
+}) {
+  if (!warnings?.length) return null
+  return (
+    <ul className="flex max-w-xs flex-col gap-1">
+      {warnings.map((w, i) => {
+        const schema = w.code === "directory_schema"
+        return (
+          <li
+            key={i}
+            className="flex items-start gap-1.5 text-xs whitespace-normal"
+          >
+            <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-warning" />
+            <span className="flex flex-col">
+              <span>
+                {schema && SCHEMA_REASONS.has(w.reason)
+                  ? t(
+                      `apps.warning.schema.${w.reason as "managed_elsewhere" | "differs" | "in_use"}`,
+                      { directory: w.directory }
+                    )
+                  : w.message}
+              </span>
+              {schema && w.entries && w.entries.length > 0 && (
+                <span className="text-muted-foreground">
+                  {w.entries.map((e) => schemaEntry(e, t)).join(", ")}
+                </span>
+              )}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function DeploymentsTab({ ctx }: { ctx: Context }) {
   const { t, app, tenant, history, latest, dateTime } = ctx
   return (
@@ -812,6 +866,7 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
                       {d.message}
                     </span>
                   )}
+                  <DeploymentWarnings warnings={d.warnings} t={t} />
                 </div>
               ),
               images: (

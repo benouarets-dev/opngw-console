@@ -667,6 +667,23 @@ export interface RealmRole {
   kind: "directory" | "organization"
   permissions: string[]
   manage_members: boolean
+  /** Set when an application's manifest defines the role (opngw ADR-0076 addendum). */
+  managed_by?: ManagedBy | null
+}
+
+/**
+ * The application and `kind: oidc` resource whose manifest defines a role, group or profile
+ * field; people cannot edit or delete such an entry (409 managed_by_manifest).
+ */
+export interface ManagedBy {
+  application: string
+  resource: string
+}
+
+/** A group with what defines it (`GET …/groups?details=true`). */
+export interface RealmGroup {
+  name: string
+  managed_by: ManagedBy | null
 }
 
 /** A customer of the tenant with its people. */
@@ -719,6 +736,7 @@ export interface RealmAttribute {
   key: string
   label: string
   kind: "text" | "integer" | "boolean"
+  managed_by?: ManagedBy | null
 }
 
 export type RealmAttributeValues = Record<string, string | number | boolean>
@@ -887,6 +905,22 @@ export interface ApplicationDeployment {
     log: string | null
     updated_at: string
   }[]
+  /** What the status does not tell; empty for failed and superseded deployments. */
+  warnings?: DeploymentWarning[]
+}
+
+/** A warning of a deployment that is or may become live (opngw ADR-0076 addendum). */
+export interface DeploymentWarning {
+  /** `routes_withheld` or `directory_schema`. */
+  code: string
+  reason: string
+  /** The user directory concerned. */
+  directory: string
+  hosts: string[]
+  routes: string[]
+  /** `directory_schema`: `role:<name>`, `group:<name>` and `attribute:<key>`. */
+  entries?: string[]
+  message: string
 }
 
 /**

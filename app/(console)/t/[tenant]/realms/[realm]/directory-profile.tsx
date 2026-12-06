@@ -7,6 +7,11 @@ import { NameCell } from "@/components/app/name-cell"
 import { NewButton } from "@/components/app/new-button"
 import { SelectField, TextField } from "@/components/page/fields"
 import { RowActions } from "@/components/app/row-actions"
+import {
+  ManagedActions,
+  ManagedBadge,
+  applicationNames,
+} from "@/components/realms/managed"
 import { load } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
 import type {
@@ -28,9 +33,10 @@ import {
 type Directory = { tenant: string; realm: string }
 
 export async function ProfileSchema({ tenant, realm }: Directory) {
-  const [t, fields] = await Promise.all([
+  const [t, fields, names] = await Promise.all([
     getT(),
     load<RealmAttribute[]>(`/tenants/${tenant}/realms/${realm}/attributes`),
+    applicationNames(tenant),
   ])
   return (
     <DataTable
@@ -52,14 +58,27 @@ export async function ProfileSchema({ tenant, realm }: Directory) {
         id: field.key,
         sortValues: { name: field.label, key: field.key },
         cells: {
-          name: <NameCell icon={TagsIcon}>{field.label}</NameCell>,
+          name: (
+            <NameCell
+              icon={TagsIcon}
+              extra={
+                field.managed_by && (
+                  <ManagedBadge by={field.managed_by} names={names} t={t} />
+                )
+              }
+            >
+              {field.label}
+            </NameCell>
+          ),
           key: (
             <code className="font-mono text-xs text-muted-foreground">
               {field.key}
             </code>
           ),
           kind: t(`realms.attribute.${field.kind}`),
-          actions: (
+          actions: field.managed_by ? (
+            <ManagedActions t={t} />
+          ) : (
             <RowActions
               label={field.label}
               actions={[
