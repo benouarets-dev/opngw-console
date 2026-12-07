@@ -4359,6 +4359,8 @@ export const de: Messages = {
   "mfa.sameDeviceAuthenticator": "Stattdessen Authenticator verwenden",
   "mfa.sameDeviceFailed":
     "Die App konnte nicht geöffnet werden. Wählen Sie die Zahl stattdessen in der App.",
+  "mfa.sameDeviceInAuthenticator": "In Authenticator bestätigen",
+  "mfa.sameDeviceUseApp": "Stattdessen die opngw-App verwenden",
   "mfa.retryIn": "Nächste Anfrage möglich in {time}.",
   "mfa.requestFailed": "Die Anmeldeanfrage konnte nicht gesendet werden.",
   "mfa.signOut": "Abmelden",

@@ -52,3 +52,17 @@ export function isMobileAgent(agent: string | null | undefined): boolean {
 export function handoffOpenedKey(challenge: string): string {
   return `opngw.mfa.handoff.${challenge}`
 }
+
+export type HandoffApp = "app" | "authenticator"
+
+/**
+ * Which app the same-device link opens first and which one the page offers instead: the order of
+ * the control plane's `apps` (most recently used first), the opngw app when it names none.
+ */
+export function handoffOrder(
+  apps: readonly string[] | null | undefined
+): [HandoffApp, HandoffApp] {
+  const first: HandoffApp =
+    apps?.[0] === "authenticator" ? "authenticator" : "app"
+  return [first, first === "app" ? "authenticator" : "app"]
+}

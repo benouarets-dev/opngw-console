@@ -4273,6 +4273,8 @@ export const en = {
   "mfa.sameDeviceAuthenticator": "Use Authenticator instead",
   "mfa.sameDeviceFailed":
     "The app could not be opened. Pick the number in the app instead.",
+  "mfa.sameDeviceInAuthenticator": "Approve in Authenticator",
+  "mfa.sameDeviceUseApp": "Use the opngw app instead",
   "mfa.retryIn": "Next request possible in {time}.",
   "mfa.requestFailed": "The sign-in request could not be sent.",
   "mfa.signOut": "Sign out",

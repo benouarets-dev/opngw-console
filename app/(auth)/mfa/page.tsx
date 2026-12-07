@@ -36,6 +36,8 @@ interface MfaState {
   state: "none" | "challenge" | "enroll" | "denied"
   account: string
   enrolled: boolean
+  /** App kinds registered for sign-in requests, the most recently used first. */
+  apps?: ("app" | "authenticator")[]
   challenge: {
     id: string
     number: number
@@ -119,6 +121,7 @@ export default async function MfaPage({
               <SameDeviceApprove
                 key={challenge.id}
                 challenge={challenge.id}
+                apps={mfa.apps}
                 links={handoffLinks}
               />
             )}
