@@ -348,3 +348,33 @@ export async function deleteOrganization(
   revalidatePath("/", "layout")
   redirect("/")
 }
+
+/** A pairing code of the console's QR code, rendered as an SVG data URL (opngw ADR-0163 §2). */
+export type Pairing =
+  | { ok: true; url: string; qr: string; expiresAt: string }
+  | { ok: false; error: string }
+
+export async function createPairing(
+  client: "app" | "authenticator"
+): Promise<Pairing> {
+  try {
+    const answer = await control<{ url: string; expires_at: string }>(
+      "/me/app-pairings",
+      { method: "POST", body: { client } }
+    )
+    const { toString } = await import("qrcode")
+    const svg = await toString(answer.url, {
+      type: "svg",
+      margin: 1,
+      errorCorrectionLevel: "M",
+    })
+    return {
+      ok: true,
+      url: answer.url,
+      qr: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`,
+      expiresAt: answer.expires_at,
+    }
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) }
+  }
+}

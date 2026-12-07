@@ -4238,6 +4238,24 @@ export const en = {
   "orgDelete.kind.registryRepositories": "Registry repositories",
   "orgDelete.kind.githubInstallations": "GitHub installations",
   "orgDelete.kind.domains": "Domains",
+  "pairing.title": "Phone apps",
+  "pairing.appName": "opngw app",
+  "pairing.authenticatorName": "Authenticator",
+  "pairing.appHint":
+    "Applications, deployments and notifications on your phone; approves your sign-ins.",
+  "pairing.authenticatorHint":
+    "Approves your sign-ins and keeps one-time codes.",
+  "pairing.connectApp": "Connect the opngw app",
+  "pairing.connectAuthenticator": "Connect Authenticator",
+  "pairing.dialogTitle": "Connect {app}",
+  "pairing.dialogBody":
+    "Scan this code with your phone's camera or in {app}. The app connects to this console without entering an address.",
+  "pairing.validFor": "Valid for 5 minutes, once.",
+  "pairing.newCode": "New code",
+  "pairing.scanTitle": "Open this link on your phone",
+  "pairing.scanBody":
+    "This link connects {app} to your account. Scan the QR code in the console's sign-in settings with your phone instead of opening it here.",
+  "pairing.toSettings": "Sign-in settings",
 } as const
 
 export type MessageKey = keyof typeof en

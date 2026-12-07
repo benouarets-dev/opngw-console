@@ -4321,4 +4321,22 @@ export const de: Messages = {
   "orgDelete.kind.registryRepositories": "Registry-Repositories",
   "orgDelete.kind.githubInstallations": "GitHub-Installationen",
   "orgDelete.kind.domains": "Domains",
+  "pairing.title": "Apps auf dem Telefon",
+  "pairing.appName": "opngw-App",
+  "pairing.authenticatorName": "Authenticator",
+  "pairing.appHint":
+    "Anwendungen, Deployments und Benachrichtigungen auf dem Telefon; bestätigt Ihre Anmeldungen.",
+  "pairing.authenticatorHint":
+    "Bestätigt Ihre Anmeldungen und verwahrt Einmalcodes.",
+  "pairing.connectApp": "opngw-App verbinden",
+  "pairing.connectAuthenticator": "Authenticator verbinden",
+  "pairing.dialogTitle": "{app} verbinden",
+  "pairing.dialogBody":
+    "Scannen Sie diesen Code mit der Kamera Ihres Telefons oder in {app}. Die App verbindet sich ohne Eingabe einer Adresse mit dieser Konsole.",
+  "pairing.validFor": "5 Minuten und einmal gültig.",
+  "pairing.newCode": "Neuer Code",
+  "pairing.scanTitle": "Öffnen Sie diesen Link auf dem Telefon",
+  "pairing.scanBody":
+    "Dieser Link verbindet {app} mit Ihrem Konto. Scannen Sie stattdessen den QR-Code in den Anmeldeeinstellungen der Konsole mit Ihrem Telefon.",
+  "pairing.toSettings": "Anmeldeeinstellungen",
 }

@@ -9,6 +9,8 @@ const FORWARDED = ["authorization", "content-type", "accept"]
 /** Endpoints reachable without a token: they hand out or end sign-ins. */
 const PUBLIC = new Set([
   "app/token",
+  // The apps redeem the console's pairing QR code (opngw ADR-0163 §2).
+  "app/connect",
   "cli/device",
   "cli/token",
   "cli/revoke",

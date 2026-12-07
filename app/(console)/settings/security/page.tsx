@@ -1,6 +1,7 @@
 import { KeyRoundIcon, Trash2Icon } from "lucide-react"
 import type { Metadata } from "next"
 
+import { AppPairing } from "@/components/auth/app-pairing"
 import { PasskeyForm } from "@/components/auth/passkey-form"
 import { ActionForm } from "@/components/app/action-form"
 import { DataTable } from "@/components/app/data-table"
@@ -14,6 +15,7 @@ import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
 
 import {
+  createPairing,
   generateRecoveryCodes,
   passkeyFinish,
   passkeyStart,
@@ -32,7 +34,7 @@ interface PasskeyInfo {
   last_used_at: string | null
 }
 
-/** Sign-in of the person: passkeys (the last one stays) and recovery codes. */
+/** Sign-in of the person: passkeys (the last one stays), the phone apps and recovery codes. */
 export default async function SecuritySettings() {
   const me = await getMe()
   const [t, locale] = await Promise.all([getT(), getLocale()])
@@ -108,6 +110,23 @@ export default async function SecuritySettings() {
           </div>
         </div>
       </SectionCard>
+      <SettingsRows
+        title={t("pairing.title")}
+        rows={[
+          {
+            label: t("pairing.appName"),
+            description: t("pairing.appHint"),
+            control: <AppPairing client="app" create={createPairing} />,
+          },
+          {
+            label: t("pairing.authenticatorName"),
+            description: t("pairing.authenticatorHint"),
+            control: (
+              <AppPairing client="authenticator" create={createPairing} />
+            ),
+          },
+        ]}
+      />
       <SettingsRows
         title={t("recovery.title")}
         rows={[
