@@ -844,6 +844,7 @@ export const en = {
   "dns.webhook": "Webhook (URL allowed by the operator)",
   "dns.technitium":
     "Technitium DNS Server (API token, URL allowed by the operator)",
+  "dns.hetzner": "Hetzner DNS (API token of a Hetzner Console project, read & write)",
   "dns.url": "URL",
   "dns.urlHint":
     "Webhook: POST {url}/present and {url}/cleanup with fqdn and value. Technitium: the web service's base URL, e.g. http://10.0.0.10:5380. Both must be allowed by the operator.",
@@ -3804,7 +3805,7 @@ export const en = {
   "email.dns.automaticVia": "Automatic via {provider}",
   "email.dns.unknownProvider": "a removed provider",
   "email.dns.provider": "DNS provider",
-  "email.dns.noProvider": "No Cloudflare or Technitium DNS provider yet.",
+  "email.dns.noProvider": "No Cloudflare, Technitium or Hetzner DNS provider yet.",
   "email.dns.manageProviders": "Add one under Certificates",
   "email.dns.preview": "Preview",
   "email.dns.previewFailed": "The provider's records could not be read",

@@ -334,7 +334,7 @@ export interface PublicCertificate {
 export interface DnsProvider {
   id: string
   name: string
-  kind: "cloudflare" | "technitium" | "webhook"
+  kind: "cloudflare" | "technitium" | "hetzner" | "webhook"
   url: string | null
   propagation_seconds: number
   created_at: string
@@ -2469,7 +2469,7 @@ export interface EmailOnboardingStep {
   detail?: string
 }
 
-/** A DNS provider that can manage records (Cloudflare or Technitium). */
+/** A DNS provider that can manage records (Cloudflare, Technitium or Hetzner). */
 export interface EmailOnboardingProvider {
   id: string
   name: string

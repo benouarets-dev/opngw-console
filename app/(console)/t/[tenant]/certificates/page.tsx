@@ -55,6 +55,7 @@ const CHALLENGE = {
 const DNS_KINDS: Record<DnsProvider["kind"], string> = {
   cloudflare: "Cloudflare",
   technitium: "Technitium",
+  hetzner: "Hetzner DNS",
   webhook: "Webhook",
 }
 

@@ -336,7 +336,9 @@ export default async function EmailOnboardingPage({
           <DnsChoice
             tenant={tenant}
             providers={providers
-              .filter((p) => p.kind === "cloudflare" || p.kind === "technitium")
+              .filter((p) =>
+                ["cloudflare", "technitium", "hetzner"].includes(p.kind),
+              )
               .map(({ id, name, kind }) => ({ id, name, kind }))}
           />
         </ActionForm>

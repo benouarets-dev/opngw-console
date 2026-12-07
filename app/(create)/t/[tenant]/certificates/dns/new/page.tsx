@@ -51,6 +51,7 @@ export default async function NewDnsProviderPage({
                 options={[
                   { value: "cloudflare", label: t("dns.cloudflare") },
                   { value: "technitium", label: t("dns.technitium") },
+                  { value: "hetzner", label: t("dns.hetzner") },
                   { value: "webhook", label: t("dns.webhook") },
                 ]}
               />
