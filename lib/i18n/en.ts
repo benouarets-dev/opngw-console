@@ -4347,6 +4347,15 @@ export const en = {
   "pairing.scanBody":
     "This link connects {app} to your account. Scan the QR code in the console's sign-in settings with your phone instead of opening it here.",
   "pairing.toSettings": "Sign-in settings",
+  "deletion.scheduled": "Scheduled for deletion on {date}",
+  "deletion.organizationScheduled":
+    "This organization is scheduled for deletion on {date}",
+  "deletion.running": "This tenant is being deleted.",
+  "deletion.suspended":
+    "This tenant is suspended: applications are stopped and changes are blocked. Contact your platform administrator.",
+  "deletion.suspendedTitle": "This tenant is suspended",
+  "deletion.suspendedPage":
+    "It is scheduled for deletion, so its applications are stopped and this page cannot load its data. Contact your platform administrator to cancel the deletion.",
 } as const
 
 export type MessageKey = keyof typeof en

@@ -4434,4 +4434,13 @@ export const de: Messages = {
   "pairing.scanBody":
     "Dieser Link verbindet {app} mit Ihrem Konto. Scannen Sie stattdessen den QR-Code in den Anmeldeeinstellungen der Konsole mit Ihrem Telefon.",
   "pairing.toSettings": "Anmeldeeinstellungen",
+  "deletion.scheduled": "Zur Löschung geplant am {date}",
+  "deletion.organizationScheduled":
+    "Diese Organisation wird gelöscht am {date}",
+  "deletion.running": "Dieser Tenant wird gerade gelöscht.",
+  "deletion.suspended":
+    "Dieser Tenant ist gesperrt: Anwendungen sind gestoppt und Änderungen blockiert. Wenden Sie sich an Ihre Plattform-Administration.",
+  "deletion.suspendedTitle": "Dieser Tenant ist gesperrt",
+  "deletion.suspendedPage":
+    "Er ist zur Löschung geplant, daher sind seine Anwendungen gestoppt und diese Seite kann ihre Daten nicht laden. Wenden Sie sich an Ihre Plattform-Administration, um die Löschung abzubrechen.",
 }

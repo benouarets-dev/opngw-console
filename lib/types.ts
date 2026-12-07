@@ -20,6 +20,25 @@ export interface Organization {
   created_at: string
 }
 
+/** A scheduled or running deletion of a tenant or its organization (opngw ADR-0164 addendum). */
+export interface DeletionView {
+  id: string
+  kind: "tenant" | "organization"
+  organization_id: string
+  organization_name: string | null
+  tenant_id: string | null
+  tenant_name: string | null
+  /** When it runs (RFC 3339). */
+  run_at: string
+  /** Seconds until then as the server saw it (0 when due or running). */
+  seconds_left: number
+  /** The tenant (or the organization's tenants) is suspended until then. */
+  suspend: boolean
+  state: "scheduled" | "running"
+  created_by: string | null
+  created_at: string
+}
+
 /** One kind of resource that keeps an organization from being deleted, with how many there are. */
 export interface DeletionBlocker {
   /** applications, postgres, databases, buckets, managed_dns_records, … (unknown kinds possible). */
