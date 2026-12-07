@@ -4135,4 +4135,38 @@ export const de: Messages = {
   "realtime.end": "Beenden",
   "realtime.reopen": "Wieder öffnen",
   "realtime.emptyMeetings": "Noch keine Meetings.",
+  "nav.analytics": "Analytics",
+  "nav.analyticsDatasets": "Datasets",
+  "nav.analyticsSql": "SQL",
+  "analytics.datasetsTitle": "Analytics-Engine-Datasets",
+  "analytics.datasetsHint":
+    "Datasets, in die deine Anwendungen über ihre analytics_engine-Bindings Datenpunkte schreiben, wie bei Cloudflare Workers Analytics Engine. Ein Dataset entsteht mit dem ersten Schreiben.",
+  "analytics.retention": "Datenpunkte werden {days} Tage aufbewahrt.",
+  "analytics.retentionLabel": "Aufbewahrung",
+  "analytics.searchDatasets": "Datasets suchen…",
+  "analytics.writtenBy": "Geschrieben von",
+  "analytics.writers": "Schreiber",
+  "analytics.noWriters": "Kein bereitgestellter Schreiber",
+  "analytics.noWritersHint":
+    "Keine bereitgestellte Anwendung schreibt in dieses Dataset.",
+  "analytics.emptyDatasets": "Noch keine Datasets.",
+  "analytics.query": "Abfragen",
+  "analytics.datasetHint":
+    "Die Schreiber dieses Datasets und eine Abfrage zum Einstieg.",
+  "analytics.application": "Anwendung",
+  "analytics.environment": "Umgebung",
+  "analytics.resource": "Ressource",
+  "analytics.exampleTitle": "Dieses Dataset abfragen",
+  "analytics.exampleHint":
+    "Die neuesten Datenpunkte; Datasets sind Tabellen der SQL-API.",
+  "analytics.openInSql": "In SQL öffnen",
+  "analytics.sqlTitle": "Analytics-Engine-SQL",
+  "analytics.sqlHint":
+    "Cloudflares SQL-API für Analytics Engine: eine Anweisung gegen deine Datasets, als JSON beantwortet, sofern sie kein anderes FORMAT verlangt.",
+  "analytics.statement": "Anweisung",
+  "analytics.statementHint":
+    "Die Anweisung steht in der Adresse, ein Ergebnis lässt sich also teilen. Deine Datasets:",
+  "analytics.columnsHint":
+    "Spalten: timestamp, index1, blob1–blob20, double1–double20, _sample_interval und dataset. Ohne LIMIT oder OFFSET wird das Ergebnis geblättert.",
+  "analytics.result": "Ergebnis",
 }
