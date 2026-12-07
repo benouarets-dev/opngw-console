@@ -6,11 +6,13 @@ import {
   SmartphoneIcon,
 } from "lucide-react"
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { AppPairing } from "@/components/auth/app-pairing"
 import { MfaWait } from "@/components/auth/mfa-wait"
 import { RetryCountdown } from "@/components/auth/retry-countdown"
+import { SameDeviceApprove } from "@/components/auth/same-device-approve"
 import { Logo } from "@/components/brand"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -24,10 +26,10 @@ import { signOut } from "@/app/actions"
 import { createPairing, pairingStatus } from "@/app/(console)/settings/actions"
 import { ApiError, control } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
-import { requestView } from "@/lib/mfa-view"
+import { isMobileAgent, requestView } from "@/lib/mfa-view"
 import { safeNext } from "@/lib/next"
 
-import { requestChallenge } from "./actions"
+import { handoffLinks, requestChallenge } from "./actions"
 
 /** The browser's view of a sign-in waiting for the opngw app (opngw ADR-0163 §5). */
 interface MfaState {
@@ -58,7 +60,7 @@ export default async function MfaPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>
 }) {
-  const [t, query] = await Promise.all([getT(), searchParams])
+  const [t, query, head] = await Promise.all([getT(), searchParams, headers()])
   const next = safeNext(query.next)
   let mfa: MfaState
   try {
@@ -72,6 +74,8 @@ export default async function MfaPage({
   const challenge = mfa.challenge
   const view = requestView(mfa)
   const waiting = view.kind === "waiting"
+  // On a phone the app may sit on the same device: offer the handoff link (ADR-0163 addendum).
+  const mobile = isMobileAgent(head.get("user-agent"))
   const ask = requestChallenge.bind(null, next)
   // The rate limit shows as the countdown alone (the control plane's retry_after).
   const errorText =
@@ -111,6 +115,13 @@ export default async function MfaPage({
               <SmartphoneIcon className="size-3.5" />
               {t("mfa.waiting")}
             </p>
+            {mobile && (
+              <SameDeviceApprove
+                key={challenge.id}
+                challenge={challenge.id}
+                links={handoffLinks}
+              />
+            )}
             <MfaWait />
           </div>
         )}

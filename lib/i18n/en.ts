@@ -4269,6 +4269,10 @@ export const en = {
     "Your account must approve sign-ins in the opngw app. Connect the app on your phone: scan the QR code with the camera.",
   "mfa.enrollAfter":
     "Once the app is connected and allows notifications, send the first sign-in request here.",
+  "mfa.sameDevice": "Approve in the opngw app",
+  "mfa.sameDeviceAuthenticator": "Use Authenticator instead",
+  "mfa.sameDeviceFailed":
+    "The app could not be opened. Pick the number in the app instead.",
   "mfa.retryIn": "Next request possible in {time}.",
   "mfa.requestFailed": "The sign-in request could not be sent.",
   "mfa.signOut": "Sign out",

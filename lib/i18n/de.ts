@@ -4355,6 +4355,10 @@ export const de: Messages = {
     "Ihr Konto muss Anmeldungen in der opngw-App bestätigen. Verbinden Sie die App auf Ihrem Telefon: Scannen Sie den QR-Code mit der Kamera.",
   "mfa.enrollAfter":
     "Sobald die App verbunden ist und Mitteilungen erlaubt, senden Sie hier die erste Anmeldeanfrage.",
+  "mfa.sameDevice": "In der opngw-App bestätigen",
+  "mfa.sameDeviceAuthenticator": "Stattdessen Authenticator verwenden",
+  "mfa.sameDeviceFailed":
+    "Die App konnte nicht geöffnet werden. Wählen Sie die Zahl stattdessen in der App.",
   "mfa.retryIn": "Nächste Anfrage möglich in {time}.",
   "mfa.requestFailed": "Die Anmeldeanfrage konnte nicht gesendet werden.",
   "mfa.signOut": "Abmelden",

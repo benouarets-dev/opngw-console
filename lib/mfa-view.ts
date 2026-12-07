@@ -39,3 +39,16 @@ export function countdown(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }
+
+/**
+ * Whether a `User-Agent` is a phone or tablet browser, where the opngw app may sit on the same
+ * device: only there the page offers same-device approval (opngw ADR-0163 addendum).
+ */
+export function isMobileAgent(agent: string | null | undefined): boolean {
+  return /\b(iPhone|iPad|iPod|Android)\b|\bMobile\b/.test(agent ?? "")
+}
+
+/** The `sessionStorage` key that marks a challenge's link as opened once by the page itself. */
+export function handoffOpenedKey(challenge: string): string {
+  return `opngw.mfa.handoff.${challenge}`
+}
