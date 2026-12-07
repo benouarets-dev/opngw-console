@@ -20,6 +20,21 @@ export interface Organization {
   created_at: string
 }
 
+/** One kind of resource that keeps an organization from being deleted, with how many there are. */
+export interface DeletionBlocker {
+  /** applications, postgres, databases, buckets, managed_dns_records, … (unknown kinds possible). */
+  kind: string
+  count: number
+}
+
+/** `GET /organizations/{org}/deletion`: what deleting the organization would remove. */
+export interface OrganizationDeletion {
+  slug: string
+  name: string
+  /** Only kinds with resources; empty for an empty organization. */
+  blockers: DeletionBlocker[]
+}
+
 export interface Tenant {
   id: string
   organization_id: string

@@ -4295,4 +4295,30 @@ export const de: Messages = {
   "turnstile.deleteHint":
     "Seiten mit diesem Site-Key bekommen keine Challenges mehr, und seine Tokens werden nicht mehr bestätigt.",
   "turnstile.deleteConfirm": "Dieses Widget löschen?",
+  "orgDelete.dangerZone": "Gefahrenzone",
+  "orgDelete.rowTitle": "{name} löschen",
+  "orgDelete.rowHint":
+    "Entfernt die Organisation mit ihren Tenants, Mitgliedern, Einladungen und Tokens. Die Personen behalten ihre Konten. Das lässt sich nicht rückgängig machen.",
+  "orgDelete.action": "Organisation löschen",
+  "orgDelete.title": "{name} löschen",
+  "orgDelete.description":
+    "Die Organisation, ihre Tenants, Mitglieder, Einladungen und API-Tokens werden endgültig entfernt. Das Audit-Log behält die Löschung.",
+  "orgDelete.blockers": "Die Organisation enthält noch:",
+  "orgDelete.empty": "Die Organisation enthält keine Ressourcen.",
+  "orgDelete.blockersUnknown":
+    "Was die Organisation noch enthält, ließ sich nicht lesen. Enthält sie Ressourcen, braucht das Löschen die Kaskade unten.",
+  "orgDelete.cascade": "Auch alle Ressourcen löschen (Kaskade)",
+  "orgDelete.cascadeHint":
+    "Stoppt alle Workloads und löscht dann Anwendungen, Datenbanken, Buckets, DNS-Einträge, Registry-Repositories und Domains.",
+  "orgDelete.type": "Zur Bestätigung {slug} eingeben",
+  "orgDelete.submit": "Organisation löschen",
+  "orgDelete.deleting": "Wird gelöscht…",
+  "orgDelete.kind.applications": "Anwendungen",
+  "orgDelete.kind.postgres": "PostgreSQL-Datenbanken",
+  "orgDelete.kind.databases": "Datenbanken",
+  "orgDelete.kind.buckets": "Buckets",
+  "orgDelete.kind.managedDnsRecords": "Verwaltete DNS-Einträge",
+  "orgDelete.kind.registryRepositories": "Registry-Repositories",
+  "orgDelete.kind.githubInstallations": "GitHub-Installationen",
+  "orgDelete.kind.domains": "Domains",
 }

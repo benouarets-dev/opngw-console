@@ -37,7 +37,9 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly numeric?: number,
-    readonly detail?: string
+    readonly detail?: string,
+    /** Machine-readable details of the error, e.g. the blockers of `organization_not_empty`. */
+    readonly diagnostics?: Record<string, unknown>
   ) {
     super(message)
   }
@@ -103,7 +105,12 @@ async function parse<T>(response: Response): Promise<T> {
     throw new ApiError(
       response.status,
       code,
-      await localized(code, data?.message ?? response.statusText)
+      await localized(code, data?.message ?? response.statusText),
+      undefined,
+      undefined,
+      data?.diagnostics && typeof data.diagnostics === "object"
+        ? data.diagnostics
+        : undefined
     )
   }
   return data as T

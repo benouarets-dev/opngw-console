@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { clearSession, control, errorMessage } from "@/lib/control"
-import type { Ceremony, FormState } from "@/lib/types"
+import { ApiError, clearSession, control, errorMessage } from "@/lib/control"
+import type { Ceremony, DeletionBlocker, FormState } from "@/lib/types"
 
 const text = (formData: FormData, name: string) =>
   String(formData.get(name) ?? "").trim()
@@ -313,4 +313,38 @@ export async function removeDomain(
       method: "DELETE",
     })
   )
+}
+
+/** The result of deleting an organization: an error, with the current blockers on a 409. */
+export interface DeleteOrganizationState {
+  error?: string
+  blockers?: DeletionBlocker[]
+}
+
+/**
+ * Deletes an organization (owners only): `confirm` is the typed slug, `cascade` also removes
+ * all its resources. Leads to the start page, which picks another organization's tenant.
+ */
+export async function deleteOrganization(
+  org: string,
+  _state: DeleteOrganizationState,
+  formData: FormData
+): Promise<DeleteOrganizationState> {
+  try {
+    await control(`/organizations/${encodeURIComponent(org)}`, {
+      method: "DELETE",
+      body: {
+        confirm: text(formData, "confirm"),
+        cascade: text(formData, "cascade") === "true",
+      },
+    })
+  } catch (error) {
+    const blockers =
+      error instanceof ApiError && Array.isArray(error.diagnostics?.blockers)
+        ? (error.diagnostics.blockers as DeletionBlocker[])
+        : undefined
+    return { error: errorMessage(error), blockers }
+  }
+  revalidatePath("/", "layout")
+  redirect("/")
 }

@@ -4212,6 +4212,32 @@ export const en = {
   "turnstile.deleteHint":
     "Pages with this site key get no more challenges and its tokens stop verifying.",
   "turnstile.deleteConfirm": "Delete this widget?",
+  "orgDelete.dangerZone": "Danger zone",
+  "orgDelete.rowTitle": "Delete {name}",
+  "orgDelete.rowHint":
+    "Removes the organization with its tenants, members, invitations and tokens. People keep their accounts. This cannot be undone.",
+  "orgDelete.action": "Delete organization",
+  "orgDelete.title": "Delete {name}",
+  "orgDelete.description":
+    "The organization, its tenants, members, invitations and API tokens are removed for good. The audit log keeps the deletion.",
+  "orgDelete.blockers": "The organization still holds:",
+  "orgDelete.empty": "The organization holds no resources.",
+  "orgDelete.blockersUnknown":
+    "What the organization still holds could not be read. If it holds resources, deleting needs the cascade below.",
+  "orgDelete.cascade": "Also delete all resources (cascade)",
+  "orgDelete.cascadeHint":
+    "Stops all workloads, then deletes applications, databases, buckets, DNS records, registry repositories and domains.",
+  "orgDelete.type": "Type {slug} to confirm",
+  "orgDelete.submit": "Delete organization",
+  "orgDelete.deleting": "Deleting…",
+  "orgDelete.kind.applications": "Applications",
+  "orgDelete.kind.postgres": "PostgreSQL databases",
+  "orgDelete.kind.databases": "Databases",
+  "orgDelete.kind.buckets": "Buckets",
+  "orgDelete.kind.managedDnsRecords": "Managed DNS records",
+  "orgDelete.kind.registryRepositories": "Registry repositories",
+  "orgDelete.kind.githubInstallations": "GitHub installations",
+  "orgDelete.kind.domains": "Domains",
 } as const
 
 export type MessageKey = keyof typeof en

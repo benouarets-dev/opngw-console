@@ -3,14 +3,32 @@ import type { Metadata } from "next"
 import { LanguageSelect, ThemeSelect } from "@/components/settings/preferences"
 import { ActionForm } from "@/components/app/action-form"
 import { CreateDialog } from "@/components/app/create-dialog"
+import { DangerZone } from "@/components/opngw/danger-zone"
+import { DeleteOrganization } from "@/components/settings/delete-organization"
 import { TextField } from "@/components/page/fields"
 import { PageHeader } from "@/components/opngw/page-header"
 import { SettingsRows } from "@/components/opngw/settings-rows"
 import { UserAvatar } from "@/components/opngw/user-avatar"
+import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { getMe } from "@/lib/session"
+import type { DeletionBlocker, OrganizationDeletion } from "@/lib/types"
 
-import { eraseAccount, exportMyData } from "./actions"
+import { deleteOrganization, eraseAccount, exportMyData } from "./actions"
+
+/** What an organization still holds, or null when it cannot be read (older API, no access). */
+async function deletionBlockers(
+  org: string
+): Promise<DeletionBlocker[] | null> {
+  try {
+    const deletion = await load<OrganizationDeletion>(
+      `/organizations/${encodeURIComponent(org)}/deletion`
+    )
+    return deletion.blockers
+  } catch {
+    return null
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -29,6 +47,11 @@ export default async function SettingsPage() {
     )
     .join(", ")
   const name = me.user.display_name || me.user.email
+  // Only owners may delete an organization; the others do not see the danger zone.
+  const owned = me.organizations
+    .filter((o) => o.role === "owner")
+    .map((o) => o.organization)
+  const blockers = await Promise.all(owned.map((o) => deletionBlockers(o.id)))
   return (
     <div className="flex max-w-4xl flex-col gap-8">
       <PageHeader title={t("settings.title")} description={me.user.email} />
@@ -115,6 +138,25 @@ export default async function SettingsPage() {
           { label: t("settings.appearance"), control: <ThemeSelect /> },
         ]}
       />
+      {owned.length > 0 && (
+        <DangerZone
+          id="danger"
+          title={t("orgDelete.dangerZone")}
+          rows={owned.map((o, i) => ({
+            key: o.id,
+            title: t("orgDelete.rowTitle", { name: o.name }),
+            description: t("orgDelete.rowHint"),
+            action: (
+              <DeleteOrganization
+                slug={o.slug}
+                name={o.name}
+                blockers={blockers[i]}
+                action={deleteOrganization.bind(null, o.id)}
+              />
+            ),
+          }))}
+        />
+      )}
     </div>
   )
 }
