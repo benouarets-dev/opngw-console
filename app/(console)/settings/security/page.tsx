@@ -1,4 +1,9 @@
-import { KeyRoundIcon, Trash2Icon } from "lucide-react"
+import {
+  KeyRoundIcon,
+  ShieldCheckIcon,
+  SmartphoneIcon,
+  Trash2Icon,
+} from "lucide-react"
 import type { Metadata } from "next"
 
 import { AppPairing } from "@/components/auth/app-pairing"
@@ -7,18 +12,23 @@ import { ActionForm } from "@/components/app/action-form"
 import { DataTable } from "@/components/app/data-table"
 import { TextField } from "@/components/page/fields"
 import { NameCell } from "@/components/app/name-cell"
+import { Pager } from "@/components/app/pager"
+import { Badge } from "@/components/ui/badge"
 import { PageHeader } from "@/components/opngw/page-header"
 import { SectionCard } from "@/components/app/section-card"
 import { SettingsRows } from "@/components/opngw/settings-rows"
 import { load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
+import { pageOf, PAGE_SIZE } from "@/lib/paging"
 import { getMe } from "@/lib/session"
 
 import {
   createPairing,
   generateRecoveryCodes,
   passkeyFinish,
+  pairingStatus,
   passkeyStart,
+  removeDevice,
   removePasskey,
 } from "../actions"
 
@@ -34,13 +44,39 @@ interface PasskeyInfo {
   last_used_at: string | null
 }
 
-/** Sign-in of the person: passkeys (the last one stays), the phone apps and recovery codes. */
-export default async function SecuritySettings() {
+/** A connected phone (opngw ADR-0163 addendum "confirmed pairing"). */
+interface Device {
+  id: string
+  name: string
+  client: "app" | "authenticator"
+  status: "pending" | "active"
+  paired_at: string
+  last_used_at: string | null
+  push: boolean
+}
+
+/**
+ * Sign-in of the person: passkeys (the last one stays), the phone apps with their devices and
+ * recovery codes. `?devices=` pages the devices.
+ */
+export default async function SecuritySettings({
+  searchParams,
+}: {
+  searchParams: Promise<{ devices?: string }>
+}) {
   const me = await getMe()
-  const [t, locale] = await Promise.all([getT(), getLocale()])
-  const [passkeys, recovery] = await Promise.all([
+  const [t, locale, query] = await Promise.all([
+    getT(),
+    getLocale(),
+    searchParams,
+  ])
+  const devicePage = pageOf(query.devices)
+  const [passkeys, recovery, devices] = await Promise.all([
     load<PasskeyInfo[]>("/me/passkeys"),
     load<{ remaining: number }>("/me/recovery-codes"),
+    load<{ devices: Device[]; total: number }>(
+      `/me/app-devices?page=${devicePage}&per_page=${PAGE_SIZE}`
+    ),
   ])
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
   return (
@@ -116,17 +152,86 @@ export default async function SecuritySettings() {
           {
             label: t("pairing.appName"),
             description: t("pairing.appHint"),
-            control: <AppPairing client="app" create={createPairing} />,
+            control: (
+              <AppPairing
+                client="app"
+                create={createPairing}
+                status={pairingStatus}
+              />
+            ),
           },
           {
             label: t("pairing.authenticatorName"),
             description: t("pairing.authenticatorHint"),
             control: (
-              <AppPairing client="authenticator" create={createPairing} />
+              <AppPairing
+                client="authenticator"
+                create={createPairing}
+                status={pairingStatus}
+              />
             ),
           },
         ]}
       />
+      <SectionCard title={t("pairing.devices")} flush>
+        <DataTable
+          bare
+          id="app-devices"
+          columns={[
+            { id: "name", header: t("pairing.deviceName") },
+            { id: "kind", header: t("pairing.kind") },
+            { id: "status", header: t("pairing.status") },
+            { id: "paired", header: t("pairing.pairedAt") },
+            { id: "lastUsed", header: t("settings.lastUsed") },
+            { id: "push", header: t("pairing.push") },
+            { id: "actions", header: "", align: "right", className: "w-0" },
+          ]}
+          empty={t("pairing.noDevices")}
+          emptyIcon={SmartphoneIcon}
+          footer={
+            <Pager page={devicePage} total={devices.total} name="devices" />
+          }
+          rows={devices.devices.map((d) => ({
+            id: d.id,
+            cells: {
+              name: (
+                <NameCell
+                  icon={d.client === "app" ? SmartphoneIcon : ShieldCheckIcon}
+                >
+                  {d.name}
+                </NameCell>
+              ),
+              kind:
+                d.client === "app"
+                  ? t("pairing.appName")
+                  : t("pairing.authenticatorName"),
+              status: (
+                <Badge
+                  variant={d.status === "active" ? "secondary" : "outline"}
+                >
+                  {d.status === "active"
+                    ? t("pairing.statusActive")
+                    : t("pairing.statusPending")}
+                </Badge>
+              ),
+              paired: date.format(new Date(d.paired_at)),
+              lastUsed: d.last_used_at
+                ? date.format(new Date(d.last_used_at))
+                : t("common.never"),
+              push: d.push ? t("common.yes") : t("common.no"),
+              actions: (
+                <ActionForm
+                  action={removeDevice.bind(null, d.id)}
+                  submit={t("pairing.remove")}
+                  confirm={t("pairing.removeConfirm", { name: d.name })}
+                  icon={<Trash2Icon />}
+                  variant="destructive"
+                />
+              ),
+            },
+          }))}
+        />
+      </SectionCard>
       <SettingsRows
         title={t("recovery.title")}
         rows={[
