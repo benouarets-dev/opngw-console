@@ -1940,6 +1940,16 @@ export interface RegistryRepository {
   image: string
 }
 
+/** An external container registry of a tenant (opngw ADR-0167); the password is write-only. */
+export interface ContainerRegistry {
+  id: string
+  name: string
+  host: string
+  username: string
+  created_at: string
+  updated_at: string
+}
+
 export interface RegistryTag {
   tag: string
   digest: string
