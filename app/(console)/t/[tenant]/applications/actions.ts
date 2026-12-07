@@ -562,3 +562,69 @@ export async function setReplicas(
   revalidatePath(`/t/${tenant}/applications/${id}`)
   return { ok: true }
 }
+
+/**
+ * Binds an environment to a DNS provider and zone (opngw ADR-0165 §3): its route hosts are
+ * published there after every deployment; the live deployment's hosts right away.
+ */
+export async function setDnsBinding(
+  tenant: string,
+  id: string,
+  environment: string,
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const provider = text(formData, "provider")
+  const zone = text(formData, "zone")
+  if (!provider || !zone) {
+    return { error: (await getT())("appDns.required") }
+  }
+  try {
+    await control(
+      `/tenants/${tenant}/applications/${id}/environments/${encodeURIComponent(environment)}`,
+      { method: "PATCH", body: { dns: { provider, zone } } }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
+/** Removes an environment's DNS binding; opngw deletes the records it wrote for it. */
+export async function removeDnsBinding(
+  tenant: string,
+  id: string,
+  environment: string,
+  _state: FormState
+): Promise<FormState> {
+  try {
+    await control(
+      `/tenants/${tenant}/applications/${id}/environments/${encodeURIComponent(environment)}`,
+      { method: "PATCH", body: { dns: null } }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}
+
+/** Publishes a live deployment's hosts in DNS again and waits for the result. */
+export async function syncDeploymentDns(
+  tenant: string,
+  id: string,
+  deployment: string,
+  _state: FormState
+): Promise<FormState> {
+  try {
+    await control(
+      `/tenants/${tenant}/applications/${id}/deployments/${deployment}/dns-sync`,
+      { method: "POST" }
+    )
+  } catch (error) {
+    return { error: errorMessage(error) }
+  }
+  revalidatePath(`/t/${tenant}/applications/${id}`)
+  return { ok: true }
+}

@@ -922,6 +922,45 @@ export interface ApplicationDeployment {
   }[]
   /** What the status does not tell; empty for failed and superseded deployments. */
   warnings?: DeploymentWarning[]
+  /**
+   * DNS status of the deployment's hosts (opngw ADR-0165 §3); only on single reads, and only
+   * once its environment's DNS binding was synced.
+   */
+  dns?: DeploymentDns
+}
+
+/** The DNS status of a deployment (opngw ADR-0165 §3). */
+export interface DeploymentDns {
+  state: "synced" | "pending" | "conflict" | "error"
+  records: DeploymentDnsRecord[]
+  synced_at: string
+}
+
+/** What a DNS sync did to one record; `name` and `type` are empty when none was planned. */
+export interface DeploymentDnsRecord {
+  name: string
+  type: "A" | "AAAA" | "CNAME" | ""
+  action:
+    | "create"
+    | "update"
+    | "unchanged"
+    | "delete"
+    | "pending"
+    | "conflict"
+    | "skipped"
+    | "error"
+  /** Why, for conflicts, skipped hosts, pending changes and errors; never a secret. */
+  detail?: string
+}
+
+/** The DNS provider and zone an environment's hosts are published in (opngw ADR-0165 §3). */
+export interface EnvironmentDnsBinding {
+  provider_id: string
+  /** The provider's name. */
+  provider: string
+  zone: string
+  /** `manifest`: `environments.<env>.dns` in opngw.yaml (changed there); `api`: set here. */
+  source: "manifest" | "api"
 }
 
 /** A warning of a deployment that is or may become live (opngw ADR-0076 addendum). */
@@ -983,6 +1022,8 @@ export interface EnvironmentView {
    * deployment with them, missing on older control planes.
    */
   object_storage?: ObjectStorage | null
+  /** The deployment DNS binding; null without one, missing on older control planes. */
+  dns?: EnvironmentDnsBinding | null
 }
 
 /** Where an environment's Durable Objects are stored (ADR-0091). */

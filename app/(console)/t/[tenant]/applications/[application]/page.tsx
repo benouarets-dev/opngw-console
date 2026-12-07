@@ -23,6 +23,7 @@ import type {
   ApplicationSource,
   ComponentReplicas,
   DeploymentStatus,
+  DnsProvider,
   EnvironmentView,
   GithubTrustList,
   Realm,
@@ -203,7 +204,7 @@ export default async function ApplicationPage({
       : null
   const environments =
     tab === "environments"
-      ? await loadEnvironments(base, app, query.metrics)
+      ? await loadEnvironments(tenant, base, app, query.metrics)
       : null
   // Scale to zero per environment (ADR-0085); an older control plane without it shows nothing.
   const scale =
@@ -355,13 +356,19 @@ export default async function ApplicationPage({
  * (`<environment>/<component>`): the API does not say, so each live one is asked.
  */
 async function loadEnvironments(
+  tenant: string,
   base: string,
   app: Application,
   wanted: string | undefined
 ) {
-  const [list, replicas] = await Promise.all([
+  const [list, replicas, dnsProviders] = await Promise.all([
     control<EnvironmentView[]>(`${base}/environments`),
     control<ComponentReplicas[]>(`${base}/replicas`),
+    // DNS providers that manage records, for the DNS binding (ADR-0165 §3); webhooks only answer
+    // DNS-01. Without the right to read them the binding form shows none.
+    control<DnsProvider[]>(`/tenants/${tenant}/dns-providers`)
+      .then((all) => all.filter((p) => p.kind !== "webhook"))
+      .catch(() => [] as DnsProvider[]),
   ])
   const apis = app.components.filter((c) => c.kind === "api")
   const candidates = list
@@ -397,5 +404,6 @@ async function loadEnvironments(
     openapi: found.filter((key): key is string => key !== null),
     metricsEnvironment: environment,
     metrics,
+    dnsProviders,
   }
 }

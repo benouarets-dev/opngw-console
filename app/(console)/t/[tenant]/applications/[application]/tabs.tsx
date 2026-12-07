@@ -62,7 +62,9 @@ import type {
   ApplicationSecret,
   ApplicationSource,
   ComponentReplicas,
+  DeploymentDns,
   DeploymentStatus,
+  DnsProvider,
   EnvironmentView,
   GithubTrustList,
   ManagedRoute,
@@ -79,11 +81,14 @@ import {
   deleteGithubTrust,
   deleteSecret,
   redeploy,
+  removeDnsBinding,
   removePreview,
   restorePostgres,
   saveInputs,
+  setDnsBinding,
   setReplicas,
   setSource,
+  syncDeploymentDns,
   updateManifest,
 } from "../actions"
 import { RequestMetricsDetail } from "./request-metrics"
@@ -120,6 +125,8 @@ export interface Context {
     metricsEnvironment: string | null
     /** Null when the environment has none or they could not be read. */
     metrics: ApplicationMetrics | null
+    /** The tenant's DNS providers that manage records, for the DNS binding (ADR-0165 §3). */
+    dnsProviders: DnsProvider[]
   } | null
   /** Environments that scale to zero; only loaded for the overview and environments tabs. */
   scale: ApplicationScale[] | null
@@ -930,6 +937,7 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
         total={history.total}
         params={{ tab: "deployments" }}
       />
+      {latest?.dns && <DeploymentDnsCard ctx={ctx} dns={latest.dns} />}
       {latest && !FINISHED.has(latest.status) ? (
         <LiveDeployment
           key={latest.id}
@@ -1245,8 +1253,236 @@ export function EnvironmentsTab({ ctx }: { ctx: Context }) {
           })}
         />
       </SectionCard>
+      <DnsBindingsCard ctx={ctx} />
       <ReplicasCard ctx={ctx} />
     </>
+  )
+}
+
+const DNS_TONE: Record<DeploymentDns["state"], Tone> = {
+  synced: "success",
+  pending: "warning",
+  conflict: "warning",
+  error: "danger",
+}
+
+const DNS_ACTION_TONE: Record<
+  DeploymentDns["records"][number]["action"],
+  Tone
+> = {
+  create: "success",
+  update: "success",
+  unchanged: "neutral",
+  delete: "info",
+  pending: "warning",
+  conflict: "warning",
+  skipped: "neutral",
+  error: "danger",
+}
+
+/**
+ * The DNS status of the newest deployment (opngw ADR-0165 §3): one row per record with what the
+ * sync did, and a button that syncs again (provider failures never fail the deployment).
+ */
+function DeploymentDnsCard({ ctx, dns }: { ctx: Context; dns: DeploymentDns }) {
+  const { t, app, tenant, latest } = ctx
+  return (
+    <SectionCard
+      title={t("appDns.status")}
+      description={t("appDns.statusHint", {
+        time: ctx.dateTime.format(new Date(dns.synced_at)),
+      })}
+      action={
+        <span className="flex items-center gap-2">
+          <StatusBadge tone={DNS_TONE[dns.state]}>
+            {t(`appDns.state.${dns.state}`)}
+          </StatusBadge>
+          {ctx.writable && latest?.status === "succeeded" && (
+            <ActionForm
+              action={syncDeploymentDns.bind(null, tenant, app.id, latest.id)}
+              submit={t("appDns.sync")}
+              success={t("appDns.synced")}
+              icon={<RotateCcwIcon />}
+              size="sm"
+              variant="outline"
+            />
+          )}
+        </span>
+      }
+      flush
+    >
+      <DataTable
+        bare
+        id="app-deployment-dns"
+        columns={[
+          { id: "name", header: t("appDns.record"), sortable: true },
+          { id: "type", header: t("appDns.type") },
+          { id: "action", header: t("appDns.result"), sortable: true },
+          { id: "detail", header: t("appDns.detail") },
+        ]}
+        empty={t("appDns.noRecords")}
+        emptyIcon={GlobeIcon}
+        rows={dns.records.map((r, index) => ({
+          id: `${r.name}/${r.type}/${index}`,
+          sortValues: { name: r.name, action: r.action },
+          cells: {
+            name: r.name ? (
+              <code className="font-mono text-xs">{r.name}</code>
+            ) : (
+              <Muted>–</Muted>
+            ),
+            type: r.type ? (
+              <code className="font-mono text-xs">{r.type}</code>
+            ) : (
+              <Muted>–</Muted>
+            ),
+            action: (
+              <StatusBadge tone={DNS_ACTION_TONE[r.action]}>
+                {t(`appDns.action.${r.action}`)}
+              </StatusBadge>
+            ),
+            detail: r.detail ? (
+              <span className="max-w-md text-xs whitespace-normal text-muted-foreground">
+                {r.detail}
+              </span>
+            ) : (
+              <Muted>–</Muted>
+            ),
+          },
+        }))}
+      />
+    </SectionCard>
+  )
+}
+
+/**
+ * The DNS binding of each environment (opngw ADR-0165 §3): a DNS provider of the tenant and a
+ * zone. A binding declared in opngw.yaml is shown, not edited; pull request previews are never
+ * published.
+ */
+function DnsBindingsCard({ ctx }: { ctx: Context }) {
+  const { t, app, tenant } = ctx
+  const providers = ctx.environments?.dnsProviders ?? []
+  const environments = (ctx.environments?.list ?? []).filter(
+    (e) => e.kind === "production" || e.kind === "branch"
+  )
+  return (
+    <SectionCard title={t("appDns.title")} description={t("appDns.hint")} flush>
+      <DataTable
+        bare
+        id="app-dns-bindings"
+        columns={[
+          { id: "environment", header: t("apps.environment"), sortable: true },
+          { id: "binding", header: t("appDns.binding") },
+          ...(ctx.writable
+            ? [
+                {
+                  id: "actions",
+                  header: "",
+                  align: "right" as const,
+                  className: "w-0",
+                },
+              ]
+            : []),
+        ]}
+        empty={t("appEnvs.empty")}
+        emptyIcon={GlobeIcon}
+        rows={environments.map((e) => {
+          const binding = e.dns ?? null
+          const fromManifest = binding?.source === "manifest"
+          return {
+            id: e.name,
+            sortValues: { environment: e.name },
+            cells: {
+              environment: (
+                <NameCell icon={ENVIRONMENT_ICON[e.kind]}>{e.name}</NameCell>
+              ),
+              binding: binding ? (
+                <span className="flex flex-col items-start gap-1">
+                  <span className="text-sm">
+                    {binding.provider || binding.provider_id} ·{" "}
+                    <code className="font-mono text-xs">{binding.zone}</code>
+                  </span>
+                  {fromManifest && (
+                    <span className="text-xs text-muted-foreground">
+                      {t("appDns.fromManifest", { environment: e.name })}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <Muted>{t("appDns.none")}</Muted>
+              ),
+              actions:
+                ctx.writable && !fromManifest ? (
+                  providers.length === 0 ? (
+                    <Muted>{t("appDns.noProviders")}</Muted>
+                  ) : (
+                    <span className="flex items-end justify-end gap-1">
+                      <ActionForm
+                        action={setDnsBinding.bind(
+                          null,
+                          tenant,
+                          app.id,
+                          e.name
+                        )}
+                        submit={t("appDns.save")}
+                        size="sm"
+                        variant="outline"
+                        success={t("appDns.saved")}
+                        className="flex-row items-end gap-2"
+                      >
+                        <div className="w-40">
+                          <SelectField
+                            id={`dns-provider-${e.name}`}
+                            name="provider"
+                            label={t("appDns.provider")}
+                            required
+                            defaultValue={
+                              binding?.provider_id ?? providers[0].id
+                            }
+                            options={providers.map((p) => ({
+                              value: p.id,
+                              label: p.name,
+                            }))}
+                          />
+                        </div>
+                        <div className="w-44">
+                          <TextField
+                            id={`dns-zone-${e.name}`}
+                            name="zone"
+                            label={t("appDns.zone")}
+                            required
+                            placeholder="example.com"
+                            defaultValue={binding?.zone ?? ""}
+                            className="h-8 font-mono"
+                          />
+                        </div>
+                      </ActionForm>
+                      {binding && (
+                        <ActionForm
+                          action={removeDnsBinding.bind(
+                            null,
+                            tenant,
+                            app.id,
+                            e.name
+                          )}
+                          submit={t("appDns.remove")}
+                          confirm={t("appDns.removeConfirm", {
+                            environment: e.name,
+                          })}
+                          success={t("appDns.removed")}
+                          icon={<Trash2Icon />}
+                          variant="destructive"
+                        />
+                      )}
+                    </span>
+                  )
+                ) : null,
+            },
+          }
+        })}
+      />
+    </SectionCard>
   )
 }
 
