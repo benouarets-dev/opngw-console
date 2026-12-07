@@ -2830,3 +2830,42 @@ export type AnalyticsEngineJson = {
   rows: number
   rows_before_limit_at_least?: number
 }
+
+/** A Turnstile widget (opngw ADR-0160) in Cloudflare's shape; `secret` only from create/show. */
+export interface TurnstileWidget {
+  sitekey: string
+  secret?: string
+  name: string
+  domains: string[]
+  mode: "managed" | "non-interactive" | "invisible"
+  /** Leading zero bits of the proof of work (opngw's field). */
+  difficulty: number
+  ephemeral_id: boolean
+  created_on: string
+  modified_on: string
+}
+
+/** Where pages load Turnstile's script and servers verify tokens. */
+export interface TurnstileEndpoints {
+  script: string
+  siteverify: string
+}
+
+/** A page of Turnstile widgets. */
+export interface TurnstileWidgetList extends Omit<
+  CloudflareEnvelope<TurnstileWidget[]>,
+  "result_info"
+> {
+  result_info: {
+    page: number
+    per_page: number
+    count: number
+    total_count: number
+  }
+  endpoints: TurnstileEndpoints
+}
+
+/** One Turnstile widget with the endpoints. */
+export interface TurnstileWidgetAnswer extends CloudflareEnvelope<TurnstileWidget> {
+  endpoints: TurnstileEndpoints
+}

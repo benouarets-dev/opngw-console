@@ -4153,6 +4153,59 @@ export const en = {
   "analytics.columnsHint":
     "Columns: timestamp, index1, blob1–blob20, double1–double20, _sample_interval and dataset. Without LIMIT or OFFSET the result is paged.",
   "analytics.result": "Result",
+  "nav.turnstile": "Turnstile",
+  "turnstile.title": "Turnstile",
+  "turnstile.hint":
+    "Protect forms without a CAPTCHA: the visitor's browser solves a short proof of work, your server verifies the token with Cloudflare's siteverify. No cookies, no fingerprinting, no third party.",
+  "turnstile.widgets": "Widgets",
+  "turnstile.widget": "Turnstile widget",
+  "turnstile.widgetHint":
+    "Put the site key into your page and verify tokens on your server with the secret. Existing Turnstile code only needs the host of these addresses.",
+  "turnstile.endpointsHint": "Script: {script}",
+  "turnstile.empty": "No widgets yet",
+  "turnstile.new": "New widget",
+  "turnstile.newHint":
+    "A site key and a secret for one or more sites. Cloudflare's test keys work without a widget.",
+  "turnstile.create": "Create widget",
+  "turnstile.sitekey": "Site key",
+  "turnstile.secret": "Secret",
+  "turnstile.mode": "Mode",
+  "turnstile.modeHint":
+    "Managed and non-interactive show a small box, invisible shows nothing. The work is the same.",
+  "turnstile.modes.managed": "Managed",
+  "turnstile.modes.non-interactive": "Non-interactive",
+  "turnstile.modes.invisible": "Invisible",
+  "turnstile.domains": "Domains",
+  "turnstile.domainsHint":
+    "Up to 10 host names, one per line; a domain includes its subdomains. Empty: every host.",
+  "turnstile.anyHost": "Any host",
+  "turnstile.difficulty": "Difficulty",
+  "turnstile.difficultyHint":
+    "Leading zero bits of the proof of work, 12 to 22 (16 takes well under a second). It raises the cost of mass submissions; it does not detect bots.",
+  "turnstile.difficultyInvalid":
+    "The difficulty is a whole number from 12 to 22.",
+  "turnstile.bits": "{bits} bits",
+  "turnstile.ephemeralId": "Ephemeral ID",
+  "turnstile.ephemeralIdHint":
+    "siteverify returns the token's random ID as metadata.ephemeral_id.",
+  "turnstile.modified": "Modified",
+  "turnstile.embed": "Use it",
+  "turnstile.embedHint":
+    "The token arrives in the form field cf-turnstile-response. It is valid for 300 seconds and verifies once (again only with the same idempotency key).",
+  "turnstile.pageSnippet": "Page",
+  "turnstile.serverSnippet": "Server",
+  "turnstile.settings": "Settings",
+  "turnstile.rotate": "Rotate secret",
+  "turnstile.rotateHint":
+    "The widget gets a new secret. The old one keeps verifying for two hours, so you can update your servers.",
+  "turnstile.rotateConfirm": "Give this widget a new secret?",
+  "turnstile.rotated": "New secret created",
+  "turnstile.invalidateNow": "Invalidate the old secret at once",
+  "turnstile.invalidateNowHint": "Servers still using it fail immediately.",
+  "turnstile.delete": "Delete widget",
+  "turnstile.deleteHint":
+    "Pages with this site key get no more challenges and its tokens stop verifying.",
+  "turnstile.deleteConfirm": "Delete this widget?",
 } as const
 
 export type MessageKey = keyof typeof en

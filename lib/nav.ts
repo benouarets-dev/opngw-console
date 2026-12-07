@@ -120,6 +120,8 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
         icon: ShieldIcon,
         children: [
           { href: `${base}/firewall`, label: "nav.firewall" },
+          // Proof-of-work widgets for forms (opngw ADR-0160).
+          { href: `${base}/turnstile`, label: "nav.turnstile" },
           { href: `${base}/api-keys`, label: "nav.apiKeys" },
           { href: `${base}/certificates`, label: "nav.certificates" },
         ],
