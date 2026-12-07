@@ -81,7 +81,12 @@ export default async function DatabaseReplicasPage({
         title={database.name}
         description={t("databases.replicasHint")}
       />
-      <DatabaseTabs tenant={tenant} database={id} value="replicas" />
+      <DatabaseTabs
+        tenant={tenant}
+        database={id}
+        standalone={database.application === null}
+        value="replicas"
+      />
       <ActionForm
         action={setReadReplication.bind(null, tenant, id)}
         title={t("databases.readReplication")}

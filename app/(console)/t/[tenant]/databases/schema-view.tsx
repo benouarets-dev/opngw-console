@@ -795,10 +795,19 @@ function PolicyFields({
         }
         defaultValue={current?.roles.join(", ") ?? roles?.app}
       />
+      {/* Which expressions the policy has, so an emptied field removes it (PATCH with null). */}
+      {current?.using ? (
+        <input type="hidden" name="had_using" value="1" />
+      ) : null}
+      {current?.with_check ? (
+        <input type="hidden" name="had_with_check" value="1" />
+      ) : null}
       <TextAreaField
         name="using"
         label="USING"
-        description={t("schema.usingHint")}
+        description={
+          current ? t("schema.usingHintEdit") : t("schema.usingHint")
+        }
         defaultValue={current?.using ?? undefined}
         placeholder="owner_id = current_setting('app.user_id')::uuid"
         className="font-mono text-xs"
@@ -806,7 +815,9 @@ function PolicyFields({
       <TextAreaField
         name="with_check"
         label="WITH CHECK"
-        description={t("schema.withCheckHint")}
+        description={
+          current ? t("schema.withCheckHintEdit") : t("schema.withCheckHint")
+        }
         defaultValue={current?.with_check ?? undefined}
         className="font-mono text-xs"
       />

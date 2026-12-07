@@ -54,6 +54,16 @@ const optional = (value: string) => (value ? value : undefined)
 
 const segment = (value: string) => encodeURIComponent(value)
 
+/**
+ * An expression of a policy change: the new text, `null` when the field was emptied on a policy
+ * that has the expression (the API removes it), absent when it stays as it is.
+ */
+function expression(formData: FormData, field: "using" | "with_check") {
+  const value = text(formData, field)
+  if (value) return value
+  return formData.get(`had_${field}`) === "1" ? null : undefined
+}
+
 /** The request of a change, without `dry_run`. */
 function request(
   spec: SchemaChangeSpec,
@@ -160,8 +170,8 @@ function request(
         body: {
           name: name && name !== spec.name ? name : undefined,
           roles: roles.length ? roles : undefined,
-          using: optional(text(formData, "using")),
-          with_check: optional(text(formData, "with_check")),
+          using: expression(formData, "using"),
+          with_check: expression(formData, "with_check"),
         },
       }
     }

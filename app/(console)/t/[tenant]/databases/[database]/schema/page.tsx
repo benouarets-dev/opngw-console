@@ -35,7 +35,12 @@ export default async function DatabaseSchemaPage({
   return (
     <>
       <PageHeader title={database.name} description={t("schema.hint")} />
-      <DatabaseTabs tenant={tenant} database={id} value="schema" />
+      <DatabaseTabs
+        tenant={tenant}
+        database={id}
+        standalone={database.application === null}
+        value="schema"
+      />
       <SchemaView
         target={{ tenant, engine: "sqlite", id }}
         deploy={canDeploy(entry)}

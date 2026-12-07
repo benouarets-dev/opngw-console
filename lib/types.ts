@@ -1530,6 +1530,18 @@ export interface HostedDatabase {
   kind?: "sqlite" | "kv" | "queues"
   /** Read replicas on other database nodes (ADR-0125 and its addendum). */
   read_replication?: ReadReplication
+  /**
+   * The application resource the database belongs to; `null` for a standalone database. Missing
+   * on control planes that do not report it yet.
+   */
+  application?: DatabaseApplication | null
+}
+
+/** The application, environment and manifest resource a database belongs to. */
+export interface DatabaseApplication {
+  id: string
+  environment: string
+  resource: string
 }
 
 /** Cloudflare D1's `read_replication`, with regions (ADR-0125 addendum). */

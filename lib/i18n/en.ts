@@ -2423,6 +2423,10 @@ export const en = {
   "schema.usingHint": "Rows the role sees, updates and deletes.",
   "schema.withCheckHint":
     "Rows the role may insert or update to; empty: the USING expression.",
+  "schema.usingHintEdit":
+    "Rows the role sees, updates and deletes; empty the field to remove USING (the policy is dropped and created again).",
+  "schema.withCheckHintEdit":
+    "Rows the role may insert or update to; empty the field to remove WITH CHECK (USING then applies).",
   "dbBranches.title": "Branches",
   "dbBranches.hint":
     "Manual branches of this application database: a database of its own to try a migration or change against, without a preview deployment.",

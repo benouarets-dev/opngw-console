@@ -32,7 +32,12 @@ export default async function DatabaseAdvisorsPage({
   return (
     <>
       <PageHeader title={database.name} description={t("advisors.hint")} />
-      <DatabaseTabs tenant={tenant} database={id} value="advisors" />
+      <DatabaseTabs
+        tenant={tenant}
+        database={id}
+        standalone={database.application === null}
+        value="advisors"
+      />
       <AdvisorFindings
         api={`${path}/advisors`}
         category={query.category}

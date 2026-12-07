@@ -70,7 +70,12 @@ export default async function DatabasePage({
         {newToken}
       </PageHeader>
       {(database.kind ?? "sqlite") === "sqlite" && (
-        <DatabaseTabs tenant={tenant} database={id} value="overview" />
+        <DatabaseTabs
+          tenant={tenant}
+          database={id}
+          standalone={database.application === null}
+          value="overview"
+        />
       )}
       <DetailLayout
         rail={

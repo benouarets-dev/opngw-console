@@ -31,6 +31,8 @@ export default async function DatabaseBranchesPage({
     if (error instanceof ApiError && error.status === 404) notFound()
     throw error
   }
+  // Branches belong to an application's environments; a standalone database has none.
+  if (database.application === null) notFound()
   const t = await getT()
   return (
     <>

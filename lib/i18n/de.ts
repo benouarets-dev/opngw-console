@@ -2458,6 +2458,10 @@ export const de: Messages = {
   "schema.usingHint": "Zeilen, die die Rolle sieht, ändert und löscht.",
   "schema.withCheckHint":
     "Zeilen, die die Rolle einfügen oder durch Ändern erzeugen darf; leer: der USING-Ausdruck.",
+  "schema.usingHintEdit":
+    "Zeilen, die die Rolle sieht, ändert und löscht; Feld leeren entfernt USING (die Policy wird gelöscht und neu angelegt).",
+  "schema.withCheckHintEdit":
+    "Zeilen, die die Rolle einfügen oder durch Ändern erzeugen darf; Feld leeren entfernt WITH CHECK (dann gilt USING).",
   "dbBranches.title": "Branches",
   "dbBranches.hint":
     "Manuelle Branches dieser Anwendungsdatenbank: eine eigene Datenbank, um eine Migration oder Änderung auszuprobieren, ohne Preview-Deployment.",
