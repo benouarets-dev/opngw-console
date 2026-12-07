@@ -125,7 +125,7 @@ export interface Context {
     metricsEnvironment: string | null
     /** Null when the environment has none or they could not be read. */
     metrics: ApplicationMetrics | null
-    /** The tenant's DNS providers that manage records, for the DNS binding (ADR-0165 §3). */
+    /** The tenant's DNS providers that manage records, for the DNS binding (ADR-0168 §3). */
     dnsProviders: DnsProvider[]
   } | null
   /** Environments that scale to zero; only loaded for the overview and environments tabs. */
@@ -1281,7 +1281,7 @@ const DNS_ACTION_TONE: Record<
 }
 
 /**
- * The DNS status of the newest deployment (opngw ADR-0165 §3): one row per record with what the
+ * The DNS status of the newest deployment (opngw ADR-0168 §3): one row per record with what the
  * sync did, and a button that syncs again (provider failures never fail the deployment).
  */
 function DeploymentDnsCard({ ctx, dns }: { ctx: Context; dns: DeploymentDns }) {
@@ -1356,7 +1356,7 @@ function DeploymentDnsCard({ ctx, dns }: { ctx: Context; dns: DeploymentDns }) {
 }
 
 /**
- * The DNS binding of each environment (opngw ADR-0165 §3): a DNS provider of the tenant and a
+ * The DNS binding of each environment (opngw ADR-0168 §3): a DNS provider of the tenant and a
  * zone. A binding declared in opngw.yaml is shown, not edited; pull request previews are never
  * published.
  */

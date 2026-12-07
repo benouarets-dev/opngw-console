@@ -564,7 +564,7 @@ export async function setReplicas(
 }
 
 /**
- * Binds an environment to a DNS provider and zone (opngw ADR-0165 §3): its route hosts are
+ * Binds an environment to a DNS provider and zone (opngw ADR-0168 §3): its route hosts are
  * published there after every deployment; the live deployment's hosts right away.
  */
 export async function setDnsBinding(

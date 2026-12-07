@@ -923,13 +923,13 @@ export interface ApplicationDeployment {
   /** What the status does not tell; empty for failed and superseded deployments. */
   warnings?: DeploymentWarning[]
   /**
-   * DNS status of the deployment's hosts (opngw ADR-0165 §3); only on single reads, and only
+   * DNS status of the deployment's hosts (opngw ADR-0168 §3); only on single reads, and only
    * once its environment's DNS binding was synced.
    */
   dns?: DeploymentDns
 }
 
-/** The DNS status of a deployment (opngw ADR-0165 §3). */
+/** The DNS status of a deployment (opngw ADR-0168 §3). */
 export interface DeploymentDns {
   state: "synced" | "pending" | "conflict" | "error"
   records: DeploymentDnsRecord[]
@@ -953,7 +953,7 @@ export interface DeploymentDnsRecord {
   detail?: string
 }
 
-/** The DNS provider and zone an environment's hosts are published in (opngw ADR-0165 §3). */
+/** The DNS provider and zone an environment's hosts are published in (opngw ADR-0168 §3). */
 export interface EnvironmentDnsBinding {
   provider_id: string
   /** The provider's name. */

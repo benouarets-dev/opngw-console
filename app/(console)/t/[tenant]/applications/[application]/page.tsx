@@ -364,7 +364,7 @@ async function loadEnvironments(
   const [list, replicas, dnsProviders] = await Promise.all([
     control<EnvironmentView[]>(`${base}/environments`),
     control<ComponentReplicas[]>(`${base}/replicas`),
-    // DNS providers that manage records, for the DNS binding (ADR-0165 §3); webhooks only answer
+    // DNS providers that manage records, for the DNS binding (ADR-0168 §3); webhooks only answer
     // DNS-01. Without the right to read them the binding form shows none.
     control<DnsProvider[]>(`/tenants/${tenant}/dns-providers`)
       .then((all) => all.filter((p) => p.kind !== "webhook"))
