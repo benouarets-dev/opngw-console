@@ -4238,7 +4238,7 @@ export const en = {
   "orgDelete.kind.registryRepositories": "Registry repositories",
   "orgDelete.kind.githubInstallations": "GitHub installations",
   "orgDelete.kind.domains": "Domains",
-  "pairing.title": "Phone apps",
+  "pairing.title": "Mobile apps",
   "pairing.appName": "opngw app",
   "pairing.authenticatorName": "Authenticator",
   "pairing.appHint":
