@@ -1343,6 +1343,35 @@ export const en = {
   "nav.applications": "Applications",
   "nav.registry": "Registry",
   "registry.title": "Registry",
+  "nav.registryImages": "Images",
+  "nav.containerRegistries": "External registries",
+  "containerRegistries.title": "External registries",
+  "containerRegistries.hint":
+    "Logins for container registries of your own (GitHub Container Registry, a cloud registry). Builds push to one when a component names it in build.registry; runners pull its images with the same login. Passwords are write-only.",
+  "containerRegistries.new": "Add registry",
+  "containerRegistries.add": "Add",
+  "containerRegistries.empty":
+    "No external registries. Built images go to this installation's registry.",
+  "containerRegistries.host": "Host",
+  "containerRegistries.username": "Username",
+  "containerRegistries.password": "Password or token",
+  "containerRegistries.passwordHint":
+    "Stored encrypted and never shown again. To change it, replace it.",
+  "containerRegistries.changed": "Changed",
+  "containerRegistries.replace": "Replace",
+  "containerRegistries.replaceTitle": "Replace registry login",
+  "containerRegistries.delete": "Delete",
+  "containerRegistries.deleteConfirm":
+    "Delete this registry? Deployments that name it can no longer build or pull.",
+  "containerRegistries.registry": "Registry",
+  "containerRegistries.registryHint":
+    "The name is what the manifest uses in build.registry.",
+  "containerRegistries.nameHint": "Lowercase letters, digits and -.",
+  "containerRegistries.hostHint":
+    "Host and optional port, without https:// or a path, e.g. ghcr.io.",
+  "containerRegistries.login": "Login",
+  "containerRegistries.loginHint":
+    "A token with push and pull rights for the repositories you build into.",
   "registry.hint":
     "Private container images of your organization. Everyone in it can pull; owners, admins, editors and operators can push. Deployments use them like any other image.",
   "registry.notConfigured": "No registry on this installation",

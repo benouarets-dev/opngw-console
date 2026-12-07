@@ -60,7 +60,19 @@ export function tenantNav(base: string, admin: boolean): NavItem[][] {
           { href: `${base}/stream`, label: "nav.stream" },
         ],
       },
-      { href: `${base}/registry`, label: "nav.registry", icon: BoxIcon },
+      {
+        href: `${base}/registry`,
+        label: "nav.registry",
+        icon: BoxIcon,
+        children: [
+          { href: `${base}/registry`, label: "nav.registryImages" },
+          // Logins for external registries builds push to (opngw ADR-0167).
+          {
+            href: `${base}/container-registries`,
+            label: "nav.containerRegistries",
+          },
+        ],
+      },
       {
         href: `${base}/email`,
         label: "nav.email",

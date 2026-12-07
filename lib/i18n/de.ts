@@ -1359,6 +1359,35 @@ export const de: Messages = {
   "nav.applications": "Anwendungen",
   "nav.registry": "Registry",
   "registry.title": "Registry",
+  "nav.registryImages": "Images",
+  "nav.containerRegistries": "Externe Registries",
+  "containerRegistries.title": "Externe Registries",
+  "containerRegistries.hint":
+    "Anmeldungen für eigene Container-Registries (GitHub Container Registry, eine Cloud-Registry). Builds pushen dorthin, wenn eine Komponente sie in build.registry nennt; Runner laden die Images mit derselben Anmeldung. Passwörter lassen sich nur setzen, nie lesen.",
+  "containerRegistries.new": "Registry hinzufügen",
+  "containerRegistries.add": "Hinzufügen",
+  "containerRegistries.empty":
+    "Keine externen Registries. Gebaute Images landen in der Registry dieser Installation.",
+  "containerRegistries.host": "Host",
+  "containerRegistries.username": "Benutzername",
+  "containerRegistries.password": "Passwort oder Token",
+  "containerRegistries.passwordHint":
+    "Wird verschlüsselt gespeichert und nie wieder angezeigt. Zum Ändern ersetzen.",
+  "containerRegistries.changed": "Geändert",
+  "containerRegistries.replace": "Ersetzen",
+  "containerRegistries.replaceTitle": "Registry-Anmeldung ersetzen",
+  "containerRegistries.delete": "Löschen",
+  "containerRegistries.deleteConfirm":
+    "Diese Registry löschen? Deployments, die sie nennen, können nicht mehr bauen oder laden.",
+  "containerRegistries.registry": "Registry",
+  "containerRegistries.registryHint":
+    "Der Name ist der Wert von build.registry im Manifest.",
+  "containerRegistries.nameHint": "Kleinbuchstaben, Ziffern und -.",
+  "containerRegistries.hostHint":
+    "Host und optional Port, ohne https:// und ohne Pfad, z. B. ghcr.io.",
+  "containerRegistries.login": "Anmeldung",
+  "containerRegistries.loginHint":
+    "Ein Token mit Push- und Pull-Rechten für die Repositories, in die gebaut wird.",
   "registry.hint":
     "Private Container-Images deiner Organisation. Alle Mitglieder können pullen; Inhaber, Admins, Bearbeiter und Operatoren können pushen. Deployments nutzen sie wie jedes andere Image.",
   "registry.notConfigured": "Auf dieser Installation gibt es keine Registry",
