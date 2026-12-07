@@ -39,12 +39,14 @@ import {
   OverviewTab,
   SettingsTab,
 } from "./tabs"
+import { ApisTab, loadApis } from "./api-tab"
 import { CronTab, loadCron, loadWorkflows, WorkflowsTab } from "./workflow-tabs"
 
 const TABS = [
   "overview",
   "deployments",
   "environments",
+  "apis",
   "workflows",
   "cron",
   "logs",
@@ -85,6 +87,14 @@ export default async function ApplicationPage({
     env?: string
     status?: string
     p?: string
+    /** Environment and range of the overview's request metrics. */
+    menv?: string
+    mrange?: string
+    /** API, environment, version and history page of the APIs tab. */
+    api?: string
+    aenv?: string
+    aver?: string
+    vpage?: string
   }>
 }) {
   const [{ tenant, application: id }, query] = await Promise.all([
@@ -174,7 +184,9 @@ export default async function ApplicationPage({
   // The workflows tab only for applications with a workflow component.
   const tabs = TABS.filter(
     (value) =>
-      value !== "workflows" || app.components.some((c) => c.kind === "workflow")
+      (value !== "workflows" ||
+        app.components.some((c) => c.kind === "workflow")) &&
+      (value !== "apis" || app.components.some((c) => c.kind === "api"))
   )
   const tab = tabs.includes(query.tab ?? "")
     ? (query.tab as string)
@@ -182,7 +194,13 @@ export default async function ApplicationPage({
       ? "logs"
       : "overview"
   // Routes, request metrics and deployers only for the overview (the traffic log can be slow).
-  const overview = tab === "overview" ? await loadOverview(tenant, app) : null
+  const overview =
+    tab === "overview"
+      ? await loadOverview(tenant, app, {
+          environment: query.menv,
+          range: query.mrange,
+        })
+      : null
   const environments =
     tab === "environments"
       ? await loadEnvironments(base, app, query.metrics)
@@ -195,6 +213,8 @@ export default async function ApplicationPage({
   const workflows =
     tab === "workflows" ? await loadWorkflows(tenant, app, query) : null
   const cron = tab === "cron" ? await loadCron(tenant, app, query) : null
+  // The developer portal of the `api` components (opngw ADR-0082 addendum 2026-12-06).
+  const apis = tab === "apis" ? await loadApis(tenant, app, query) : null
   // Trust rules for GitHub Actions (opngw ADR-0113), only for the settings; an older control
   // plane without them shows no section.
   const github =
@@ -322,6 +342,7 @@ export default async function ApplicationPage({
       {tab === "environments" && <EnvironmentsTab ctx={ctx} />}
       {workflows && <WorkflowsTab ctx={ctx} data={workflows} />}
       {cron && <CronTab ctx={ctx} data={cron} />}
+      {apis && <ApisTab ctx={ctx} data={apis} />}
       {tab === "logs" && <LogsTab ctx={ctx} />}
       {tab === "environment" && <EnvironmentTab ctx={ctx} />}
       {tab === "settings" && <SettingsTab ctx={ctx} />}

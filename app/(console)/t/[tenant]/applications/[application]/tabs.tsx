@@ -86,6 +86,7 @@ import {
   setSource,
   updateManifest,
 } from "../actions"
+import { RequestMetricsDetail } from "./request-metrics"
 
 /** Everything the tabs of the application page show, loaded once by the page. */
 export interface Context {
@@ -428,22 +429,29 @@ function AppMetrics({ ctx }: { ctx: Context }) {
   const none = metrics.requests === 0
   const rate =
     metrics.requests > 0 ? (metrics.errors / metrics.requests) * 100 : 0
-  return (
+  const counted = metrics.source === "gateway"
+  const strip = (
     <MetricStrip
       title={t("appOverview.metrics")}
       period={
-        metrics.sampled
-          ? t("appOverview.since", { time: label(metrics.from) })
-          : t("appOverview.last24h")
+        counted
+          ? t(RANGE_PERIOD[metrics.range ?? "24h"], {
+              environment: metrics.environment ?? "",
+            })
+          : metrics.sampled
+            ? t("appOverview.since", { time: label(metrics.from) })
+            : t("appOverview.last24h")
       }
       link={link}
       hrefLabel={t("appOverview.openTraffic")}
       footer={[
-        metrics.sampled
-          ? t("appOverview.sampled", {
-              count: number.format(metrics.requests),
-            })
-          : t("appOverview.metricsSource"),
+        counted
+          ? t("appOverview.metricsCounted")
+          : metrics.sampled
+            ? t("appOverview.sampled", {
+                count: number.format(metrics.requests),
+              })
+            : t("appOverview.metricsSource"),
         metrics.skipped > 0
           ? t("appOverview.skipped", { count: String(metrics.skipped) })
           : null,
@@ -480,6 +488,14 @@ function AppMetrics({ ctx }: { ctx: Context }) {
       <MetricCell
         label={t("appOverview.p95")}
         value={ms(metrics.p95)}
+        hint={
+          counted && metrics.p50 !== undefined
+            ? t("appOverview.p50p99", {
+                p50: ms(metrics.p50 ?? null),
+                p99: ms(metrics.p99 ?? null),
+              })
+            : undefined
+        }
         noDataLabel={t("appOverview.noData")}
         points={metrics.series.map((p) => ({
           label: label(p.at),
@@ -489,7 +505,22 @@ function AppMetrics({ ctx }: { ctx: Context }) {
       />
     </MetricStrip>
   )
+  if (!counted) return strip
+  return (
+    <>
+      {strip}
+      <RequestMetricsDetail ctx={ctx} metrics={metrics} />
+    </>
+  )
 }
+
+/** The metric strip's period per range of the gateway-counted metrics. */
+const RANGE_PERIOD = {
+  "1h": "appOverview.period.1h",
+  "24h": "appOverview.period.24h",
+  "7d": "appOverview.period.7d",
+  "30d": "appOverview.period.30d",
+} as const
 
 const SCALE_TONE: Record<ScaleState, Tone> = {
   running: "success",

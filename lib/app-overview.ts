@@ -5,15 +5,18 @@ import { ApiError, control } from "@/lib/control"
 import { now } from "@/lib/logs"
 import type {
   Application,
+  ApplicationMetrics,
   ManagedRoute,
   Member,
+  RequestStats,
   TenantRole,
   TrafficEntry,
 } from "@/lib/types"
 
 // Data of an application's overview beyond the application itself: the routes the gateways serve
-// for it, request metrics derived from the traffic log of those routes, and who deployed. The
-// tenant overview reads the same metrics for all routes (`trafficMetrics` without keys).
+// for it, the request metrics the gateways count per component (opngw ADR-0158; derived from the
+// traffic log of its routes on an older control plane), and who deployed. The tenant overview
+// reads the traffic log metrics for all routes (`trafficMetrics` without keys).
 
 const DAY = 86_400_000
 /** The traffic API's page limit (ADR-0036). */
@@ -27,7 +30,26 @@ const POINTS = 24
 export const routeKey = (r: Pick<ManagedRoute, "host" | "prefix">) =>
   `${r.host ?? "*"}${r.prefix}`
 
+/** Ranges of the overview's request metrics (URL parameter `mrange`) and their steps. */
+export const METRIC_RANGES = {
+  "1h": { ms: 3_600_000, step: "1m" },
+  "24h": { ms: DAY, step: "30m" },
+  "7d": { ms: 7 * DAY, step: "6h" },
+  "30d": { ms: 30 * DAY, step: "1d" },
+} as const
+
+export type MetricRange = keyof typeof METRIC_RANGES
+
+export const isMetricRange = (
+  value: string | undefined
+): value is MetricRange => value !== undefined && value in METRIC_RANGES
+
 export interface AppMetrics {
+  /**
+   * Counted by the gateways per component (opngw ADR-0158), or read from the traffic log (older
+   * control planes, the tenant overview).
+   */
+  source: "gateway" | "traffic"
   /** Start of the window the numbers cover (Unix ms). */
   from: number
   to: number
@@ -46,6 +68,15 @@ export interface AppMetrics {
   }[]
   /** Routes left out of the numbers (more than `MAX_ROUTES`). */
   skipped: number
+  /** Only counted by the gateways: */
+  environment?: string
+  range?: MetricRange
+  p50?: number | null
+  p99?: number | null
+  /** The range per routed component. */
+  components?: (RequestStats & { component: string })[]
+  /** Every step with its status classes. */
+  points?: (RequestStats & { at: string })[]
 }
 
 export interface AppOverview {
@@ -75,7 +106,7 @@ function summarize(
   entries: TrafficEntry[],
   from: number,
   to: number
-): Omit<AppMetrics, "sampled" | "skipped"> {
+): Omit<AppMetrics, "sampled" | "skipped" | "source"> {
   const size = (to - from) / POINTS
   const buckets = Array.from({ length: POINTS }, (_, i) => ({
     at: from + i * size,
@@ -153,15 +184,68 @@ export async function trafficMetrics(
   })
   return {
     ...summarize(kept, from, to),
+    source: "traffic",
     sampled: from > to - DAY,
     skipped: keys ? keys.length - read.length : 0,
   }
 }
 
-/** Loads what the overview shows beyond the application and its deployments. */
+/**
+ * The requests the gateways counted for the routed components of one environment over `range`
+ * (opngw ADR-0158); `null` on a control plane without them or when they cannot be read.
+ */
+export async function gatewayMetrics(
+  tenant: string,
+  app: Application,
+  environment: string,
+  range: MetricRange
+): Promise<AppMetrics | null> {
+  const to = now()
+  const { ms, step } = METRIC_RANGES[range]
+  const view = await optional(
+    control<ApplicationMetrics>(
+      `/tenants/${tenant}/applications/${app.id}/metrics?${new URLSearchParams({
+        environment,
+        from: String(Math.floor((to - ms) / 1000)),
+        to: String(Math.floor(to / 1000)),
+        step,
+      })}`
+    )
+  )
+  const requests = view?.requests
+  if (!requests) return null
+  return {
+    source: "gateway",
+    from: Date.parse(requests.from),
+    to: Date.parse(requests.to),
+    sampled: false,
+    requests: requests.total.requests,
+    errors: requests.total.status_5xx,
+    p95: requests.total.p95_ms,
+    p50: requests.total.p50_ms,
+    p99: requests.total.p99_ms,
+    series: requests.points.map((p) => ({
+      at: Date.parse(p.at),
+      requests: p.requests,
+      errors: p.status_5xx,
+      p95: p.p95_ms,
+    })),
+    skipped: 0,
+    environment,
+    range,
+    components: requests.components,
+    points: requests.points,
+  }
+}
+
+/**
+ * Loads what the overview shows beyond the application and its deployments. The request metrics
+ * are of `environment` (default: production, else the first) over `range` (default: 24 hours).
+ */
 export async function loadOverview(
   tenant: string,
-  app: Application
+  app: Application,
+  choice: { environment?: string; range?: string } = {}
 ): Promise<AppOverview> {
   const [allRoutes, members] = await Promise.all([
     optional(control<ManagedRoute[]>(`/tenants/${tenant}/managed-routes`)),
@@ -169,7 +253,30 @@ export async function loadOverview(
   ])
   const routes = (allRoutes ?? []).filter((r) => r.application_id === app.id)
   const keys = [...new Set(routes.map(routeKey))]
-  const measured = keys.length > 0 ? await trafficMetrics(tenant, keys) : null
+  const environment =
+    choice.environment && app.environments.includes(choice.environment)
+      ? choice.environment
+      : app.environments.includes("production")
+        ? "production"
+        : app.environments[0]
+  const range = isMetricRange(choice.range) ? choice.range : "24h"
+  const routed = app.components.some((c) => c.routes.length > 0)
+  const counted =
+    routed && environment
+      ? await gatewayMetrics(tenant, app, environment, range)
+      : null
+  const measured =
+    counted ?? (keys.length > 0 ? await trafficMetrics(tenant, keys) : null)
+  if (counted) {
+    return {
+      routes,
+      metrics: counted,
+      metricsMissing: null,
+      people: Object.fromEntries(
+        (members ?? []).map((m) => [m.user.id, m.user.display_name])
+      ),
+    }
+  }
   return {
     routes,
     metrics: measured,
