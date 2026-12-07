@@ -1893,6 +1893,12 @@ export const de: Messages = {
   "wrangler.ok": "Ja",
   "wrangler.notOk": "Noch nicht",
   "wrangler.diagnostics": "Hinweise",
+  "wrangler.mapping": "Zuordnung",
+  "wrangler.mappingHint":
+    "Was aus jedem Schlüssel der Wrangler-Konfiguration in opngw.yaml wird. Von Secrets werden nur die Namen übernommen, und am DNS ändert sich nichts.",
+  "wrangler.mappingFrom": "Wrangler",
+  "wrangler.mappingTo": "opngw.yaml",
+  "wrangler.notImported": "Nicht übernommen",
   "wrangler.level.error": "Fehler",
   "wrangler.level.warning": "Warnung",
   "wrangler.level.info": "Info",

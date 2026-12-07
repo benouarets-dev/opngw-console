@@ -1867,6 +1867,12 @@ export const en = {
   "wrangler.ok": "Yes",
   "wrangler.notOk": "Not yet",
   "wrangler.diagnostics": "Diagnostics",
+  "wrangler.mapping": "Mapping",
+  "wrangler.mappingHint":
+    "What each key of the Wrangler configuration becomes in opngw.yaml. Only secret names are imported, and nothing changes DNS.",
+  "wrangler.mappingFrom": "Wrangler",
+  "wrangler.mappingTo": "opngw.yaml",
+  "wrangler.notImported": "Not imported",
   "wrangler.level.error": "Error",
   "wrangler.level.warning": "Warning",
   "wrangler.level.info": "Info",

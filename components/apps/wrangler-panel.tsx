@@ -3,6 +3,14 @@ import { ArrowUpRightIcon, CircleAlertIcon } from "lucide-react"
 import { Code } from "@/components/app/code"
 import { StatusBadge, type Tone } from "@/components/opngw/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import type { Translate } from "@/lib/i18n"
 import type { WranglerDiagnostic, WranglerTranslation } from "@/lib/types"
 
@@ -21,7 +29,8 @@ const ORDER: Record<WranglerDiagnostic["level"], number> = {
 /**
  * The dry run of a Workers project's Wrangler configuration (opngw ADR-0122), read-only: the file
  * and framework found, whether it runs on opngw, the generated `opngw.yaml` and the diagnostics
- * with their docs. Errors come first; `blocked` names what they refuse (create, deploy).
+ * with their docs, and the field-by-field mapping (each Wrangler key and what it became). Errors
+ * come first; `blocked` names what they refuse (create, deploy).
  */
 export function WranglerPanel({
   t,
@@ -39,6 +48,7 @@ export function WranglerPanel({
     (a, b) => ORDER[a.level] - ORDER[b.level]
   )
   const framework = translation.framework
+  const mapping = translation.mapping ?? []
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -75,6 +85,54 @@ export function WranglerPanel({
             {blocked ?? t("wrangler.errorsHint")}
           </AlertDescription>
         </Alert>
+      )}
+      {mapping.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">{t("wrangler.mapping")}</h3>
+          <p className="text-sm text-muted-foreground">
+            {t("wrangler.mappingHint")}
+          </p>
+          <div className="max-h-96 overflow-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("wrangler.mappingFrom")}</TableHead>
+                  <TableHead>{t("wrangler.mappingTo")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {mapping.map((m) => (
+                  <TableRow key={m.wrangler}>
+                    <TableCell className="align-top font-mono text-xs">
+                      {m.wrangler}
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {m.opngw ? (
+                          <code className="font-mono text-xs">{m.opngw}</code>
+                        ) : (
+                          <StatusBadge tone="neutral">
+                            {t("wrangler.notImported")}
+                          </StatusBadge>
+                        )}
+                        {m.code && (
+                          <code className="font-mono text-xs text-muted-foreground">
+                            {m.code}
+                          </code>
+                        )}
+                      </div>
+                      {m.note && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {m.note}
+                        </p>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </section>
       )}
       {diagnostics.length > 0 && (
         <section className="flex flex-col gap-2">

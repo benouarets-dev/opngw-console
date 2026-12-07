@@ -1328,6 +1328,22 @@ export interface WranglerDiagnostic {
  * `ok` is false when any diagnostic is an error, then `manifest` and `dockerfiles` are null;
  * `source` is null when the repository has no Wrangler file.
  */
+/**
+ * One line of the import preview (opngw ADR-0122 addendum 2026-12-07): a Wrangler key path and
+ * the `opngw.yaml` path it became, or why it was not imported.
+ */
+export interface WranglerMapping {
+  /** Key path in Wrangler's notation (`d1_databases[0]`, `vars.API_URL`). */
+  wrangler: string
+  /** The `opngw.yaml` path; null when not imported. */
+  opngw: string | null
+  /** The diagnostic code on this path. */
+  code: string | null
+  note: string | null
+  /** The application a service binding or tail consumer reaches. */
+  application?: string
+}
+
 export interface WranglerTranslation {
   source: string | null
   framework: { id: string; name: string; adapter: string | null } | null
@@ -1335,6 +1351,8 @@ export interface WranglerTranslation {
   manifest: string | null
   dockerfiles: Record<string, string> | null
   diagnostics: WranglerDiagnostic[]
+  /** The field-by-field preview; absent from control planes before 2026-12-07. */
+  mapping?: WranglerMapping[]
 }
 
 /** Whose GitHub connection an installation is: the organization's or the person's own. */
