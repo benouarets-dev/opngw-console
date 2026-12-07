@@ -39,7 +39,7 @@ pnpm dev
 | `OPNGW_CONTROL_URL` | `http://127.0.0.1:8080` | tenant API of opngw-control (`[listener]`, server side only) |
 | `OPNGW_PUBLIC_ORIGIN` | `http://localhost:3000` | console origin; must equal `public_origin` of opngw-control |
 | `OPNGW_STREAM_HOST` | unset | `[hosting.stream] host` of opngw-control; only the Stream pages' Content Security Policy allows `https://<host>` (player, thumbnails, uploads). Unset: Stream plays under the console origin |
-| `OPNGW_APPLE_APP_IDS` | unset | comma-separated `<team id>.<bundle id>` of the opngw iOS app; served as `/.well-known/apple-app-site-association` so the app opens the console's device, grant and GitHub return links. Unset: no association |
+| `OPNGW_APPLE_APP_IDS` | unset | comma-separated `<team id>.<bundle id>` of the opngw iOS apps; served as `/.well-known/apple-app-site-association` so the opngw app opens the console's device, grant, GitHub return and `/app/connect` links and Authenticator (bundle `*.authenticator`) its `/authenticator/connect` links. Unset: no association |
 
 The installation is set up in the platform console; afterwards sign in here with the same passkey.
 
