@@ -8,6 +8,7 @@ import {
   control,
   controlSignIn,
   errorMessage,
+  type SignedIn,
 } from "@/lib/control"
 import { rememberNext, safeNext } from "@/lib/next"
 import type { Ceremony, FormState } from "@/lib/types"
@@ -37,12 +38,22 @@ async function finish(
   credential: unknown,
   next: string | null = null
 ): Promise<FormState> {
+  let signedIn: SignedIn
   try {
-    await controlSignIn(path, { ceremony_id: ceremonyId, credential })
+    signedIn = await controlSignIn<SignedIn>(path, {
+      ceremony_id: ceremonyId,
+      credential,
+    })
   } catch (error) {
     return { error: errorMessage(error) }
   }
-  redirect(next ?? "/")
+  redirect(afterSignIn(signedIn, next ?? "/"))
+}
+
+/** Where a sign-in continues: the app approval page while the session waits for it. */
+function afterSignIn(signedIn: SignedIn, next: string): string {
+  if (!signedIn?.mfa) return next
+  return next === "/" ? "/mfa" : `/mfa?next=${encodeURIComponent(next)}`
 }
 
 const field = (formData: FormData, name: string) =>
@@ -126,8 +137,9 @@ export async function recoveryLogin(
   _state: FormState,
   formData: FormData
 ): Promise<FormState> {
+  let signedIn: SignedIn
   try {
-    await controlSignIn("/auth/recovery", {
+    signedIn = await controlSignIn<SignedIn>("/auth/recovery", {
       email: field(formData, "email"),
       code: field(formData, "code"),
       stay_signed_in: formData.get("stay_signed_in") === "on",
@@ -135,5 +147,5 @@ export async function recoveryLogin(
   } catch (error) {
     return { error: errorMessage(error) }
   }
-  redirect("/settings")
+  redirect(afterSignIn(signedIn, "/settings"))
 }

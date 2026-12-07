@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { controlSignIn, takeSsoBinding } from "@/lib/control"
+import { controlSignIn, takeSsoBinding, type SignedIn } from "@/lib/control"
 import { takeNext } from "@/lib/next"
 
 /**
@@ -17,9 +17,15 @@ export async function GET(request: Request) {
   const code = params.get("code")
   const browser = await takeSsoBinding()
   let ok = false
+  let mfa = false
   if (state && code) {
     try {
-      await controlSignIn("/auth/sso/finish", { state, browser, code })
+      const signedIn = await controlSignIn<SignedIn>("/auth/sso/finish", {
+        state,
+        browser,
+        code,
+      })
+      mfa = Boolean(signedIn?.mfa)
       ok = true
     } catch {
       ok = false
@@ -28,7 +34,10 @@ export async function GET(request: Request) {
   const next = await takeNext()
   if (!ok) redirect("/login?error=sso")
   // `next` is a path of this console (safeNext); escaped for the attribute.
-  const target = (next ?? "/")
+  const path = mfa
+    ? `/mfa${next ? `?next=${encodeURIComponent(next)}` : ""}`
+    : (next ?? "/")
+  const target = path
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
     .replace(/</g, "&lt;")

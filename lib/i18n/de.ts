@@ -4339,6 +4339,26 @@ export const de: Messages = {
   "pairing.noDevices": "Noch ist kein Telefon verbunden.",
   "pairing.remove": "Entfernen",
   "pairing.removeConfirm": "{name} entfernen? Die App darauf wird abgemeldet.",
+  "mfa.title": "Anmeldung bestätigen",
+  "mfa.enrollTitle": "opngw-App verbinden",
+  "mfa.pickHint":
+    "Öffnen Sie die opngw-App auf Ihrem Telefon und wählen Sie diese Zahl:",
+  "mfa.numberLabel": "In der App zu wählende Zahl",
+  "mfa.waiting": "Warten auf Ihr Telefon…",
+  "mfa.expired": "Die Anfrage ist abgelaufen, bevor sie beantwortet wurde.",
+  "mfa.noRequest": "Es wurde noch keine Anmeldeanfrage gesendet.",
+  "mfa.sendAgain": "Neue Anfrage senden",
+  "mfa.sendFirst": "Anmeldeanfrage senden",
+  "mfa.denied":
+    "Die Anmeldung wurde in der App abgelehnt. Melden Sie sich ab und versuchen Sie es erneut.",
+  "mfa.enrollHint":
+    "Ihr Konto muss Anmeldungen in der opngw-App bestätigen. Verbinden Sie die App auf Ihrem Telefon: Scannen Sie den QR-Code mit der Kamera.",
+  "mfa.enrollAfter":
+    "Sobald die App verbunden ist und Mitteilungen erlaubt, senden Sie hier die erste Anmeldeanfrage.",
+  "mfa.rateLimited":
+    "Zu viele Anmeldeanfragen. Versuchen Sie es in ein paar Minuten erneut.",
+  "mfa.requestFailed": "Die Anmeldeanfrage konnte nicht gesendet werden.",
+  "mfa.signOut": "Abmelden",
   "pairing.title": "Mobile Apps",
   "pairing.appName": "opngw-App",
   "pairing.authenticatorName": "Authenticator",

@@ -1,4 +1,4 @@
-import { controlSignIn, takeSsoBinding } from "@/lib/control"
+import { controlSignIn, takeSsoBinding, type SignedIn } from "@/lib/control"
 
 /**
  * Assertion consumer service: the identity provider posts the signed response here, opngw-control
@@ -10,18 +10,24 @@ import { controlSignIn, takeSsoBinding } from "@/lib/control"
 export async function POST(request: Request) {
   const browser = await takeSsoBinding()
   let ok = false
+  let mfa = false
   try {
     const form = await request.formData()
     const state = form.get("RelayState")
     const response = form.get("SAMLResponse")
     if (typeof state === "string" && typeof response === "string") {
-      await controlSignIn("/auth/saml/finish", { state, browser, response })
+      const signedIn = await controlSignIn<SignedIn>("/auth/saml/finish", {
+        state,
+        browser,
+        response,
+      })
+      mfa = Boolean(signedIn?.mfa)
       ok = true
     }
   } catch {
     ok = false
   }
-  const target = ok ? "/" : "/login?error=sso"
+  const target = !ok ? "/login?error=sso" : mfa ? "/mfa" : "/"
   return new Response(
     `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}"><title>opngw</title><a href="${target}">Continue</a>`,
     {
