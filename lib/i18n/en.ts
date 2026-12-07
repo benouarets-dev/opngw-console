@@ -4269,7 +4269,7 @@ export const en = {
     "Your account must approve sign-ins in the opngw app. Connect the app on your phone: scan the QR code with the camera.",
   "mfa.enrollAfter":
     "Once the app is connected and allows notifications, send the first sign-in request here.",
-  "mfa.rateLimited": "Too many sign-in requests. Try again in a few minutes.",
+  "mfa.retryIn": "Next request possible in {time}.",
   "mfa.requestFailed": "The sign-in request could not be sent.",
   "mfa.signOut": "Sign out",
   "pairing.title": "Mobile apps",

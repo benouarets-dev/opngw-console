@@ -12,6 +12,8 @@ step "format"
 pnpm exec prettier --check "**/*.{ts,tsx}"
 step "lint"
 pnpm lint
+step "unit tests"
+node --test lib/*.test.mjs
 step "typecheck"
 pnpm typecheck
 step "build"

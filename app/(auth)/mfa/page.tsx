@@ -10,6 +10,7 @@ import { redirect } from "next/navigation"
 
 import { AppPairing } from "@/components/auth/app-pairing"
 import { MfaWait } from "@/components/auth/mfa-wait"
+import { RetryCountdown } from "@/components/auth/retry-countdown"
 import { Logo } from "@/components/brand"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ import { signOut } from "@/app/actions"
 import { createPairing, pairingStatus } from "@/app/(console)/settings/actions"
 import { ApiError, control } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
+import { requestView } from "@/lib/mfa-view"
 import { safeNext } from "@/lib/next"
 
 import { requestChallenge } from "./actions"
@@ -38,6 +40,8 @@ interface MfaState {
     status: "pending" | "approved" | "denied" | "expired"
     expires_at: string
   } | null
+  /** Seconds until a new request is possible while at the rate limit. */
+  retry_after: number | null
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -66,14 +70,14 @@ export default async function MfaPage({
   if (mfa.state === "none") redirect(next ?? "/")
 
   const challenge = mfa.challenge
-  const waiting = mfa.state === "challenge" && challenge?.status === "pending"
+  const view = requestView(mfa)
+  const waiting = view.kind === "waiting"
   const ask = requestChallenge.bind(null, next)
+  // The rate limit shows as the countdown alone (the control plane's retry_after).
   const errorText =
-    query.error === "rate_limited"
-      ? t("mfa.rateLimited")
-      : query.error
-        ? t("mfa.requestFailed")
-        : null
+    query.error && query.error !== "rate_limited" && view.kind !== "retry"
+      ? t("mfa.requestFailed")
+      : null
 
   return (
     <>
@@ -111,10 +115,22 @@ export default async function MfaPage({
           </div>
         )}
 
-        {mfa.state === "challenge" && !waiting && (
+        {view.kind === "retry" && (
+          <RetryCountdown
+            seconds={view.seconds}
+            action={ask}
+            label={
+              mfa.state === "enroll" ? t("mfa.sendFirst") : t("mfa.sendAgain")
+            }
+          />
+        )}
+
+        {view.kind === "ask" && view.reason !== "first" && (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-              {challenge ? t("mfa.expired") : t("mfa.noRequest")}
+              {view.reason === "expired"
+                ? t("mfa.expired")
+                : t("mfa.noRequest")}
             </p>
             <form action={ask}>
               <Button type="submit" className="w-full">
@@ -137,7 +153,7 @@ export default async function MfaPage({
             <p className="text-sm text-muted-foreground">
               {t("mfa.enrollHint")}
             </p>
-            {mfa.enrolled ? (
+            {view.kind === "retry" ? null : mfa.enrolled ? (
               <form action={ask}>
                 <Button type="submit" className="w-full">
                   <SmartphoneIcon data-icon="inline-start" />
