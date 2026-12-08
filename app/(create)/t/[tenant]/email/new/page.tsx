@@ -337,7 +337,7 @@ export default async function EmailOnboardingPage({
             tenant={tenant}
             providers={providers
               .filter((p) =>
-                ["cloudflare", "technitium", "hetzner"].includes(p.kind),
+                ["cloudflare", "technitium", "hetzner"].includes(p.kind)
               )
               .map(({ id, name, kind }) => ({ id, name, kind }))}
           />

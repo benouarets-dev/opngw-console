@@ -856,7 +856,8 @@ export const de: Messages = {
   "dns.webhook": "Webhook (vom Betreiber freigegebene URL)",
   "dns.technitium":
     "Technitium DNS Server (API-Token, vom Betreiber freigegebene URL)",
-  "dns.hetzner": "Hetzner DNS (API-Token eines Hetzner-Console-Projekts, Lesen & Schreiben)",
+  "dns.hetzner":
+    "Hetzner DNS (API-Token eines Hetzner-Console-Projekts, Lesen & Schreiben)",
   "dns.url": "URL",
   "dns.urlHint":
     "Webhook: POST {url}/present und {url}/cleanup mit fqdn und value. Technitium: Basis-URL des Webdienstes, z. B. http://10.0.0.10:5380. Beide muss der Betreiber freigeben.",
@@ -3877,7 +3878,8 @@ export const de: Messages = {
   "email.dns.automaticVia": "Automatisch über {provider}",
   "email.dns.unknownProvider": "einen entfernten Anbieter",
   "email.dns.provider": "DNS-Anbieter",
-  "email.dns.noProvider": "Noch kein Cloudflare-, Technitium- oder Hetzner-DNS-Anbieter.",
+  "email.dns.noProvider":
+    "Noch kein Cloudflare-, Technitium- oder Hetzner-DNS-Anbieter.",
   "email.dns.manageProviders": "Unter Zertifikate hinzufügen",
   "email.dns.preview": "Vorschau",
   "email.dns.previewFailed":
