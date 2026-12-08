@@ -1681,8 +1681,10 @@ export const de: Messages = {
     "Builds, Release und Rollout aktualisieren sich hier laufend.",
   "apps.isolateRestart.memory": "Isolate-Host neu gestartet (Speicher)",
   "apps.isolateRestart.crashed": "Isolate-Host neu gestartet (abgestürzt)",
-  "apps.isolateRestart.stalled": "Isolate-Host neu gestartet (antwortete nicht)",
-  "apps.isolateRestartHint": "Der Runner hat den Isolate-Host von {environment} neu gestartet. Alle Isolate-Komponenten auf diesem Host sind mit neu gestartet; Anfragen, die in diesem Moment liefen, sind fehlgeschlagen.",
+  "apps.isolateRestart.stalled":
+    "Isolate-Host neu gestartet (antwortete nicht)",
+  "apps.isolateRestartHint":
+    "Der Runner hat den Isolate-Host von {environment} neu gestartet. Alle Isolate-Komponenten auf diesem Host sind mit neu gestartet; Anfragen, die in diesem Moment liefen, sind fehlgeschlagen.",
   "apps.isolateRestartAt": "Zuletzt um {time}",
   "apps.isolateRestartCount": "{count}-mal seit dem letzten Deployment",
   "apps.isolateRestartLogs": "Logs",
