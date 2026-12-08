@@ -1,5 +1,8 @@
+import { PauseCircleIcon } from "lucide-react"
+
 import { DeletionBanner } from "@/components/deletion/deletion-banner"
 import { DeletionProvider } from "@/components/deletion/deletion-context"
+import { EmptyState } from "@/components/opngw/empty-state"
 import { ApiError, load } from "@/lib/control"
 import { getLocale, getT } from "@/lib/i18n/server"
 import type { DeletionView } from "@/lib/types"
@@ -19,7 +22,9 @@ async function deletionOf(tenant: string): Promise<DeletionView | null> {
 
 /**
  * Every page of a tenant: a scheduled deletion shows as a banner above the page (opngw ADR-0164
- * addendum), and the error page explains a suspension.
+ * addendum). A suspended tenant answers its API with 423, so its pages are not rendered at all:
+ * the banner and an explanation take their place (the error page covers a suspension that
+ * starts while a page loads).
  */
 export default async function TenantLayout({
   children,
@@ -37,7 +42,16 @@ export default async function TenantLayout({
   return (
     <DeletionProvider value={deletion}>
       {deletion && <DeletionBanner t={t} locale={locale} deletion={deletion} />}
-      {children}
+      {deletion?.suspend ? (
+        <EmptyState
+          icon={PauseCircleIcon}
+          variant="permission"
+          title={t("deletion.suspendedTitle")}
+          description={t("deletion.suspendedPage")}
+        />
+      ) : (
+        children
+      )}
     </DeletionProvider>
   )
 }
