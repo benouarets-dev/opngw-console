@@ -2,7 +2,9 @@ import {
   ActivityIcon,
   ArrowUpRightIcon,
   BoxesIcon,
+  FileCodeIcon,
   FileJsonIcon,
+  GitCommitHorizontalIcon,
   GlobeIcon,
   MonitorPlayIcon,
   GitBranchIcon,
@@ -298,6 +300,12 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
                 )}
                 <span className="text-muted-foreground">@{source.branch}</span>
               </Badge>
+            )}
+            {latest?.commit_sha && (
+              <CommitCell
+                sha={latest.commit_sha}
+                repository={source?.repository}
+              />
             )}
             {latest?.created_by && people[latest.created_by] && (
               <span>
@@ -855,6 +863,54 @@ function DeploymentWarnings({
   )
 }
 
+/**
+ * The commit page of `sha` in `repository`, for GitHub only (other hosts have their own URL
+ * patterns, and their repositories may not be public); null otherwise.
+ */
+export function commitUrl(
+  repository: string | undefined,
+  sha: string
+): string | null {
+  const match = repository?.match(
+    /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/
+  )
+  if (!match || !/^[0-9a-f]{40}$/.test(sha)) return null
+  return `https://github.com/${match[1]}/${match[2]}/commit/${sha}`
+}
+
+/** A deployment's commit: seven characters, linked on GitHub; "–" without one. */
+function CommitCell({
+  sha,
+  repository,
+}: {
+  sha: string | null
+  repository: string | undefined
+}) {
+  if (!sha) return <span className="text-muted-foreground">–</span>
+  const short = (
+    <code className="font-mono text-xs" title={sha}>
+      {sha.slice(0, 7)}
+    </code>
+  )
+  const url = commitUrl(repository, sha)
+  return url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 hover:underline"
+    >
+      <GitCommitHorizontalIcon className="size-3.5 text-muted-foreground" />
+      {short}
+    </a>
+  ) : (
+    <span className="inline-flex items-center gap-1 text-muted-foreground">
+      <GitCommitHorizontalIcon className="size-3.5" />
+      {short}
+    </span>
+  )
+}
+
 export function DeploymentsTab({ ctx }: { ctx: Context }) {
   const { t, app, tenant, history, latest, dateTime } = ctx
   return (
@@ -882,6 +938,7 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
               sortable: true,
             },
             { id: "id", header: "ID" },
+            { id: "commit", header: t("apps.commit") },
             { id: "status", header: t("apps.status"), sortable: true },
             { id: "images", header: t("apps.images") },
             { id: "deployedAt", header: t("apps.deployedAt"), sortable: true },
@@ -907,6 +964,12 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
                 >
                   {d.id.slice(-8)}
                 </code>
+              ),
+              commit: (
+                <CommitCell
+                  sha={d.commit_sha}
+                  repository={ctx.source?.repository}
+                />
               ),
               status: (
                 <div className="flex flex-col items-start gap-1">
@@ -936,12 +999,38 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
               ),
               actions:
                 ctx.writable && d.status !== "pending" ? (
-                  <ActionForm
-                    action={redeploy.bind(null, tenant, app.id, d.id)}
-                    submit={t("apps.redeploy")}
-                    confirm={t("apps.redeployConfirm")}
-                    icon={<RotateCcwIcon />}
-                  />
+                  <div className="flex items-center justify-end gap-1">
+                    <ActionForm
+                      action={redeploy.bind(
+                        null,
+                        tenant,
+                        app.id,
+                        d.id,
+                        "deployment"
+                      )}
+                      submit={t("apps.rollback")}
+                      confirm={
+                        d.commit_sha
+                          ? t("apps.rollbackConfirm", {
+                              commit: d.commit_sha.slice(0, 7),
+                            })
+                          : t("apps.rollbackConfirmNoCommit")
+                      }
+                      icon={<RotateCcwIcon />}
+                    />
+                    <ActionForm
+                      action={redeploy.bind(
+                        null,
+                        tenant,
+                        app.id,
+                        d.id,
+                        "current"
+                      )}
+                      submit={t("apps.redeployCurrent")}
+                      confirm={t("apps.redeployCurrentConfirm")}
+                      icon={<FileCodeIcon />}
+                    />
+                  </div>
                 ) : null,
             },
           }))}

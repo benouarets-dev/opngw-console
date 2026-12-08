@@ -1474,9 +1474,19 @@ export const en = {
   "apps.status.superseded": "Superseded",
   "apps.images": "Images",
   "apps.noDeployments": "Not deployed yet.",
-  "apps.redeploy": "Deploy again",
-  "apps.redeployConfirm":
-    "Deploy this manifest and these images again (rollback)?",
+  "apps.commit": "Commit",
+  "apps.rollback": "Roll back",
+  "apps.rollbackConfirm":
+    "Roll back to commit {commit} (code and configuration: images, opngw.yaml, OpenAPI documents)? Databases, data and secrets stay as they are.",
+  "apps.rollbackConfirmNoCommit":
+    "Roll back to this deployment (code and configuration: images, opngw.yaml, OpenAPI documents)? Databases, data and secrets stay as they are.",
+  "apps.redeployCurrent": "Deploy again with the current opngw.yaml",
+  "apps.redeployCurrentConfirm":
+    "Deploy these images again with the current opngw.yaml from the repository? Databases, data and secrets stay as they are.",
+  "apps.redeployReferenceNotFound":
+    "The connected branch or commit is not in the repository (or the token cannot see it). A rollback does not read the repository and still works.",
+  "apps.redeployRepositoryUnreachable":
+    "The repository did not answer. Try again, or roll back: a rollback does not read the repository.",
   "apps.warning.schema.managed_elsewhere":
     "Not applied to {directory}, another application's manifest defines them:",
   "apps.warning.schema.differs":

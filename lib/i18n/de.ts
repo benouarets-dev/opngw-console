@@ -1492,9 +1492,19 @@ export const de: Messages = {
   "apps.status.superseded": "Abgelöst",
   "apps.images": "Images",
   "apps.noDeployments": "Noch nicht deployt.",
-  "apps.redeploy": "Erneut deployen",
-  "apps.redeployConfirm":
-    "Dieses Manifest und diese Images erneut deployen (Rollback)?",
+  "apps.commit": "Commit",
+  "apps.rollback": "Zurückrollen",
+  "apps.rollbackConfirm":
+    "Auf Commit {commit} zurückrollen (Code und Konfiguration: Images, opngw.yaml, OpenAPI-Dokumente)? Datenbanken, Daten und Secrets bleiben, wie sie sind.",
+  "apps.rollbackConfirmNoCommit":
+    "Auf dieses Deployment zurückrollen (Code und Konfiguration: Images, opngw.yaml, OpenAPI-Dokumente)? Datenbanken, Daten und Secrets bleiben, wie sie sind.",
+  "apps.redeployCurrent": "Mit aktueller opngw.yaml neu deployen",
+  "apps.redeployCurrentConfirm":
+    "Diese Images mit der aktuellen opngw.yaml aus dem Repository neu deployen? Datenbanken, Daten und Secrets bleiben, wie sie sind.",
+  "apps.redeployReferenceNotFound":
+    "Der verbundene Branch oder Commit ist nicht im Repository (oder der Token sieht es nicht). Ein Rollback liest das Repository nicht und funktioniert weiter.",
+  "apps.redeployRepositoryUnreachable":
+    "Das Repository hat nicht geantwortet. Versuch es erneut oder roll zurück: Ein Rollback liest das Repository nicht.",
   "apps.warning.schema.managed_elsewhere":
     "Nicht in {directory} übernommen, das Manifest einer anderen Anwendung legt sie fest:",
   "apps.warning.schema.differs":

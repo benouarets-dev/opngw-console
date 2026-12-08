@@ -164,18 +164,41 @@ export async function deploy(
   return { ok: true }
 }
 
+/**
+ * Deploys an earlier deployment again. `deployment` is a rollback to exactly what it deployed
+ * (images, opngw.yaml, OpenAPI documents, commit); `current` keeps its images with the current
+ * opngw.yaml. Databases, data, secrets and variables are never rolled back.
+ */
 export async function redeploy(
   tenant: string,
   id: string,
   deployment: string,
+  source: "deployment" | "current",
   _state: FormState
 ): Promise<FormState> {
   try {
     await control(
       `/tenants/${tenant}/applications/${id}/deployments/${deployment}/redeploy`,
-      { method: "POST" }
+      source === "current"
+        ? { method: "POST", body: { source: "current" } }
+        : { method: "POST" }
     )
   } catch (error) {
+    // The repository is read only for `current`; a rollback does not need it.
+    if (
+      error instanceof ApiError &&
+      (error.code === "reference_not_found" ||
+        error.code === "repository_unreachable")
+    ) {
+      const t = await getT()
+      return {
+        error: t(
+          error.code === "reference_not_found"
+            ? "apps.redeployReferenceNotFound"
+            : "apps.redeployRepositoryUnreachable"
+        ),
+      }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/applications/${id}`)

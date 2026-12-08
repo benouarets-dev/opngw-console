@@ -939,6 +939,9 @@ export interface ApplicationDeployment {
   status: DeploymentStatus
   message: string | null
   images: Record<string, string>
+  /** The repository commit (full SHA) it deployed; null without a connected repository and for
+   * deployments made before commits were recorded. */
+  commit_sha: string | null
   node_id: string
   created_by: string | null
   created_at: string
