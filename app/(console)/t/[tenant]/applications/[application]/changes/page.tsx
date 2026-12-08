@@ -3,6 +3,7 @@ import {
   AlertCircleIcon,
   ArrowLeftIcon,
   DatabaseIcon,
+  RadioTowerIcon,
   WebhookIcon,
 } from "lucide-react"
 import type { Metadata } from "next"
@@ -30,7 +31,7 @@ import {
   retention,
   StreamBadge,
 } from "./parts"
-import { changesApi, changesPage, webhooksPage } from "./paths"
+import { changesApi, changesPage, realtimePage, webhooksPage } from "./paths"
 
 export async function generateMetadata({
   params,
@@ -133,14 +134,24 @@ export default async function ChangesPage({
         }
       >
         {environment && (
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={webhooksPage(tenant, id, environment)} />}
-          >
-            <WebhookIcon data-icon="inline-start" />
-            {t("appWebhooks.title")}
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={realtimePage(tenant, id, environment)} />}
+            >
+              <RadioTowerIcon data-icon="inline-start" />
+              {t("appRealtime.title")}
+            </Button>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={webhooksPage(tenant, id, environment)} />}
+            >
+              <WebhookIcon data-icon="inline-start" />
+              {t("appWebhooks.title")}
+            </Button>
+          </>
         )}
       </PageHeader>
       {environment && (
@@ -232,6 +243,26 @@ export default async function ChangesPage({
                     className="underline-offset-4 hover:underline"
                   >
                     {number.format(stream.webhooks.length)}
+                  </Link>
+                ),
+              },
+              {
+                label: t("appRealtime.title"),
+                value: (
+                  <Link
+                    href={realtimePage(tenant, id, environment)}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {stream.realtime
+                      ? t("appRealtime.counts", {
+                          connections: number.format(
+                            stream.realtime.connections
+                          ),
+                          subscriptions: number.format(
+                            stream.realtime.subscriptions
+                          ),
+                        })
+                      : t("appRealtime.off")}
                   </Link>
                 ),
               },

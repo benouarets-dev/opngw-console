@@ -4197,6 +4197,90 @@ export const de: Messages = {
   "appWebhooks.manage": "Webhook hinzufügen oder ändern",
   "appWebhooks.manageHint":
     "Webhooks sind Teil des Manifests: füge sie unter changes.webhooks der Ressource hinzu, ändere oder entferne sie und deploye. Ein neuer Webhook beginnt beim neuesten Ereignis; ein entfernter verliert seinen Cursor und seinen Verlauf.",
+  "appRealtime.title": "Realtime",
+  "appRealtime.hint":
+    "Änderungen, die per WebSocket an Browser gehen (Supabase-Realtime-Protokoll). Jeder Abonnent sieht nur Zeilen, die die Claims seines Tokens lesen dürfen.",
+  "appRealtime.off": "Aus",
+  "appRealtime.counts":
+    "{connections} Verbindungen · {subscriptions} Abonnements",
+  "appRealtime.empty": "Realtime-Änderungen sind aus",
+  "appRealtime.emptyHint":
+    "Schalte sie pro Datenbank mit changes.realtime in der opngw.yaml ein und deploye die Umgebung. Browser abonnieren dann mit einem Changes-Token, das dein Backend ausstellt.",
+  "appRealtime.connect": "Verbindung",
+  "appRealtime.connectHint":
+    "Was ein RealtimeClient braucht: die WebSocket-URL und den öffentlichen Schlüssel der Umgebung als apikey. Der Schlüssel ist kein Geheimnis; ohne Changes-Token oder anon gewährt er nichts.",
+  "appRealtime.publicKey": "Öffentlicher Schlüssel",
+  "appRealtime.url": "WebSocket-URL",
+  "appRealtime.noUrl": "Nicht konfiguriert ([realtime] hosts)",
+  "appRealtime.tokenVersion": "Token-Version",
+  "appRealtime.rotatedAt": "Schlüssel rotiert",
+  "appRealtime.createdAt": "Nie (erstellt {at})",
+  "appRealtime.connectionsTotal": "Offen",
+  "appRealtime.limits": "Limits",
+  "appRealtime.limitsValue":
+    "{environment} Verbindungen pro Umgebung, {tenant} pro Tenant · {channels} Kanäle pro Verbindung, {bindings} Bindungen pro Kanal · {events} Ereignisse/s · Tokens bis {ttl} min · Wiederholung bis {replay} Ereignisse",
+  "appRealtime.streamHint":
+    "{engine}-Stream: die Tabellen, die Browser abonnieren dürfen, und wie DELETE sie erreicht.",
+  "appRealtime.anon": "Ohne Token (anon)",
+  "appRealtime.anonOn": "Erlaubt",
+  "appRealtime.anonOff": "Abgelehnt",
+  "appRealtime.connections": "Live",
+  "appRealtime.table": "Tabelle",
+  "appRealtime.deletes": "DELETE",
+  "appRealtime.deletesKeys": "Nur Primärschlüssel",
+  "appRealtime.deletesNone": "Nicht gesendet",
+  "appRealtime.rule": "Regel",
+  "appRealtime.allTables":
+    "Alle erfassten Tabellen (bekannt, sobald die Datenbank läuft)",
+  "appRealtime.connectionList": "Verbindungen",
+  "appRealtime.connectionListHint":
+    "Offene WebSocket-Verbindungen dieser Umgebung auf dieser Control Plane, älteste zuerst.",
+  "appRealtime.connection": "Subjekt",
+  "appRealtime.anonymous": "Anonym",
+  "appRealtime.connectedAt": "Verbunden",
+  "appRealtime.channels": "Kanäle",
+  "appRealtime.subscriptions": "Abonnements",
+  "appRealtime.resources": "Datenbanken",
+  "appRealtime.dropped": "Verworfen",
+  "appRealtime.noConnections": "Keine offenen Verbindungen",
+  "appRealtime.kick": "Trennen",
+  "appRealtime.kickConfirm":
+    "{subject} trennen? Der Client kann sich wieder verbinden; widerrufe die Changes-Tokens, um ihn auszusperren.",
+  "appRealtime.kicked": "Getrennt",
+  "appRealtime.connectionGone": "Die Verbindung ist bereits geschlossen.",
+  "appRealtime.apply": "Realtime-Änderungen jetzt anwenden",
+  "appRealtime.applyHint":
+    "Startet die Datenbanken, die noch ohne Realtime-Änderungen laufen, mit dem Live-Deployment neu, statt auf das nächste Deployment zu warten.",
+  "appRealtime.applyFooter":
+    "Datenbanken, die schon mit Realtime laufen, starten nicht neu.",
+  "appRealtime.applySubmit": "Anwenden",
+  "appRealtime.applyConfirm":
+    "Kurzer Neustart: Die betroffenen Datenbanken starten für einige Sekunden neu und ihre offenen Verbindungen verbinden sich neu. Abfragen während des Neustarts schlagen fehl. Fortfahren?",
+  "appRealtime.applyConfirmLabel": "Kurz neu starten",
+  "appRealtime.appliedShort":
+    "Kurzer Neustart gestartet: {resources} starten mit Realtime-Änderungen neu; offene Verbindungen verbinden sich neu.",
+  "appRealtime.appliedNone":
+    "Jede Datenbank mit changes.realtime läuft bereits damit; nichts wurde neu gestartet.",
+  "appRealtime.notEnabledApply":
+    "Das Live-Deployment schaltet changes.realtime für keine Datenbank ein. Schalte es in der opngw.yaml ein und deploye die Umgebung zuerst.",
+  "appRealtime.runnerOutdated":
+    "Der Runner dieser Umgebung ist zu alt für Realtime-Änderungen: Er kann Zeilen nicht pro Abonnent prüfen, und ungeprüft wird nichts zugestellt. Aktualisiere den Agent auf dem Runner oder schalte changes.realtime aus. {message}",
+  "appRealtime.failed":
+    "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.",
+  "appRealtime.rotate": "Öffentlichen Schlüssel rotieren",
+  "appRealtime.rotateHint":
+    "Neue Verbindungen brauchen den neuen Schlüssel. Offene Verbindungen mit dem alten schließen sich. Changes-Tokens bleiben gültig.",
+  "appRealtime.rotateSubmit": "Schlüssel rotieren",
+  "appRealtime.rotateConfirm":
+    "Den öffentlichen Schlüssel rotieren? Jede offene Verbindung dieser Umgebung schließt sich, und Clients brauchen den neuen Schlüssel, um sich wieder zu verbinden.",
+  "appRealtime.rotated": "Schlüssel rotiert",
+  "appRealtime.revoke": "Alle Changes-Tokens widerrufen",
+  "appRealtime.revokeHint":
+    "Jedes bisher ausgestellte Changes-Token wird ungültig, und Verbindungen damit schließen sich. Clients verbinden sich mit einem neuen Token von deinem Backend wieder.",
+  "appRealtime.revokeSubmit": "Tokens widerrufen",
+  "appRealtime.revokeConfirm":
+    "Jedes Changes-Token dieser Umgebung widerrufen? Offene Verbindungen mit einem Token schließen sich.",
+  "appRealtime.revoked": "Tokens widerrufen",
   "nav.realtime": "Realtime",
   "nav.turnKeys": "TURN-Schlüssel",
   "nav.realtimeUsage": "Nutzung",

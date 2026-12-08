@@ -2827,6 +2827,76 @@ export interface ChangeStream {
   oldest_pending_at: string | null
   updated_at: string | null
   webhooks: DatabaseWebhook[]
+  /** Changes pushed to browsers (opngw ADR-0170); null while the stream does not enable them. */
+  realtime?: RealtimeChanges | null
+}
+
+/** A SQLite table's realtime rule (ADR-0170 §2): every row, the owner column or a scope. */
+export type RealtimeRule = "all" | { owner: string } | { scope: string }
+
+/** A stream's realtime changes (ADR-0170 §7). */
+export interface RealtimeChanges {
+  /** Tables browsers may subscribe to; empty: every captured table. */
+  tables: string[]
+  /** DELETE delivery per table, `keys` or `none`, defaults resolved. */
+  deletes: Record<string, string>
+  /** Whether subscribers without a token are accepted. */
+  anon: boolean
+  /** SQLite rules per table. */
+  rules: Record<string, RealtimeRule> | null
+  status: "starting" | "active" | "reset" | "error"
+  error: string | null
+  /** The last cursor fanned out. */
+  head: string | null
+  /** Open WebSocket connections and their `postgres_changes` bindings on this stream. */
+  connections: number
+  subscriptions: number
+}
+
+/** The limits of realtime changes (ADR-0170 §3). */
+export interface RealtimeChangesLimits {
+  connections_per_environment: number
+  connections_per_tenant: number
+  channels_per_connection: number
+  bindings_per_channel: number
+  joins_per_second: number
+  events_per_second: number
+  token_ttl_max_seconds: number
+  replay_events: number
+}
+
+/** How browsers reach an environment's realtime changes (ADR-0170 §1, §7). */
+export interface RealtimeChangesSettings {
+  /** `rtpk_…`: the WebSocket's `apikey`; not a secret. */
+  public_key: string
+  /** Changes tokens issued before this version are revoked. */
+  token_version: number
+  created_at: string
+  rotated_at: string | null
+  /** `wss://<api host>/realtime/v1`; null without `[realtime] hosts`. */
+  url: string | null
+  limits: RealtimeChangesLimits
+}
+
+/** An open realtime connection of an environment. */
+export interface RealtimeConnection {
+  id: string
+  /** `sub` of its token; null without one. */
+  subject: string | null
+  connected_at: string
+  channels: number
+  subscriptions: number
+  resources: string[]
+  /** Events dropped by its rate limit. */
+  dropped: number
+}
+
+/** What applying realtime changes started. */
+export interface RealtimeApplied {
+  resources: string[]
+  deployment: string | null
+  restart: "short" | "none"
+  message: string
 }
 
 /** One change of a stream, with the names of Supabase's Database Webhooks (ADR-0128 §2). */

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 
 import { ApiError, control, errorMessage } from "@/lib/control"
 import { getT } from "@/lib/i18n/server"
+import { realtimeFailure } from "@/lib/realtime-changes"
 import type { Application, FormState, RepositoryDetection } from "@/lib/types"
 import {
   isHost,
@@ -158,6 +159,10 @@ export async function deploy(
       const t = await getT()
       return { error: `${t("wrangler.blockedDeploy")} ${error.message}` }
     }
+    // Realtime changes on a runner without `query-claims` (opngw ADR-0170 §6).
+    if (error instanceof ApiError && error.code === "runner_outdated") {
+      return { error: realtimeFailure(error, "deploy", await getT()) }
+    }
     return { error: errorMessage(error) }
   }
   revalidatePath(`/t/${tenant}/applications/${id}`)
@@ -198,6 +203,9 @@ export async function redeploy(
             : "apps.redeployRepositoryUnreachable"
         ),
       }
+    }
+    if (error instanceof ApiError && error.code === "runner_outdated") {
+      return { error: realtimeFailure(error, "deploy", await getT()) }
     }
     return { error: errorMessage(error) }
   }
