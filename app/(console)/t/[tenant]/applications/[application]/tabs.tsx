@@ -29,6 +29,7 @@ import {
   DeploymentBadge,
   DeploymentDot,
 } from "@/components/opngw/deployment-status"
+import { IsolateRestarts } from "@/components/apps/isolate-restarts"
 import { LiveDeployment } from "@/components/apps/live-deployment"
 import { LiveLogs } from "@/components/apps/live-logs"
 import { WranglerPanel } from "@/components/apps/wrangler-panel"
@@ -236,6 +237,13 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
   return (
     <>
       <MissingInputs ctx={ctx} />
+      <IsolateRestarts
+        t={t}
+        tenant={tenant}
+        application={app.id}
+        deployment={latest}
+        dateTime={ctx.dateTime}
+      />
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-xs md:flex-row md:items-center md:gap-4">
           <span className="flex min-w-0 items-center gap-2">
@@ -851,6 +859,13 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
   const { t, app, tenant, history, latest, dateTime } = ctx
   return (
     <>
+      <IsolateRestarts
+        t={t}
+        tenant={tenant}
+        application={app.id}
+        deployment={latest}
+        dateTime={dateTime}
+      />
       <SectionCard
         title={t("apps.deployments")}
         description={t("apps.deploymentsHint")}

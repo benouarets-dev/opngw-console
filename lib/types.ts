@@ -863,7 +863,22 @@ export interface DeploymentContainer {
   current: boolean
   exit_code: number | null
   message: string | null
+  /** The last restart of the component's isolate host in the running generation (isolate
+   * components on runners that report it; absent when there was none). */
+  restart?: IsolateRestart
   updated_at: string
+}
+
+/** Why an isolate host was restarted: its memory limit, another exit, or it stopped answering. */
+export type IsolateRestartReason = "memory" | "crashed" | "stalled"
+
+/** The last restart of an isolate host (opngw ContainerView `restart`). */
+export interface IsolateRestart {
+  /** RFC 3339 UTC. */
+  at: string
+  reason: IsolateRestartReason
+  /** Restarts in the current generation, at least 1. */
+  count: number
 }
 
 /** What an environment needs before it can be deployed. */

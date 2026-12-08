@@ -1658,6 +1658,13 @@ export const en = {
   "apps.liveDeployment": "Deployment to {environment}",
   "apps.liveDeploymentHint":
     "Builds, release and rollout update here as they progress.",
+  "apps.isolateRestart.memory": "Isolate host restarted (memory)",
+  "apps.isolateRestart.crashed": "Isolate host restarted (crashed)",
+  "apps.isolateRestart.stalled": "Isolate host restarted (stopped answering)",
+  "apps.isolateRestartHint": "The runner restarted the isolate host of {environment}. Every isolate component on that host restarted with it; requests in flight at that moment failed.",
+  "apps.isolateRestartAt": "Last at {time}",
+  "apps.isolateRestartCount": "{count} times since the last deployment",
+  "apps.isolateRestartLogs": "Logs",
   "apps.liveDeploymentDone": "The deployment is finished.",
   "apps.buildOutputTruncated":
     "Earlier output is not shown; only the end of the build output is kept.",
