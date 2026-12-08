@@ -31,7 +31,11 @@ import {
   DeploymentBadge,
   DeploymentDot,
 } from "@/components/opngw/deployment-status"
-import { IsolateRestarts } from "@/components/apps/isolate-restarts"
+import {
+  ContainerRestarts,
+  HeapUsage,
+} from "@/components/apps/container-restarts"
+import { heapWarning } from "@/lib/container-restart"
 import { LiveDeployment } from "@/components/apps/live-deployment"
 import { LiveLogs } from "@/components/apps/live-logs"
 import { WranglerPanel } from "@/components/apps/wrangler-panel"
@@ -239,13 +243,14 @@ export function OverviewTab({ ctx }: { ctx: Context }) {
   return (
     <>
       <MissingInputs ctx={ctx} />
-      <IsolateRestarts
+      <ContainerRestarts
         t={t}
         tenant={tenant}
         application={app.id}
         deployment={latest}
         dateTime={ctx.dateTime}
       />
+      <HeapUsage t={t} deployment={latest} />
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-xs md:flex-row md:items-center md:gap-4">
           <span className="flex min-w-0 items-center gap-2">
@@ -835,6 +840,7 @@ function DeploymentWarnings({
     <ul className="flex max-w-xs flex-col gap-1">
       {warnings.map((w, i) => {
         const schema = w.code === "directory_schema"
+        const heap = w.code === "isolate_heap_oom" ? heapWarning(w) : null
         return (
           <li
             key={i}
@@ -843,12 +849,21 @@ function DeploymentWarnings({
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-warning" />
             <span className="flex flex-col">
               <span>
-                {schema && SCHEMA_REASONS.has(w.reason)
-                  ? t(
-                      `apps.warning.schema.${w.reason as "managed_elsewhere" | "differs" | "in_use"}`,
-                      { directory: w.directory }
-                    )
-                  : w.message}
+                {heap
+                  ? heap.recommended
+                    ? t("apps.warning.heap.recommend", {
+                        components: heap.components.join(", "),
+                        memory: heap.recommended,
+                      })
+                    : t("apps.warning.heap.largest", {
+                        components: heap.components.join(", "),
+                      })
+                  : schema && SCHEMA_REASONS.has(w.reason)
+                    ? t(
+                        `apps.warning.schema.${w.reason as "managed_elsewhere" | "differs" | "in_use"}`,
+                        { directory: w.directory }
+                      )
+                    : w.message}
               </span>
               {schema && w.entries && w.entries.length > 0 && (
                 <span className="text-muted-foreground">
@@ -915,7 +930,7 @@ export function DeploymentsTab({ ctx }: { ctx: Context }) {
   const { t, app, tenant, history, latest, dateTime } = ctx
   return (
     <>
-      <IsolateRestarts
+      <ContainerRestarts
         t={t}
         tenant={tenant}
         application={app.id}

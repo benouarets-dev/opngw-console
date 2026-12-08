@@ -882,22 +882,34 @@ export interface DeploymentContainer {
   current: boolean
   exit_code: number | null
   message: string | null
-  /** The last restart of the component's isolate host in the running generation (isolate
-   * components on runners that report it; absent when there was none). */
-  restart?: IsolateRestart
+  /** The container's last restart in the running generation (absent when there was none; for
+   * isolate components, their host's). */
+  restart?: ContainerRestart
+  /** Isolate components: the JavaScript heap's peak and limit (absent when unknown). */
+  heap?: ContainerHeap
   updated_at: string
 }
 
-/** Why an isolate host was restarted: its memory limit, another exit, or it stopped answering. */
-export type IsolateRestartReason = "memory" | "crashed" | "stalled"
+/** Why a container was restarted: its memory limit, its process limit, the JavaScript heap of an
+ * isolate, another exit, or it stopped answering. */
+export type ContainerRestartReason =
+  "memory" | "pids_limit" | "heap" | "crashed" | "stalled"
 
-/** The last restart of an isolate host (opngw ContainerView `restart`). */
-export interface IsolateRestart {
+/** The last restart of a container (opngw ContainerView `restart`). */
+export interface ContainerRestart {
   /** RFC 3339 UTC. */
   at: string
-  reason: IsolateRestartReason
+  reason: ContainerRestartReason
   /** Restarts in the current generation, at least 1. */
   count: number
+  /** `crashed`: the exit code (137 killed, 139 segmentation fault). */
+  exit_code?: number
+}
+
+/** An isolate's JavaScript heap (opngw ContainerView `heap`). */
+export interface ContainerHeap {
+  used_peak_bytes: number
+  limit_bytes: number
 }
 
 /** What an environment needs before it can be deployed. */
@@ -1002,14 +1014,15 @@ export interface EnvironmentDnsBinding {
 
 /** A warning of a deployment that is or may become live (opngw ADR-0076 addendum). */
 export interface DeploymentWarning {
-  /** `routes_withheld` or `directory_schema`. */
+  /** `routes_withheld`, `directory_schema` or `isolate_heap_oom`. */
   code: string
   reason: string
   /** The user directory concerned. */
   directory: string
   hosts: string[]
   routes: string[]
-  /** `directory_schema`: `role:<name>`, `group:<name>` and `attribute:<key>`. */
+  /** `directory_schema`: `role:<name>`, `group:<name>` and `attribute:<key>`;
+   * `isolate_heap_oom`: `component:<name>`. */
   entries?: string[]
   message: string
 }

@@ -1689,15 +1689,41 @@ export const de: Messages = {
   "apps.liveDeployment": "Deployment nach {environment}",
   "apps.liveDeploymentHint":
     "Builds, Release und Rollout aktualisieren sich hier laufend.",
-  "apps.isolateRestart.memory": "Isolate-Host neu gestartet (Speicher)",
-  "apps.isolateRestart.crashed": "Isolate-Host neu gestartet (abgestürzt)",
-  "apps.isolateRestart.stalled":
-    "Isolate-Host neu gestartet (antwortete nicht)",
-  "apps.isolateRestartHint":
-    "Der Runner hat den Isolate-Host von {environment} neu gestartet. Alle Isolate-Komponenten auf diesem Host sind mit neu gestartet; Anfragen, die in diesem Moment liefen, sind fehlgeschlagen.",
-  "apps.isolateRestartAt": "Zuletzt um {time}",
-  "apps.isolateRestartCount": "{count}-mal seit dem letzten Deployment",
-  "apps.isolateRestartLogs": "Logs",
+  "apps.restart.title.memory": "Container neu gestartet (Speicherlimit)",
+  "apps.restart.title.pids_limit":
+    "Container neu gestartet (Prozesslimit erreicht)",
+  "apps.restart.title.heap": "Isolate neu gestartet (JavaScript-Heap voll)",
+  "apps.restart.title.crashed": "Container neu gestartet (beendet)",
+  "apps.restart.title.stalled": "Container neu gestartet (antwortete nicht)",
+  "apps.restart.hint":
+    "Der Runner hat diese Container von {environment} neu gestartet. Anfragen, die in diesem Moment liefen, sind fehlgeschlagen; ein Isolate-Neustart nimmt alle Isolate-Komponenten auf demselben Host mit.",
+  "apps.restart.at": "Zuletzt um {time}",
+  "apps.restart.count": "{count}-mal seit dem letzten Deployment",
+  "apps.restart.logs": "Logs",
+  "apps.restart.detail.memory":
+    "Das Speicherlimit war erreicht. resources.memory im Manifest erhöhen oder herausfinden, was wächst.",
+  "apps.restart.detail.pids_limit":
+    "Prozesslimit erreicht – pids im Manifest erhöhen.",
+  "apps.restart.detail.heap":
+    "resources.memory im Manifest erhöhen; der Heap wächst mit.",
+  "apps.restart.detail.crashed": "Der Prozess hat sich selbst beendet.",
+  "apps.restart.detail.stalled":
+    "Er hat nicht mehr auf Health-Checks geantwortet und wurde neu gestartet.",
+  "apps.restart.exitCode.killed":
+    "Exit-Code {code}: vom System beendet (SIGKILL), meist wegen des Speicherlimits.",
+  "apps.restart.exitCode.segfault":
+    "Exit-Code {code}: Speicherzugriffsfehler (SIGSEGV) im Programm.",
+  "apps.restart.exitCode.other":
+    "Exit-Code {code}: Das Programm ist mit einem Fehler beendet worden; die Logs nennen den Grund.",
+  "apps.restart.heapUsage": "Heap-Auslastung {percent} % von {limit}",
+  "apps.restart.heapUnknown": "Heap-Auslastung nicht verfügbar",
+  "apps.heap.title": "JavaScript-Heap",
+  "apps.heap.hint":
+    "Der Spitzenwert des Heaps jeder Isolate-Komponente im Verhältnis zu ihrem Limit. Nahe am Limit startet das Isolate neu; vorher resources.memory erhöhen.",
+  "apps.warning.heap.recommend":
+    "Der JavaScript-Heap von {components} ist vollgelaufen. resources.memory: {memory} im Manifest setzen.",
+  "apps.warning.heap.largest":
+    "Der JavaScript-Heap von {components} ist beim größten Speicherbudget vollgelaufen. Weniger im Speicher halten.",
   "apps.liveDeploymentDone": "Das Deployment ist abgeschlossen.",
   "apps.buildOutputTruncated":
     "Frühere Ausgabe wird nicht angezeigt; nur das Ende der Build-Ausgabe bleibt erhalten.",

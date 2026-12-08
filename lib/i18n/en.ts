@@ -1668,14 +1668,41 @@ export const en = {
   "apps.liveDeployment": "Deployment to {environment}",
   "apps.liveDeploymentHint":
     "Builds, release and rollout update here as they progress.",
-  "apps.isolateRestart.memory": "Isolate host restarted (memory)",
-  "apps.isolateRestart.crashed": "Isolate host restarted (crashed)",
-  "apps.isolateRestart.stalled": "Isolate host restarted (stopped answering)",
-  "apps.isolateRestartHint":
-    "The runner restarted the isolate host of {environment}. Every isolate component on that host restarted with it; requests in flight at that moment failed.",
-  "apps.isolateRestartAt": "Last at {time}",
-  "apps.isolateRestartCount": "{count} times since the last deployment",
-  "apps.isolateRestartLogs": "Logs",
+  "apps.restart.title.memory": "Container restarted (memory limit)",
+  "apps.restart.title.pids_limit":
+    "Container restarted (process limit reached)",
+  "apps.restart.title.heap": "Isolate restarted (JavaScript heap full)",
+  "apps.restart.title.crashed": "Container restarted (exited)",
+  "apps.restart.title.stalled": "Container restarted (stopped answering)",
+  "apps.restart.hint":
+    "The runner restarted these containers of {environment}. Requests in flight at that moment failed; an isolate restart takes every isolate component on the same host with it.",
+  "apps.restart.at": "Last at {time}",
+  "apps.restart.count": "{count} times since the last deployment",
+  "apps.restart.logs": "Logs",
+  "apps.restart.detail.memory":
+    "It reached its memory limit. Raise resources.memory in the manifest or find what grows.",
+  "apps.restart.detail.pids_limit":
+    "Process limit reached – raise pids in the manifest.",
+  "apps.restart.detail.heap":
+    "Raise resources.memory in the manifest; the heap grows with it.",
+  "apps.restart.detail.crashed": "The process exited on its own.",
+  "apps.restart.detail.stalled":
+    "It stopped answering its health checks and was restarted.",
+  "apps.restart.exitCode.killed":
+    "Exit code {code}: killed by the system (SIGKILL), usually the memory limit.",
+  "apps.restart.exitCode.segfault":
+    "Exit code {code}: segmentation fault (SIGSEGV), a memory access error in the program.",
+  "apps.restart.exitCode.other":
+    "Exit code {code}: the program ended with an error; its logs say why.",
+  "apps.restart.heapUsage": "Heap usage {percent} % of {limit}",
+  "apps.restart.heapUnknown": "Heap usage not available",
+  "apps.heap.title": "JavaScript heap",
+  "apps.heap.hint":
+    "The peak heap of each isolate component against its limit. Near the limit, the isolate restarts; raise resources.memory before that.",
+  "apps.warning.heap.recommend":
+    "The JavaScript heap of {components} ran full. Set resources.memory: {memory} in the manifest.",
+  "apps.warning.heap.largest":
+    "The JavaScript heap of {components} ran full at the largest memory budget. Reduce what it keeps in memory.",
   "apps.liveDeploymentDone": "The deployment is finished.",
   "apps.buildOutputTruncated":
     "Earlier output is not shown; only the end of the build output is kept.",
