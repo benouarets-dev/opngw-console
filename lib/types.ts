@@ -1024,6 +1024,9 @@ export interface DeploymentWarning {
   /** `directory_schema`: `role:<name>`, `group:<name>` and `attribute:<key>`;
    * `isolate_heap_oom`: `component:<name>`. */
   entries?: string[]
+  /** `isolate_heap_oom`: the memory budget to set, e.g. `256Mi`; absent at the largest
+   * budget (512Mi). */
+  suggested_memory?: string
   message: string
 }
 

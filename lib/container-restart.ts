@@ -85,11 +85,11 @@ export function heapUsage(
 }
 
 /**
- * An `isolate_heap_oom` warning read for the console: its components and the recommended memory
- * budget (`resources.memory: 256Mi` in its message), or null when the largest budget is reached.
+ * An `isolate_heap_oom` warning read for the console: its components and the memory budget to set
+ * (`suggested_memory`), or null when the largest budget is already reached.
  */
 export function heapWarning(
-  warning: Pick<DeploymentWarning, "entries" | "message">
+  warning: Pick<DeploymentWarning, "entries" | "suggested_memory">
 ): {
   components: string[]
   recommended: string | null
@@ -97,6 +97,5 @@ export function heapWarning(
   const components = (warning.entries ?? [])
     .filter((e) => e.startsWith("component:"))
     .map((e) => e.slice("component:".length))
-  const match = warning.message.match(/resources\.memory:\s*([0-9]+[KMG]i)\b/)
-  return { components, recommended: match ? match[1] : null }
+  return { components, recommended: warning.suggested_memory ?? null }
 }
